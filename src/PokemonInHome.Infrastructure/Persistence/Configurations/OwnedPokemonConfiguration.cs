@@ -16,6 +16,6 @@ internal sealed class OwnedPokemonConfiguration : IEntityTypeConfiguration<Owned
         builder.HasOne<Player>().WithMany().HasForeignKey(pokemon => pokemon.OwnerId);
         builder.HasOne<Player>().WithMany().HasForeignKey(pokemon => pokemon.OriginalTrainerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<PokemonSpecies>().WithMany().HasForeignKey(pokemon => pokemon.SpeciesId).OnDelete(DeleteBehavior.Restrict);
-        builder.HasIndex(pokemon => new { pokemon.OwnerId, pokemon.CaughtAt });
+        builder.HasIndex(pokemon => new { pokemon.OwnerId, pokemon.CaughtAt, pokemon.Id });
     }
 }

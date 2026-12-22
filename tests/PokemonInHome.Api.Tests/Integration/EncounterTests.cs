@@ -80,6 +80,23 @@ public sealed class EncounterTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_start_that_commits_during_another_start_wins()
+    {
+        // The first start rolls its dice after the cooldown check. The second start runs completely at that moment.
+        var dice = new Interrupted();
+        await using var host = factory.WithServices(services => services.AddSingleton<Random>(dice));
+        using var player = await host.CreatePlayerAsync();
+        HttpResponseMessage? second = null;
+        dice.Interruption = () => second = Start(player).GetAwaiter().GetResult();
+
+        var first = await Start(player);
+
+        var active = await second.ShouldNotBeNull().ShouldBe(HttpStatusCode.Created);
+        (await first.ShouldBe(HttpStatusCode.Conflict)).Code().ShouldBe("encounter.too_soon");
+        (await player.Client.GetFromJsonAsync<EncounterResponse>("/api/encounters/active", Ct))!.Id.ShouldBe(active.GetProperty("id").GetGuid());
+    }
+
+    [Fact]
     public async Task The_response_has_no_ivs()
     {
         using var player = await factory.CreatePlayerAsync();
@@ -87,5 +104,36 @@ public sealed class EncounterTests(ApiFactory factory)
         var encounter = await (await Start(player)).ShouldBe(HttpStatusCode.Created);
 
         encounter.EnumerateObject().Select(property => property.Name).ShouldBe(["id", "speciesId", "level", "expiresAt"], ignoreOrder: true);
+    }
+
+    /// <summary>Real dice that run something before the first roll.</summary>
+    private sealed class Interrupted : Random
+    {
+        public Action? Interruption { get; set; }
+
+        public override double NextDouble()
+        {
+            Interrupt();
+            return base.NextDouble();
+        }
+
+        public override int Next(int maxValue)
+        {
+            Interrupt();
+            return base.Next(maxValue);
+        }
+
+        public override int Next(int minValue, int maxValue)
+        {
+            Interrupt();
+            return base.Next(minValue, maxValue);
+        }
+
+        private void Interrupt()
+        {
+            var interruption = Interruption;
+            Interruption = null;
+            interruption?.Invoke();
+        }
     }
 }

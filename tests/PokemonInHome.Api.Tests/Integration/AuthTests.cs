@@ -158,12 +158,26 @@ public sealed class AuthTests(ApiFactory factory)
         (await response.ShouldBe(HttpStatusCode.BadRequest)).Code().ShouldBe("bad_request");
     }
 
+    [Theory]
+    [InlineData("login", """{"email":null,"password":"x"}""", HttpStatusCode.BadRequest)]
+    [InlineData("login", """{"email":"a@example.com","password":null}""", HttpStatusCode.BadRequest)]
+    [InlineData("login", """{"email":"a\u0000@example.com","password":"x"}""", HttpStatusCode.Unauthorized)]
+    [InlineData("register", """{"email":"a@example.com","password":null,"trainerName":"Ash"}""", HttpStatusCode.BadRequest)]
+    [InlineData("register", """{"email":"a\u0000@example.com","password":"correct horse battery","trainerName":"NulAsh"}""", HttpStatusCode.BadRequest)]
+    public async Task A_malformed_body_is_never_a_500(string route, string json, HttpStatusCode expected)
+    {
+        using var client = factory.CreateApiClient();
+        using var body = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+
+        await (await client.PostAsync($"/api/auth/{route}", body, Ct)).ShouldBe(expected);
+    }
+
     [Fact]
     public async Task A_request_without_sign_in_is_401_and_not_a_redirect()
     {
         using var client = factory.CreateApiClient();
 
-        await (await Me(client)).ShouldBe(HttpStatusCode.Unauthorized);
+        (await (await Me(client)).ShouldBe(HttpStatusCode.Unauthorized)).Code().ShouldBe("unauthorized");
         await (await Me(client, "garbage")).ShouldBe(HttpStatusCode.Unauthorized);
     }
 
@@ -187,7 +201,7 @@ public sealed class AuthTests(ApiFactory factory)
         await (await Login(client, player.Email)).ShouldBe(HttpStatusCode.OK);
         await (await Login(client, player.Email)).ShouldBe(HttpStatusCode.OK);
 
-        await (await Login(client, player.Email)).ShouldBe(HttpStatusCode.TooManyRequests);
+        (await (await Login(client, player.Email)).ShouldBe(HttpStatusCode.TooManyRequests)).Code().ShouldBe("too_many_requests");
         await (await Me(client)).ShouldBe(HttpStatusCode.OK);
     }
 

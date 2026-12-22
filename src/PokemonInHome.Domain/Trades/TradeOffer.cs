@@ -8,6 +8,9 @@ namespace PokemonInHome.Domain.Trades;
 /// <summary>One Pokémon for one Pokémon, from the proposer to the recipient.</summary>
 public sealed class TradeOffer : AggregateRoot<TradeOfferId>
 {
+    /// <summary>Open offers that one player can send. Without a limit, one player can fill the list of another.</summary>
+    public const int MaxOpen = 20;
+
     private TradeOffer() { }
 
     public PlayerId ProposerId { get; private init; }

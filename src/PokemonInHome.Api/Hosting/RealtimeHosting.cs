@@ -13,11 +13,7 @@ internal static class RealtimeHosting
     {
         services.AddSignalR().AddStackExchangeRedis();
         // The cache uses the same connection.
-        services.AddOptions<RedisOptions>().Configure<IConnectionMultiplexer>((options, redis) =>
-        {
-            options.Configuration.ChannelPrefix = RedisChannel.Literal("pokemon-in-home");
-            options.ConnectionFactory = _ => Task.FromResult(redis);
-        });
+        services.AddOptions<RedisOptions>().Configure<IConnectionMultiplexer>((options, redis) => options.ConnectionFactory = _ => Task.FromResult(redis));
         services.AddSingleton<IUserIdProvider, PlayerIdProvider>();
         services.AddSingleton<IGameNotifier, GameNotifier>();
         return services;

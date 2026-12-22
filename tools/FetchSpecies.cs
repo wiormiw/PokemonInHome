@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 using var http = new HttpClient { BaseAddress = new Uri("https://pokeapi.co/api/v2/") };
 http.DefaultRequestHeaders.UserAgent.ParseAdd("species-seed/1.0");
 var options = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-var lines = new List<string>();
+List<string> lines = [];
 
 for (var id = 1; id <= 151; id++)
 {

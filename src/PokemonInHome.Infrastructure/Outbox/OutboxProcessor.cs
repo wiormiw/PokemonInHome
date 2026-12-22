@@ -68,7 +68,7 @@ internal sealed partial class OutboxProcessor(
         var batch = await db.OutboxMessages
             .FromSql($"""
                 SELECT * FROM outbox_messages
-                WHERE processed_at IS NULL AND attempts < {settings.MaxAttempts}
+                WHERE processed_at IS NULL AND attempts < {settings.MaxAttempts} AND (next_attempt_at IS NULL OR next_attempt_at <= {clock.GetUtcNow()})
                 ORDER BY occurred_at, id
                 LIMIT {settings.BatchSize}
                 FOR UPDATE SKIP LOCKED
@@ -85,7 +85,8 @@ internal sealed partial class OutboxProcessor(
                 if (serializer.Deserialize(message.Type, message.Payload) is not { } domainEvent)
                 {
                     // An older replica during a rolling deploy can see an event type of the newer version.
-                    message.MarkFailed($"This version of the app does not know the event type '{message.Type}'.");
+                    message.MarkFailed($"This version of the app does not know the event type '{message.Type}'.", clock.GetUtcNow());
+                    UnknownEvent(logger, message.Id, message.Type, message.Attempts);
                     continue;
                 }
                 await dispatcher.Dispatch(domainEvent, cancellationToken);
@@ -94,7 +95,7 @@ internal sealed partial class OutboxProcessor(
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
-                message.MarkFailed(exception.Message);
+                message.MarkFailed(exception.Message, clock.GetUtcNow());
                 if (message.Attempts >= settings.MaxAttempts) DeadLettered(logger, exception, message.Id, message.Type, message.Attempts);
                 else MessageFailed(logger, exception, message.Id, message.Type, message.Attempts);
             }
@@ -110,6 +111,9 @@ internal sealed partial class OutboxProcessor(
 
     [LoggerMessage(EventId = 301, Level = LogLevel.Warning, Message = "Outbox message {MessageId} ({Type}) failed, attempt {Attempts}")]
     private static partial void MessageFailed(ILogger logger, Exception exception, Guid messageId, string type, int attempts);
+
+    [LoggerMessage(EventId = 303, Level = LogLevel.Warning, Message = "Outbox message {MessageId} has the unknown type {Type}, attempt {Attempts}")]
+    private static partial void UnknownEvent(ILogger logger, Guid messageId, string type, int attempts);
 
     [LoggerMessage(EventId = 302, Level = LogLevel.Error, Message = "Outbox message {MessageId} ({Type}) is a dead letter after {Attempts} attempts")]
     private static partial void DeadLettered(ILogger logger, Exception exception, Guid messageId, string type, int attempts);

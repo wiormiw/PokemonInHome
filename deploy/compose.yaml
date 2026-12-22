@@ -6,6 +6,7 @@ name: pokemoninhome
 services:
   postgres:
     image: postgres:18
+    restart: unless-stopped
     environment:
       POSTGRES_DB: appdb
       POSTGRES_USER: app
@@ -21,6 +22,7 @@ services:
   # The shared cache and the SignalR backplane. It needs no volume: all its data can be made again.
   redis:
     image: redis:8-alpine
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -42,8 +44,10 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile
       target: api
+    restart: unless-stopped
     environment:
-      ConnectionStrings__appdb: "Host=postgres;Database=appdb;Username=app;Password=${POSTGRES_PASSWORD}"
+      # Postgres allows 100 connections. For more instances, divide them.
+      ConnectionStrings__appdb: "Host=postgres;Database=appdb;Username=app;Password=${POSTGRES_PASSWORD};Maximum Pool Size=80"
       ConnectionStrings__redis: "redis:6379"
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       OTEL_SERVICE_NAME: pokemoninhome-api

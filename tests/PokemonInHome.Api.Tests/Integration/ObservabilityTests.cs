@@ -1,3 +1,7 @@
+using PokemonInHome.Application.Abstractions.Persistence;
+using PokemonInHome.Infrastructure.Outbox;
+using PokemonInHome.Domain.Players;
+using Serilog.Events;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Microsoft.AspNetCore.TestHost;
@@ -28,7 +32,7 @@ public sealed class ObservabilityTests(ApiFactory factory)
     [Fact]
     public async Task The_outbox_poll_is_not_traced()
     {
-        var commands = new ConcurrentQueue<string>();
+        ConcurrentQueue<string> commands = [];
         using var listener = new ActivityListener
         {
             ShouldListenTo = source => source.Name == "Npgsql",
@@ -43,5 +47,39 @@ public sealed class ObservabilityTests(ApiFactory factory)
 
         commands.ShouldContain(command => command.Contains("players", StringComparison.Ordinal));
         commands.ShouldNotContain(command => command.Contains("SKIP LOCKED", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_conflict_is_not_logged_as_an_error()
+    {
+        var sink = new MemorySink();
+        await using var host = factory.WithServices(services => services.AddSingleton<ILogEventSink>(sink));
+        using var player = await host.CreatePlayerAsync();
+        var name = TrainerName.Create(player.TrainerName).Value.ShouldBeOfType<TrainerName>();
+
+        await Should.ThrowAsync<ConcurrencyException>(() => host.QueryAsync(db =>
+        {
+            db.Add(Player.Register(PlayerId.New(), name));
+            return db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }));
+
+        sink.Events.Where(entry => entry.Level >= LogEventLevel.Error).Select(entry => entry.RenderMessage(null)).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task An_event_type_that_this_version_does_not_know_is_logged()
+    {
+        var sink = new MemorySink();
+        await using var host = factory.WithServices(services => services.AddSingleton<ILogEventSink>(sink));
+        using var player = await host.CreatePlayerAsync();
+
+        await host.QueryAsync(db =>
+        {
+            db.Add(new OutboxMessage("FutureEvent", "{}", DateTimeOffset.UtcNow, null));
+            return db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+
+        await TestHost.EventuallyAsync(
+            () => Task.FromResult(sink.Events.Any(entry => entry.Level == LogEventLevel.Warning && entry.RenderMessage(null).Contains("FutureEvent"))), found => found);
     }
 }

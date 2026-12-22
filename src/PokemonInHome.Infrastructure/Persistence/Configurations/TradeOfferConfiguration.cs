@@ -17,8 +17,8 @@ internal sealed class TradeOfferConfiguration : IEntityTypeConfiguration<TradeOf
         builder.HasOne<Player>().WithMany().HasForeignKey(trade => trade.RecipientId);
         builder.HasOne<OwnedPokemon>().WithMany().HasForeignKey(trade => trade.OfferedPokemonId);
         builder.HasOne<OwnedPokemon>().WithMany().HasForeignKey(trade => trade.RequestedPokemonId);
-        // To find the other open offers for a Pokémon that moved.
-        builder.HasIndex(trade => trade.OfferedPokemonId).HasFilter("state = 'Open'");
+        // The same offer is open only one time, also after a double tap. The first column finds the other offers for a Pokémon that moved.
+        builder.HasIndex(trade => new { trade.OfferedPokemonId, trade.RequestedPokemonId }).IsUnique().HasFilter("state = 'Open'");
         builder.HasIndex(trade => trade.RequestedPokemonId).HasFilter("state = 'Open'");
     }
 }

@@ -7,6 +7,7 @@ using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokedex;
 using PokemonInHome.Domain.Species;
+using PokemonInHome.Infrastructure.Outbox;
 using PokemonInHome.Infrastructure.Persistence;
 
 namespace PokemonInHome.Api.Tests.Integration;
@@ -78,11 +79,34 @@ public sealed class DomainEventTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_failed_message_waits_longer_before_each_retry()
+    {
+        var (rounds, clock) = (new Rounds(), new ShiftedClock());
+        await using var host = factory.WithServices(services =>
+            services.AddSingleton(rounds).AddSingleton<TimeProvider>(clock).AddOutboxHandler<EncounterStarted, AlwaysFails>());
+        using var player = await host.CreatePlayerAsync();
+        await (await player.Client.PostAsync("/api/encounters", null, Ct)).ShouldBe(HttpStatusCode.Created);
+        Task<OutboxMessage> Failed(int attempts) => TestHost.EventuallyAsync(
+            () => host.QueryAsync(db => db.OutboxMessages.AsNoTracking().SingleAsync(Ct)), message => message.Attempts == attempts);
+        List<TimeSpan> waits = [];
+
+        for (var attempt = 1; attempt <= 4; attempt++)
+        {
+            var failed = await Failed(attempt);
+            waits.Add(failed.NextAttemptAt.ShouldNotBeNull() - clock.GetUtcNow());
+            clock.Offset += TimeSpan.FromMinutes(10);
+        }
+
+        waits.ShouldBeInOrder();
+        waits[3].ShouldBeGreaterThan(TimeSpan.FromSeconds(10), "a restart of Redis must not use up all attempts");
+    }
+
+    [Fact]
     public async Task Outbox_work_links_to_the_request_that_caused_it()
     {
         using var player = await factory.CreatePlayerAsync();
         var trace = ActivityTraceId.CreateRandom();
-        var links = new ConcurrentQueue<ActivityTraceId>();
+        ConcurrentQueue<ActivityTraceId> links = [];
         using var listener = new ActivityListener
         {
             ShouldListenTo = source => source.Name is "PokemonInHome.Outbox" or "Microsoft.AspNetCore",
@@ -141,6 +165,12 @@ public sealed class DomainEventTests(ApiFactory factory)
             db.Add(EncounterOf(Guid.NewGuid()));
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class AlwaysFails(Rounds rounds) : IOutboxHandler<EncounterStarted>
+    {
+        public Task Handle(EncounterStarted domainEvent, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException($"Failure {++rounds.Count} by the test.");
     }
 
     private sealed class FailsOnce(Rounds rounds) : IOutboxHandler<EncounterStarted>

@@ -109,6 +109,54 @@ public sealed class TradeTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task An_offer_made_while_a_trade_commits_goes_to_the_new_owner()
+    {
+        var late = new LateOffer();
+        await using var host = factory.WithServices(services => services.AddSingleton(late).AddInTransactionHandler<TradeAccepted, OffersDuringTheTrade>());
+        using var ash = await host.CreatePlayerAsync();
+        using var misty = await host.CreatePlayerAsync();
+        using var brock = await host.CreatePlayerAsync();
+        var (pikachu, staryu, onix) = (await host.CatchAsync(ash, 25), await host.CatchAsync(misty, 120), await host.CatchAsync(brock, 95));
+        var trade = await Offered(ash, pikachu, staryu);
+        // The accepted trade cancelled its conflicts already, and did not commit yet. Now Brock asks for the Pikachu.
+        late.Send = () => Offer(brock, onix, pikachu);
+
+        await (await Act(misty, trade, "accept")).ShouldBe(HttpStatusCode.NoContent);
+        await (await late.Response.ShouldNotBeNull()).ShouldBe(HttpStatusCode.Created);
+
+        (await Trades(ash)).Open.ShouldBeEmpty("the Pikachu left Ash");
+        (await Trades(brock)).Open.ShouldHaveSingleItem().Recipient.ShouldBe(misty.TrainerName);
+    }
+
+    [Fact]
+    public async Task The_same_offer_can_be_open_one_time()
+    {
+        using var ash = await factory.CreatePlayerAsync();
+        using var misty = await factory.CreatePlayerAsync();
+        var (pikachu, staryu) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 120));
+
+        var responses = await Task.WhenAll(Offer(ash, pikachu, staryu), Offer(ash, pikachu, staryu));
+
+        responses.Select(response => response.StatusCode).ShouldBe([HttpStatusCode.Created, HttpStatusCode.Conflict], ignoreOrder: true);
+        (await (await Offer(ash, pikachu, staryu)).ShouldBe(HttpStatusCode.Conflict)).Code().ShouldBe("trade.already_offered");
+        await (await Act(ash, (await Trades(ash)).Open.ShouldHaveSingleItem().Id, "cancel")).ShouldBe(HttpStatusCode.NoContent);
+        await Offered(ash, pikachu, staryu);
+    }
+
+    [Fact]
+    public async Task A_player_has_at_most_20_open_offers()
+    {
+        using var ash = await factory.CreatePlayerAsync();
+        using var misty = await factory.CreatePlayerAsync();
+        var pikachu = await factory.CatchAsync(ash, 25);
+        for (var i = 1; i <= 20; i++) await Offered(ash, pikachu, await factory.CatchAsync(misty, i));
+
+        var refused = await Offer(ash, pikachu, await factory.CatchAsync(misty, 21));
+
+        (await refused.ShouldBe(HttpStatusCode.Conflict)).Code().ShouldBe("trade.too_many_open");
+    }
+
+    [Fact]
     public async Task A_failing_in_transaction_handler_rolls_the_trade_back()
     {
         await using var host = factory.WithServices(services => services.AddInTransactionHandler<TradeAccepted, Refuses>());
@@ -210,6 +258,23 @@ public sealed class TradeTests(ApiFactory factory)
         await (await Act(misty, accepted, "accept")).ShouldBe(HttpStatusCode.NoContent);
         await ashes.WaitFor($"TradeCompleted {accepted}");
         await mistys.WaitFor($"TradeCompleted {accepted}");
+    }
+
+    private sealed class LateOffer
+    {
+        public Func<Task<HttpResponseMessage>>? Send { get; set; }
+
+        public Task<HttpResponseMessage>? Response { get; set; }
+    }
+
+    private sealed class OffersDuringTheTrade(LateOffer late) : IInTransactionHandler<TradeAccepted>
+    {
+        public async Task Handle(TradeAccepted domainEvent, CancellationToken cancellationToken)
+        {
+            late.Response = late.Send!();
+            // The offer must wait for this trade, so it cannot be ready here.
+            await Task.WhenAny(late.Response, Task.Delay(500, cancellationToken));
+        }
     }
 
     private sealed class Refuses : IInTransactionHandler<TradeAccepted>

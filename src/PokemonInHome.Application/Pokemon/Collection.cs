@@ -13,10 +13,12 @@ internal static class Collection
     {
         var owned = db.Set<OwnedPokemon>().Where(pokemon => pokemon.OwnerId == owner);
         var items = await owned
-            .Join(db.Set<Player>(), pokemon => pokemon.OriginalTrainerId, player => player.Id, (pokemon, trainer) => new { Pokemon = pokemon, Trainer = trainer })
-            .OrderByDescending(row => row.Pokemon.CaughtAt).ThenBy(row => row.Pokemon.Id)
+            // First the page, then the names: a late page of a large collection does not join all the rows before it.
+            .OrderByDescending(pokemon => pokemon.CaughtAt).ThenByDescending(pokemon => pokemon.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .Join(db.Set<Player>(), pokemon => pokemon.OriginalTrainerId, player => player.Id, (pokemon, trainer) => new { Pokemon = pokemon, Trainer = trainer })
+            .OrderByDescending(row => row.Pokemon.CaughtAt).ThenByDescending(row => row.Pokemon.Id)
             .Select(row => new PokemonResponse(
                 row.Pokemon.Id.Value, row.Pokemon.SpeciesId.Value, row.Pokemon.Nickname == null ? null : row.Pokemon.Nickname.Value, row.Pokemon.Level,
                 new IvsResponse(row.Pokemon.Ivs.Hp, row.Pokemon.Ivs.Attack, row.Pokemon.Ivs.Defense,

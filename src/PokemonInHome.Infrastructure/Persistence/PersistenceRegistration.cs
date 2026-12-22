@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Hybrid;
 using PokemonInHome.Application.Species;
+using PokemonInHome.Application.Trades;
 using PokemonInHome.Infrastructure.Health;
 using PokemonInHome.Infrastructure.Outbox;
 using PokemonInHome.Infrastructure.Persistence.Interceptors;
@@ -26,6 +28,9 @@ public static class PersistenceRegistration
             .UseNpgsql(connectionString, npgsql => npgsql.ConfigureDataSource(source => source.ConfigureTracing(tracing =>
                 // Do not trace the outbox poll. It comes every second and hides the real requests.
                 tracing.ConfigureCommandFilter(command => !command.CommandText.Contains("FOR UPDATE SKIP LOCKED", StringComparison.Ordinal)))))
+            // EF logs each failed save as an error, also a normal conflict, which becomes a 409. A real failure is logged where it is caught.
+            .ConfigureWarnings(events => events.Log(
+                (CoreEventId.SaveChangesFailed, LogLevel.Debug), (CoreEventId.OptimisticConcurrencyException, LogLevel.Debug), (RelationalEventId.CommandError, LogLevel.Debug)))
             .AddInterceptors(
                 // First the events, so rows that their handlers add also get their audit times.
                 provider.GetRequiredService<DomainEventInterceptor>(),
@@ -33,6 +38,8 @@ public static class PersistenceRegistration
 
         // The use cases take the plain DbContext: it is the unit of work and the repository.
         builder.Services.AddScoped<DbContext>(provider => provider.GetRequiredService<AppDbContext>());
+
+        builder.Services.AddScoped<ITradeLock, TradeLock>();
 
         // The outbox: events go out after the commit, at least once.
         builder.Services.AddOptions<OutboxOptions>().BindConfiguration(OutboxOptions.Section).ValidateDataAnnotations().ValidateOnStart();

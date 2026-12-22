@@ -17,5 +17,5 @@ public sealed class OutboxOptions
 
     /// <summary>After this many failed attempts a message stays unsent, as a dead letter.</summary>
     [Range(1, 100)]
-    public int MaxAttempts { get; init; } = 5;
+    public int MaxAttempts { get; init; } = 10;
 }

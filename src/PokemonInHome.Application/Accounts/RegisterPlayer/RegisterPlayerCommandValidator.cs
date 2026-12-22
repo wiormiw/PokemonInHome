@@ -7,7 +7,7 @@ internal sealed class RegisterPlayerCommandValidator : AbstractValidator<Registe
 {
     public RegisterPlayerCommandValidator()
     {
-        RuleFor(command => command.Email).EmailAddress().WithMessage("Give a valid email address.").MaximumLength(256);
+        RuleFor(command => command.Email).EmailAddress().Must(email => !email.Any(char.IsControl)).WithMessage("Give a valid email address.").MaximumLength(256);
         // Hashing time grows with the length, so a very long password is a cheap attack.
         RuleFor(command => command.Password).MaximumLength(128);
     }

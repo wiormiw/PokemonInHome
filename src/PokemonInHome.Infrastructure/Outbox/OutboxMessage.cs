@@ -37,6 +37,9 @@ internal sealed class OutboxMessage
 
     public int Attempts { get; private set; }
 
+    /// <summary>Null until the first failure.</summary>
+    public DateTimeOffset? NextAttemptAt { get; private set; }
+
     public string? LastError { get; private set; }
 
     public void MarkProcessed(DateTimeOffset at)
@@ -45,10 +48,14 @@ internal sealed class OutboxMessage
         LastError = null;
     }
 
-    /// <summary>After the last allowed attempt the message stays in the table as a dead letter (tip 17.07).</summary>
-    public void MarkFailed(string error)
+    /// <summary>
+    /// Waits 2, 4, 8 seconds and so on, up to 5 minutes, so a restart of Redis does not use up all attempts.
+    /// After the last allowed attempt the message stays in the table as a dead letter (tip 17.07).
+    /// </summary>
+    public void MarkFailed(string error, DateTimeOffset at)
     {
         Attempts++;
+        NextAttemptAt = at + TimeSpan.FromSeconds(Math.Min(300, Math.Pow(2, Attempts)));
         LastError = error.Length > ErrorMaxLength ? error[..ErrorMaxLength] : error;
     }
 }

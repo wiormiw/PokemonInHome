@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222060444_Trades";
+    public override string LastMigrationId => "20261222063310_TradeRulesAndRetries";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -402,8 +402,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SpeciesId")
                     .HasDatabaseName("ix_owned_pokemon_species_id");
 
-                b.HasIndex("OwnerId", "CaughtAt")
-                    .HasDatabaseName("ix_owned_pokemon_owner_id_caught_at");
+                b.HasIndex("OwnerId", "CaughtAt", "Id")
+                    .HasDatabaseName("ix_owned_pokemon_owner_id_caught_at_id");
 
                 b.ToTable("owned_pokemon");
             });
@@ -2542,10 +2542,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_trade_offers");
 
-                b.HasIndex("OfferedPokemonId")
-                    .HasDatabaseName("ix_trade_offers_offered_pokemon_id")
-                    .HasFilter("state = 'Open'");
-
                 b.HasIndex("ProposerId")
                     .HasDatabaseName("ix_trade_offers_proposer_id");
 
@@ -2554,6 +2550,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RequestedPokemonId")
                     .HasDatabaseName("ix_trade_offers_requested_pokemon_id")
+                    .HasFilter("state = 'Open'");
+
+                b.HasIndex("OfferedPokemonId", "RequestedPokemonId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_trade_offers_offered_pokemon_id_requested_pokemon_id")
                     .HasFilter("state = 'Open'");
 
                 b.ToTable("trade_offers");
@@ -2654,6 +2655,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2000)
                     .HasColumnType("character varying(2000)")
                     .HasColumnName("last_error");
+
+                b.Property<DateTimeOffset?>("NextAttemptAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_attempt_at");
 
                 b.Property<DateTimeOffset>("OccurredAt")
                     .HasColumnType("timestamp with time zone")

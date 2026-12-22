@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Timeouts;
+using Microsoft.AspNetCore.WebUtilities;
 using PokemonInHome.Api.Http;
 using PokemonInHome.Api.Identity;
 using Serilog;
@@ -22,7 +23,9 @@ internal static class ApiHosting
         services.Configure<HostOptions>(host => host.ShutdownTimeout = TimeSpan.FromSeconds(25));
 
         // Problems: one JSON shape for every error (tip 26.04).
-        services.AddProblemDetails();
+        // Each one has a "code", also those that the framework writes: 401 is "unauthorized", 429 is "too_many_requests".
+        services.AddProblemDetails(options => options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions.TryAdd(
+            "code", ReasonPhrases.GetReasonPhrase(context.HttpContext.Response.StatusCode).Replace(' ', '_').ToLowerInvariant()));
         services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
         // A body or query that cannot bind throws, so the exception handler writes it with its "code", in all environments.
         services.Configure<RouteHandlerOptions>(routes => routes.ThrowOnBadRequest = true);
@@ -35,6 +38,7 @@ internal static class ApiHosting
             json.NumberHandling = JsonNumberHandling.Strict;
             json.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
             json.AllowDuplicateProperties = false;
+            json.RespectNullableAnnotations = true;
             json.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
         });
 

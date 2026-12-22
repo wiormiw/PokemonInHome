@@ -66,7 +66,7 @@ OutboxProcessor  → run the outbox handlers, with retries
 
 One event can have both. `TradeAccepted` swaps the owners, marks both Pokédexes and cancels conflicting offers in the transaction. After the commit it clears two cached Pokédexes and tells both players.
 
-A message that fails 5 times stays in `outbox_messages` with its `last_error`. Events are stored by class name as JSON: add properties, but do not rename or remove them.
+A failed message waits 2, 4, 8 seconds and so on, up to 5 minutes. After 10 attempts, about 13 minutes, it stays in `outbox_messages` with its `last_error`. Events are stored by class name as JSON: add properties, but do not rename or remove them.
 
 ## Rules
 
@@ -102,5 +102,5 @@ dotnet ef migrations add <Name> --project src/PokemonInHome.Infrastructure --sta
 - [ ] Encrypt the Data Protection keys. They are in Postgres as plain XML, and they protect all sign-ins.
 - [ ] Add email confirmation and password reset. There is none yet.
 - [ ] Run the migration bundle (`--target migrate`) before the new version starts.
-- [ ] Alert on dead letters: `processed_at IS NULL AND attempts >= 5`. Delete processed rows after some days.
+- [ ] Alert on dead letters: `processed_at IS NULL AND attempts >= 10`. Delete processed rows after some days.
 - [ ] Set `OTEL_EXPORTER_OTLP_ENDPOINT`. Probe `/health/live` and `/health/ready`.

@@ -33,7 +33,8 @@ internal sealed class Accounts(
 
     public async Task<Result<ClaimsPrincipal>> SignInAsync(string email, string password, CancellationToken cancellationToken)
     {
-        if (await users.FindByEmailAsync(email) is not { } user)
+        // Postgres refuses a zero character, and no account can have one.
+        if (email.Contains('\0') || await users.FindByEmailAsync(email) is not { } user)
         {
             // The same work as for a real account, so the response time does not show which emails exist.
             hasher.HashPassword(new AppUser(), password);

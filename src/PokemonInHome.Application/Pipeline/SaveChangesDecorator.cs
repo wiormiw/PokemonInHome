@@ -17,7 +17,10 @@ internal static class SaveChangesDecorator
         public async Task<Result<TResult>> Handle(TCommand command, CancellationToken cancellationToken)
         {
             var result = await inner.Handle(command, cancellationToken);
-            if (result is not Error) await db.SaveChangesAsync(cancellationToken);
+            if (result is Error) return result;
+            await db.SaveChangesAsync(cancellationToken);
+            // A save has its own transaction. Only a use case that needs row locks starts one earlier. After a refusal it rolls back with the scope.
+            if (db.Database.CurrentTransaction is { } transaction) await transaction.CommitAsync(cancellationToken);
             return result;
         }
     }
