@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222053829_Initial";
+    public override string LastMigrationId => "20261222054655_Species";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -171,6 +171,2095 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_players_normalized_name");
 
                 b.ToTable("players");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Species.PokemonSpecies", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<int>("Attack")
+                    .HasColumnType("integer")
+                    .HasColumnName("attack");
+
+                b.Property<int>("CaptureRate")
+                    .HasColumnType("integer")
+                    .HasColumnName("capture_rate");
+
+                b.Property<int>("Defense")
+                    .HasColumnType("integer")
+                    .HasColumnName("defense");
+
+                b.Property<int>("Hp")
+                    .HasColumnType("integer")
+                    .HasColumnName("hp");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("name");
+
+                b.Property<int>("SpecialAttack")
+                    .HasColumnType("integer")
+                    .HasColumnName("special_attack");
+
+                b.Property<int>("SpecialDefense")
+                    .HasColumnType("integer")
+                    .HasColumnName("special_defense");
+
+                b.Property<int>("Speed")
+                    .HasColumnType("integer")
+                    .HasColumnName("speed");
+
+                b.Property<string>("Type1")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("type1");
+
+                b.Property<string>("Type2")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("type2");
+
+                b.HasKey("Id")
+                    .HasName("pk_species");
+
+                b.ToTable("species");
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        Attack = 49,
+                        CaptureRate = 45,
+                        Defense = 49,
+                        Hp = 45,
+                        Name = "Bulbasaur",
+                        SpecialAttack = 65,
+                        SpecialDefense = 65,
+                        Speed = 45,
+                        Type1 = "Grass",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 2,
+                        Attack = 62,
+                        CaptureRate = 45,
+                        Defense = 63,
+                        Hp = 60,
+                        Name = "Ivysaur",
+                        SpecialAttack = 80,
+                        SpecialDefense = 80,
+                        Speed = 60,
+                        Type1 = "Grass",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 3,
+                        Attack = 82,
+                        CaptureRate = 45,
+                        Defense = 83,
+                        Hp = 80,
+                        Name = "Venusaur",
+                        SpecialAttack = 100,
+                        SpecialDefense = 100,
+                        Speed = 80,
+                        Type1 = "Grass",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 4,
+                        Attack = 52,
+                        CaptureRate = 45,
+                        Defense = 43,
+                        Hp = 39,
+                        Name = "Charmander",
+                        SpecialAttack = 60,
+                        SpecialDefense = 50,
+                        Speed = 65,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 5,
+                        Attack = 64,
+                        CaptureRate = 45,
+                        Defense = 58,
+                        Hp = 58,
+                        Name = "Charmeleon",
+                        SpecialAttack = 80,
+                        SpecialDefense = 65,
+                        Speed = 80,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 6,
+                        Attack = 84,
+                        CaptureRate = 45,
+                        Defense = 78,
+                        Hp = 78,
+                        Name = "Charizard",
+                        SpecialAttack = 109,
+                        SpecialDefense = 85,
+                        Speed = 100,
+                        Type1 = "Fire",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 7,
+                        Attack = 48,
+                        CaptureRate = 45,
+                        Defense = 65,
+                        Hp = 44,
+                        Name = "Squirtle",
+                        SpecialAttack = 50,
+                        SpecialDefense = 64,
+                        Speed = 43,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 8,
+                        Attack = 63,
+                        CaptureRate = 45,
+                        Defense = 80,
+                        Hp = 59,
+                        Name = "Wartortle",
+                        SpecialAttack = 65,
+                        SpecialDefense = 80,
+                        Speed = 58,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 9,
+                        Attack = 83,
+                        CaptureRate = 45,
+                        Defense = 100,
+                        Hp = 79,
+                        Name = "Blastoise",
+                        SpecialAttack = 85,
+                        SpecialDefense = 105,
+                        Speed = 78,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 10,
+                        Attack = 30,
+                        CaptureRate = 255,
+                        Defense = 35,
+                        Hp = 45,
+                        Name = "Caterpie",
+                        SpecialAttack = 20,
+                        SpecialDefense = 20,
+                        Speed = 45,
+                        Type1 = "Bug"
+                    },
+                    new
+                    {
+                        Id = 11,
+                        Attack = 20,
+                        CaptureRate = 120,
+                        Defense = 55,
+                        Hp = 50,
+                        Name = "Metapod",
+                        SpecialAttack = 25,
+                        SpecialDefense = 25,
+                        Speed = 30,
+                        Type1 = "Bug"
+                    },
+                    new
+                    {
+                        Id = 12,
+                        Attack = 45,
+                        CaptureRate = 45,
+                        Defense = 50,
+                        Hp = 60,
+                        Name = "Butterfree",
+                        SpecialAttack = 90,
+                        SpecialDefense = 80,
+                        Speed = 70,
+                        Type1 = "Bug",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 13,
+                        Attack = 35,
+                        CaptureRate = 255,
+                        Defense = 30,
+                        Hp = 40,
+                        Name = "Weedle",
+                        SpecialAttack = 20,
+                        SpecialDefense = 20,
+                        Speed = 50,
+                        Type1 = "Bug",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 14,
+                        Attack = 25,
+                        CaptureRate = 120,
+                        Defense = 50,
+                        Hp = 45,
+                        Name = "Kakuna",
+                        SpecialAttack = 25,
+                        SpecialDefense = 25,
+                        Speed = 35,
+                        Type1 = "Bug",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 15,
+                        Attack = 90,
+                        CaptureRate = 45,
+                        Defense = 40,
+                        Hp = 65,
+                        Name = "Beedrill",
+                        SpecialAttack = 45,
+                        SpecialDefense = 80,
+                        Speed = 75,
+                        Type1 = "Bug",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 16,
+                        Attack = 45,
+                        CaptureRate = 255,
+                        Defense = 40,
+                        Hp = 40,
+                        Name = "Pidgey",
+                        SpecialAttack = 35,
+                        SpecialDefense = 35,
+                        Speed = 56,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 17,
+                        Attack = 60,
+                        CaptureRate = 120,
+                        Defense = 55,
+                        Hp = 63,
+                        Name = "Pidgeotto",
+                        SpecialAttack = 50,
+                        SpecialDefense = 50,
+                        Speed = 71,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 18,
+                        Attack = 80,
+                        CaptureRate = 45,
+                        Defense = 75,
+                        Hp = 83,
+                        Name = "Pidgeot",
+                        SpecialAttack = 70,
+                        SpecialDefense = 70,
+                        Speed = 101,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 19,
+                        Attack = 56,
+                        CaptureRate = 255,
+                        Defense = 35,
+                        Hp = 30,
+                        Name = "Rattata",
+                        SpecialAttack = 25,
+                        SpecialDefense = 35,
+                        Speed = 72,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 20,
+                        Attack = 81,
+                        CaptureRate = 127,
+                        Defense = 60,
+                        Hp = 55,
+                        Name = "Raticate",
+                        SpecialAttack = 50,
+                        SpecialDefense = 70,
+                        Speed = 97,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 21,
+                        Attack = 60,
+                        CaptureRate = 255,
+                        Defense = 30,
+                        Hp = 40,
+                        Name = "Spearow",
+                        SpecialAttack = 31,
+                        SpecialDefense = 31,
+                        Speed = 70,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 22,
+                        Attack = 90,
+                        CaptureRate = 90,
+                        Defense = 65,
+                        Hp = 65,
+                        Name = "Fearow",
+                        SpecialAttack = 61,
+                        SpecialDefense = 61,
+                        Speed = 100,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 23,
+                        Attack = 60,
+                        CaptureRate = 255,
+                        Defense = 44,
+                        Hp = 35,
+                        Name = "Ekans",
+                        SpecialAttack = 40,
+                        SpecialDefense = 54,
+                        Speed = 55,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 24,
+                        Attack = 95,
+                        CaptureRate = 90,
+                        Defense = 69,
+                        Hp = 60,
+                        Name = "Arbok",
+                        SpecialAttack = 65,
+                        SpecialDefense = 79,
+                        Speed = 80,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 25,
+                        Attack = 55,
+                        CaptureRate = 190,
+                        Defense = 40,
+                        Hp = 35,
+                        Name = "Pikachu",
+                        SpecialAttack = 50,
+                        SpecialDefense = 50,
+                        Speed = 90,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 26,
+                        Attack = 90,
+                        CaptureRate = 75,
+                        Defense = 55,
+                        Hp = 60,
+                        Name = "Raichu",
+                        SpecialAttack = 90,
+                        SpecialDefense = 80,
+                        Speed = 110,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 27,
+                        Attack = 75,
+                        CaptureRate = 255,
+                        Defense = 85,
+                        Hp = 50,
+                        Name = "Sandshrew",
+                        SpecialAttack = 20,
+                        SpecialDefense = 30,
+                        Speed = 40,
+                        Type1 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 28,
+                        Attack = 100,
+                        CaptureRate = 90,
+                        Defense = 110,
+                        Hp = 75,
+                        Name = "Sandslash",
+                        SpecialAttack = 45,
+                        SpecialDefense = 55,
+                        Speed = 65,
+                        Type1 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 29,
+                        Attack = 47,
+                        CaptureRate = 235,
+                        Defense = 52,
+                        Hp = 55,
+                        Name = "Nidoran♀",
+                        SpecialAttack = 40,
+                        SpecialDefense = 40,
+                        Speed = 41,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 30,
+                        Attack = 62,
+                        CaptureRate = 120,
+                        Defense = 67,
+                        Hp = 70,
+                        Name = "Nidorina",
+                        SpecialAttack = 55,
+                        SpecialDefense = 55,
+                        Speed = 56,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 31,
+                        Attack = 92,
+                        CaptureRate = 45,
+                        Defense = 87,
+                        Hp = 90,
+                        Name = "Nidoqueen",
+                        SpecialAttack = 75,
+                        SpecialDefense = 85,
+                        Speed = 76,
+                        Type1 = "Poison",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 32,
+                        Attack = 57,
+                        CaptureRate = 235,
+                        Defense = 40,
+                        Hp = 46,
+                        Name = "Nidoran♂",
+                        SpecialAttack = 40,
+                        SpecialDefense = 40,
+                        Speed = 50,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 33,
+                        Attack = 72,
+                        CaptureRate = 120,
+                        Defense = 57,
+                        Hp = 61,
+                        Name = "Nidorino",
+                        SpecialAttack = 55,
+                        SpecialDefense = 55,
+                        Speed = 65,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 34,
+                        Attack = 102,
+                        CaptureRate = 45,
+                        Defense = 77,
+                        Hp = 81,
+                        Name = "Nidoking",
+                        SpecialAttack = 85,
+                        SpecialDefense = 75,
+                        Speed = 85,
+                        Type1 = "Poison",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 35,
+                        Attack = 45,
+                        CaptureRate = 150,
+                        Defense = 48,
+                        Hp = 70,
+                        Name = "Clefairy",
+                        SpecialAttack = 60,
+                        SpecialDefense = 65,
+                        Speed = 35,
+                        Type1 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 36,
+                        Attack = 70,
+                        CaptureRate = 25,
+                        Defense = 73,
+                        Hp = 95,
+                        Name = "Clefable",
+                        SpecialAttack = 95,
+                        SpecialDefense = 90,
+                        Speed = 60,
+                        Type1 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 37,
+                        Attack = 41,
+                        CaptureRate = 190,
+                        Defense = 40,
+                        Hp = 38,
+                        Name = "Vulpix",
+                        SpecialAttack = 50,
+                        SpecialDefense = 65,
+                        Speed = 65,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 38,
+                        Attack = 76,
+                        CaptureRate = 75,
+                        Defense = 75,
+                        Hp = 73,
+                        Name = "Ninetales",
+                        SpecialAttack = 81,
+                        SpecialDefense = 100,
+                        Speed = 100,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 39,
+                        Attack = 45,
+                        CaptureRate = 170,
+                        Defense = 20,
+                        Hp = 115,
+                        Name = "Jigglypuff",
+                        SpecialAttack = 45,
+                        SpecialDefense = 25,
+                        Speed = 20,
+                        Type1 = "Normal",
+                        Type2 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 40,
+                        Attack = 70,
+                        CaptureRate = 50,
+                        Defense = 45,
+                        Hp = 140,
+                        Name = "Wigglytuff",
+                        SpecialAttack = 85,
+                        SpecialDefense = 50,
+                        Speed = 45,
+                        Type1 = "Normal",
+                        Type2 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 41,
+                        Attack = 45,
+                        CaptureRate = 255,
+                        Defense = 35,
+                        Hp = 40,
+                        Name = "Zubat",
+                        SpecialAttack = 30,
+                        SpecialDefense = 40,
+                        Speed = 55,
+                        Type1 = "Poison",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 42,
+                        Attack = 80,
+                        CaptureRate = 90,
+                        Defense = 70,
+                        Hp = 75,
+                        Name = "Golbat",
+                        SpecialAttack = 65,
+                        SpecialDefense = 75,
+                        Speed = 90,
+                        Type1 = "Poison",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 43,
+                        Attack = 50,
+                        CaptureRate = 255,
+                        Defense = 55,
+                        Hp = 45,
+                        Name = "Oddish",
+                        SpecialAttack = 75,
+                        SpecialDefense = 65,
+                        Speed = 30,
+                        Type1 = "Grass",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 44,
+                        Attack = 65,
+                        CaptureRate = 120,
+                        Defense = 70,
+                        Hp = 60,
+                        Name = "Gloom",
+                        SpecialAttack = 85,
+                        SpecialDefense = 75,
+                        Speed = 40,
+                        Type1 = "Grass",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 45,
+                        Attack = 80,
+                        CaptureRate = 45,
+                        Defense = 85,
+                        Hp = 75,
+                        Name = "Vileplume",
+                        SpecialAttack = 110,
+                        SpecialDefense = 90,
+                        Speed = 50,
+                        Type1 = "Grass",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 46,
+                        Attack = 70,
+                        CaptureRate = 190,
+                        Defense = 55,
+                        Hp = 35,
+                        Name = "Paras",
+                        SpecialAttack = 45,
+                        SpecialDefense = 55,
+                        Speed = 25,
+                        Type1 = "Bug",
+                        Type2 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 47,
+                        Attack = 95,
+                        CaptureRate = 75,
+                        Defense = 80,
+                        Hp = 60,
+                        Name = "Parasect",
+                        SpecialAttack = 60,
+                        SpecialDefense = 80,
+                        Speed = 30,
+                        Type1 = "Bug",
+                        Type2 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 48,
+                        Attack = 55,
+                        CaptureRate = 190,
+                        Defense = 50,
+                        Hp = 60,
+                        Name = "Venonat",
+                        SpecialAttack = 40,
+                        SpecialDefense = 55,
+                        Speed = 45,
+                        Type1 = "Bug",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 49,
+                        Attack = 65,
+                        CaptureRate = 75,
+                        Defense = 60,
+                        Hp = 70,
+                        Name = "Venomoth",
+                        SpecialAttack = 90,
+                        SpecialDefense = 75,
+                        Speed = 90,
+                        Type1 = "Bug",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 50,
+                        Attack = 55,
+                        CaptureRate = 255,
+                        Defense = 25,
+                        Hp = 10,
+                        Name = "Diglett",
+                        SpecialAttack = 35,
+                        SpecialDefense = 45,
+                        Speed = 95,
+                        Type1 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 51,
+                        Attack = 100,
+                        CaptureRate = 50,
+                        Defense = 50,
+                        Hp = 35,
+                        Name = "Dugtrio",
+                        SpecialAttack = 50,
+                        SpecialDefense = 70,
+                        Speed = 120,
+                        Type1 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 52,
+                        Attack = 45,
+                        CaptureRate = 255,
+                        Defense = 35,
+                        Hp = 40,
+                        Name = "Meowth",
+                        SpecialAttack = 40,
+                        SpecialDefense = 40,
+                        Speed = 90,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 53,
+                        Attack = 70,
+                        CaptureRate = 90,
+                        Defense = 60,
+                        Hp = 65,
+                        Name = "Persian",
+                        SpecialAttack = 65,
+                        SpecialDefense = 65,
+                        Speed = 115,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 54,
+                        Attack = 52,
+                        CaptureRate = 190,
+                        Defense = 48,
+                        Hp = 50,
+                        Name = "Psyduck",
+                        SpecialAttack = 65,
+                        SpecialDefense = 50,
+                        Speed = 55,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 55,
+                        Attack = 82,
+                        CaptureRate = 75,
+                        Defense = 78,
+                        Hp = 80,
+                        Name = "Golduck",
+                        SpecialAttack = 95,
+                        SpecialDefense = 80,
+                        Speed = 85,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 56,
+                        Attack = 80,
+                        CaptureRate = 190,
+                        Defense = 35,
+                        Hp = 40,
+                        Name = "Mankey",
+                        SpecialAttack = 35,
+                        SpecialDefense = 45,
+                        Speed = 70,
+                        Type1 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 57,
+                        Attack = 105,
+                        CaptureRate = 75,
+                        Defense = 60,
+                        Hp = 65,
+                        Name = "Primeape",
+                        SpecialAttack = 60,
+                        SpecialDefense = 70,
+                        Speed = 95,
+                        Type1 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 58,
+                        Attack = 70,
+                        CaptureRate = 190,
+                        Defense = 45,
+                        Hp = 55,
+                        Name = "Growlithe",
+                        SpecialAttack = 70,
+                        SpecialDefense = 50,
+                        Speed = 60,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 59,
+                        Attack = 110,
+                        CaptureRate = 75,
+                        Defense = 80,
+                        Hp = 90,
+                        Name = "Arcanine",
+                        SpecialAttack = 100,
+                        SpecialDefense = 80,
+                        Speed = 95,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 60,
+                        Attack = 50,
+                        CaptureRate = 255,
+                        Defense = 40,
+                        Hp = 40,
+                        Name = "Poliwag",
+                        SpecialAttack = 40,
+                        SpecialDefense = 40,
+                        Speed = 90,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 61,
+                        Attack = 65,
+                        CaptureRate = 120,
+                        Defense = 65,
+                        Hp = 65,
+                        Name = "Poliwhirl",
+                        SpecialAttack = 50,
+                        SpecialDefense = 50,
+                        Speed = 90,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 62,
+                        Attack = 95,
+                        CaptureRate = 45,
+                        Defense = 95,
+                        Hp = 90,
+                        Name = "Poliwrath",
+                        SpecialAttack = 70,
+                        SpecialDefense = 90,
+                        Speed = 70,
+                        Type1 = "Water",
+                        Type2 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 63,
+                        Attack = 20,
+                        CaptureRate = 200,
+                        Defense = 15,
+                        Hp = 25,
+                        Name = "Abra",
+                        SpecialAttack = 105,
+                        SpecialDefense = 55,
+                        Speed = 90,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 64,
+                        Attack = 35,
+                        CaptureRate = 100,
+                        Defense = 30,
+                        Hp = 40,
+                        Name = "Kadabra",
+                        SpecialAttack = 120,
+                        SpecialDefense = 70,
+                        Speed = 105,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 65,
+                        Attack = 50,
+                        CaptureRate = 50,
+                        Defense = 45,
+                        Hp = 55,
+                        Name = "Alakazam",
+                        SpecialAttack = 135,
+                        SpecialDefense = 95,
+                        Speed = 120,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 66,
+                        Attack = 80,
+                        CaptureRate = 180,
+                        Defense = 50,
+                        Hp = 70,
+                        Name = "Machop",
+                        SpecialAttack = 35,
+                        SpecialDefense = 35,
+                        Speed = 35,
+                        Type1 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 67,
+                        Attack = 100,
+                        CaptureRate = 90,
+                        Defense = 70,
+                        Hp = 80,
+                        Name = "Machoke",
+                        SpecialAttack = 50,
+                        SpecialDefense = 60,
+                        Speed = 45,
+                        Type1 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 68,
+                        Attack = 130,
+                        CaptureRate = 45,
+                        Defense = 80,
+                        Hp = 90,
+                        Name = "Machamp",
+                        SpecialAttack = 65,
+                        SpecialDefense = 85,
+                        Speed = 55,
+                        Type1 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 69,
+                        Attack = 75,
+                        CaptureRate = 255,
+                        Defense = 35,
+                        Hp = 50,
+                        Name = "Bellsprout",
+                        SpecialAttack = 70,
+                        SpecialDefense = 30,
+                        Speed = 40,
+                        Type1 = "Grass",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 70,
+                        Attack = 90,
+                        CaptureRate = 120,
+                        Defense = 50,
+                        Hp = 65,
+                        Name = "Weepinbell",
+                        SpecialAttack = 85,
+                        SpecialDefense = 45,
+                        Speed = 55,
+                        Type1 = "Grass",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 71,
+                        Attack = 105,
+                        CaptureRate = 45,
+                        Defense = 65,
+                        Hp = 80,
+                        Name = "Victreebel",
+                        SpecialAttack = 100,
+                        SpecialDefense = 70,
+                        Speed = 70,
+                        Type1 = "Grass",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 72,
+                        Attack = 40,
+                        CaptureRate = 190,
+                        Defense = 35,
+                        Hp = 40,
+                        Name = "Tentacool",
+                        SpecialAttack = 50,
+                        SpecialDefense = 100,
+                        Speed = 70,
+                        Type1 = "Water",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 73,
+                        Attack = 70,
+                        CaptureRate = 60,
+                        Defense = 65,
+                        Hp = 80,
+                        Name = "Tentacruel",
+                        SpecialAttack = 80,
+                        SpecialDefense = 120,
+                        Speed = 100,
+                        Type1 = "Water",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 74,
+                        Attack = 80,
+                        CaptureRate = 255,
+                        Defense = 100,
+                        Hp = 40,
+                        Name = "Geodude",
+                        SpecialAttack = 30,
+                        SpecialDefense = 30,
+                        Speed = 20,
+                        Type1 = "Rock",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 75,
+                        Attack = 95,
+                        CaptureRate = 120,
+                        Defense = 115,
+                        Hp = 55,
+                        Name = "Graveler",
+                        SpecialAttack = 45,
+                        SpecialDefense = 45,
+                        Speed = 35,
+                        Type1 = "Rock",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 76,
+                        Attack = 120,
+                        CaptureRate = 45,
+                        Defense = 130,
+                        Hp = 80,
+                        Name = "Golem",
+                        SpecialAttack = 55,
+                        SpecialDefense = 65,
+                        Speed = 45,
+                        Type1 = "Rock",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 77,
+                        Attack = 85,
+                        CaptureRate = 190,
+                        Defense = 55,
+                        Hp = 50,
+                        Name = "Ponyta",
+                        SpecialAttack = 65,
+                        SpecialDefense = 65,
+                        Speed = 90,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 78,
+                        Attack = 100,
+                        CaptureRate = 60,
+                        Defense = 70,
+                        Hp = 65,
+                        Name = "Rapidash",
+                        SpecialAttack = 80,
+                        SpecialDefense = 80,
+                        Speed = 105,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 79,
+                        Attack = 65,
+                        CaptureRate = 190,
+                        Defense = 65,
+                        Hp = 90,
+                        Name = "Slowpoke",
+                        SpecialAttack = 40,
+                        SpecialDefense = 40,
+                        Speed = 15,
+                        Type1 = "Water",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 80,
+                        Attack = 75,
+                        CaptureRate = 75,
+                        Defense = 110,
+                        Hp = 95,
+                        Name = "Slowbro",
+                        SpecialAttack = 100,
+                        SpecialDefense = 80,
+                        Speed = 30,
+                        Type1 = "Water",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 81,
+                        Attack = 35,
+                        CaptureRate = 190,
+                        Defense = 70,
+                        Hp = 25,
+                        Name = "Magnemite",
+                        SpecialAttack = 95,
+                        SpecialDefense = 55,
+                        Speed = 45,
+                        Type1 = "Electric",
+                        Type2 = "Steel"
+                    },
+                    new
+                    {
+                        Id = 82,
+                        Attack = 60,
+                        CaptureRate = 60,
+                        Defense = 95,
+                        Hp = 50,
+                        Name = "Magneton",
+                        SpecialAttack = 120,
+                        SpecialDefense = 70,
+                        Speed = 70,
+                        Type1 = "Electric",
+                        Type2 = "Steel"
+                    },
+                    new
+                    {
+                        Id = 83,
+                        Attack = 90,
+                        CaptureRate = 45,
+                        Defense = 55,
+                        Hp = 52,
+                        Name = "Farfetch’d",
+                        SpecialAttack = 58,
+                        SpecialDefense = 62,
+                        Speed = 60,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 84,
+                        Attack = 85,
+                        CaptureRate = 190,
+                        Defense = 45,
+                        Hp = 35,
+                        Name = "Doduo",
+                        SpecialAttack = 35,
+                        SpecialDefense = 35,
+                        Speed = 75,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 85,
+                        Attack = 110,
+                        CaptureRate = 45,
+                        Defense = 70,
+                        Hp = 60,
+                        Name = "Dodrio",
+                        SpecialAttack = 60,
+                        SpecialDefense = 60,
+                        Speed = 110,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 86,
+                        Attack = 45,
+                        CaptureRate = 190,
+                        Defense = 55,
+                        Hp = 65,
+                        Name = "Seel",
+                        SpecialAttack = 45,
+                        SpecialDefense = 70,
+                        Speed = 45,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 87,
+                        Attack = 70,
+                        CaptureRate = 75,
+                        Defense = 80,
+                        Hp = 90,
+                        Name = "Dewgong",
+                        SpecialAttack = 70,
+                        SpecialDefense = 95,
+                        Speed = 70,
+                        Type1 = "Water",
+                        Type2 = "Ice"
+                    },
+                    new
+                    {
+                        Id = 88,
+                        Attack = 80,
+                        CaptureRate = 190,
+                        Defense = 50,
+                        Hp = 80,
+                        Name = "Grimer",
+                        SpecialAttack = 40,
+                        SpecialDefense = 50,
+                        Speed = 25,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 89,
+                        Attack = 105,
+                        CaptureRate = 75,
+                        Defense = 75,
+                        Hp = 105,
+                        Name = "Muk",
+                        SpecialAttack = 65,
+                        SpecialDefense = 100,
+                        Speed = 50,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 90,
+                        Attack = 65,
+                        CaptureRate = 190,
+                        Defense = 100,
+                        Hp = 30,
+                        Name = "Shellder",
+                        SpecialAttack = 45,
+                        SpecialDefense = 25,
+                        Speed = 40,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 91,
+                        Attack = 95,
+                        CaptureRate = 60,
+                        Defense = 180,
+                        Hp = 50,
+                        Name = "Cloyster",
+                        SpecialAttack = 85,
+                        SpecialDefense = 45,
+                        Speed = 70,
+                        Type1 = "Water",
+                        Type2 = "Ice"
+                    },
+                    new
+                    {
+                        Id = 92,
+                        Attack = 35,
+                        CaptureRate = 190,
+                        Defense = 30,
+                        Hp = 30,
+                        Name = "Gastly",
+                        SpecialAttack = 100,
+                        SpecialDefense = 35,
+                        Speed = 80,
+                        Type1 = "Ghost",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 93,
+                        Attack = 50,
+                        CaptureRate = 90,
+                        Defense = 45,
+                        Hp = 45,
+                        Name = "Haunter",
+                        SpecialAttack = 115,
+                        SpecialDefense = 55,
+                        Speed = 95,
+                        Type1 = "Ghost",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 94,
+                        Attack = 65,
+                        CaptureRate = 45,
+                        Defense = 60,
+                        Hp = 60,
+                        Name = "Gengar",
+                        SpecialAttack = 130,
+                        SpecialDefense = 75,
+                        Speed = 110,
+                        Type1 = "Ghost",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 95,
+                        Attack = 45,
+                        CaptureRate = 45,
+                        Defense = 160,
+                        Hp = 35,
+                        Name = "Onix",
+                        SpecialAttack = 30,
+                        SpecialDefense = 45,
+                        Speed = 70,
+                        Type1 = "Rock",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 96,
+                        Attack = 48,
+                        CaptureRate = 190,
+                        Defense = 45,
+                        Hp = 60,
+                        Name = "Drowzee",
+                        SpecialAttack = 43,
+                        SpecialDefense = 90,
+                        Speed = 42,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 97,
+                        Attack = 73,
+                        CaptureRate = 75,
+                        Defense = 70,
+                        Hp = 85,
+                        Name = "Hypno",
+                        SpecialAttack = 73,
+                        SpecialDefense = 115,
+                        Speed = 67,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 98,
+                        Attack = 105,
+                        CaptureRate = 225,
+                        Defense = 90,
+                        Hp = 30,
+                        Name = "Krabby",
+                        SpecialAttack = 25,
+                        SpecialDefense = 25,
+                        Speed = 50,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 99,
+                        Attack = 130,
+                        CaptureRate = 60,
+                        Defense = 115,
+                        Hp = 55,
+                        Name = "Kingler",
+                        SpecialAttack = 50,
+                        SpecialDefense = 50,
+                        Speed = 75,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 100,
+                        Attack = 30,
+                        CaptureRate = 190,
+                        Defense = 50,
+                        Hp = 40,
+                        Name = "Voltorb",
+                        SpecialAttack = 55,
+                        SpecialDefense = 55,
+                        Speed = 100,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 101,
+                        Attack = 50,
+                        CaptureRate = 60,
+                        Defense = 70,
+                        Hp = 60,
+                        Name = "Electrode",
+                        SpecialAttack = 80,
+                        SpecialDefense = 80,
+                        Speed = 150,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 102,
+                        Attack = 40,
+                        CaptureRate = 90,
+                        Defense = 80,
+                        Hp = 60,
+                        Name = "Exeggcute",
+                        SpecialAttack = 60,
+                        SpecialDefense = 45,
+                        Speed = 40,
+                        Type1 = "Grass",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 103,
+                        Attack = 95,
+                        CaptureRate = 45,
+                        Defense = 85,
+                        Hp = 95,
+                        Name = "Exeggutor",
+                        SpecialAttack = 125,
+                        SpecialDefense = 75,
+                        Speed = 55,
+                        Type1 = "Grass",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 104,
+                        Attack = 50,
+                        CaptureRate = 190,
+                        Defense = 95,
+                        Hp = 50,
+                        Name = "Cubone",
+                        SpecialAttack = 40,
+                        SpecialDefense = 50,
+                        Speed = 35,
+                        Type1 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 105,
+                        Attack = 80,
+                        CaptureRate = 75,
+                        Defense = 110,
+                        Hp = 60,
+                        Name = "Marowak",
+                        SpecialAttack = 50,
+                        SpecialDefense = 80,
+                        Speed = 45,
+                        Type1 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 106,
+                        Attack = 120,
+                        CaptureRate = 45,
+                        Defense = 53,
+                        Hp = 50,
+                        Name = "Hitmonlee",
+                        SpecialAttack = 35,
+                        SpecialDefense = 110,
+                        Speed = 87,
+                        Type1 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 107,
+                        Attack = 105,
+                        CaptureRate = 45,
+                        Defense = 79,
+                        Hp = 50,
+                        Name = "Hitmonchan",
+                        SpecialAttack = 35,
+                        SpecialDefense = 110,
+                        Speed = 76,
+                        Type1 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 108,
+                        Attack = 55,
+                        CaptureRate = 45,
+                        Defense = 75,
+                        Hp = 90,
+                        Name = "Lickitung",
+                        SpecialAttack = 60,
+                        SpecialDefense = 75,
+                        Speed = 30,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 109,
+                        Attack = 65,
+                        CaptureRate = 190,
+                        Defense = 95,
+                        Hp = 40,
+                        Name = "Koffing",
+                        SpecialAttack = 60,
+                        SpecialDefense = 45,
+                        Speed = 35,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 110,
+                        Attack = 90,
+                        CaptureRate = 60,
+                        Defense = 120,
+                        Hp = 65,
+                        Name = "Weezing",
+                        SpecialAttack = 85,
+                        SpecialDefense = 70,
+                        Speed = 60,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 111,
+                        Attack = 85,
+                        CaptureRate = 120,
+                        Defense = 95,
+                        Hp = 80,
+                        Name = "Rhyhorn",
+                        SpecialAttack = 30,
+                        SpecialDefense = 30,
+                        Speed = 25,
+                        Type1 = "Ground",
+                        Type2 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 112,
+                        Attack = 130,
+                        CaptureRate = 60,
+                        Defense = 120,
+                        Hp = 105,
+                        Name = "Rhydon",
+                        SpecialAttack = 45,
+                        SpecialDefense = 45,
+                        Speed = 40,
+                        Type1 = "Ground",
+                        Type2 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 113,
+                        Attack = 5,
+                        CaptureRate = 30,
+                        Defense = 5,
+                        Hp = 250,
+                        Name = "Chansey",
+                        SpecialAttack = 35,
+                        SpecialDefense = 105,
+                        Speed = 50,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 114,
+                        Attack = 55,
+                        CaptureRate = 45,
+                        Defense = 115,
+                        Hp = 65,
+                        Name = "Tangela",
+                        SpecialAttack = 100,
+                        SpecialDefense = 40,
+                        Speed = 60,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 115,
+                        Attack = 95,
+                        CaptureRate = 45,
+                        Defense = 80,
+                        Hp = 105,
+                        Name = "Kangaskhan",
+                        SpecialAttack = 40,
+                        SpecialDefense = 80,
+                        Speed = 90,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 116,
+                        Attack = 40,
+                        CaptureRate = 225,
+                        Defense = 70,
+                        Hp = 30,
+                        Name = "Horsea",
+                        SpecialAttack = 70,
+                        SpecialDefense = 25,
+                        Speed = 60,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 117,
+                        Attack = 65,
+                        CaptureRate = 75,
+                        Defense = 95,
+                        Hp = 55,
+                        Name = "Seadra",
+                        SpecialAttack = 95,
+                        SpecialDefense = 45,
+                        Speed = 85,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 118,
+                        Attack = 67,
+                        CaptureRate = 225,
+                        Defense = 60,
+                        Hp = 45,
+                        Name = "Goldeen",
+                        SpecialAttack = 35,
+                        SpecialDefense = 50,
+                        Speed = 63,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 119,
+                        Attack = 92,
+                        CaptureRate = 60,
+                        Defense = 65,
+                        Hp = 80,
+                        Name = "Seaking",
+                        SpecialAttack = 65,
+                        SpecialDefense = 80,
+                        Speed = 68,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 120,
+                        Attack = 45,
+                        CaptureRate = 225,
+                        Defense = 55,
+                        Hp = 30,
+                        Name = "Staryu",
+                        SpecialAttack = 70,
+                        SpecialDefense = 55,
+                        Speed = 85,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 121,
+                        Attack = 75,
+                        CaptureRate = 60,
+                        Defense = 85,
+                        Hp = 60,
+                        Name = "Starmie",
+                        SpecialAttack = 100,
+                        SpecialDefense = 85,
+                        Speed = 115,
+                        Type1 = "Water",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 122,
+                        Attack = 45,
+                        CaptureRate = 45,
+                        Defense = 65,
+                        Hp = 40,
+                        Name = "Mr. Mime",
+                        SpecialAttack = 100,
+                        SpecialDefense = 120,
+                        Speed = 90,
+                        Type1 = "Psychic",
+                        Type2 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 123,
+                        Attack = 110,
+                        CaptureRate = 45,
+                        Defense = 80,
+                        Hp = 70,
+                        Name = "Scyther",
+                        SpecialAttack = 55,
+                        SpecialDefense = 80,
+                        Speed = 105,
+                        Type1 = "Bug",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 124,
+                        Attack = 50,
+                        CaptureRate = 45,
+                        Defense = 35,
+                        Hp = 65,
+                        Name = "Jynx",
+                        SpecialAttack = 115,
+                        SpecialDefense = 95,
+                        Speed = 95,
+                        Type1 = "Ice",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 125,
+                        Attack = 83,
+                        CaptureRate = 45,
+                        Defense = 57,
+                        Hp = 65,
+                        Name = "Electabuzz",
+                        SpecialAttack = 95,
+                        SpecialDefense = 85,
+                        Speed = 105,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 126,
+                        Attack = 95,
+                        CaptureRate = 45,
+                        Defense = 57,
+                        Hp = 65,
+                        Name = "Magmar",
+                        SpecialAttack = 100,
+                        SpecialDefense = 85,
+                        Speed = 93,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 127,
+                        Attack = 125,
+                        CaptureRate = 45,
+                        Defense = 100,
+                        Hp = 65,
+                        Name = "Pinsir",
+                        SpecialAttack = 55,
+                        SpecialDefense = 70,
+                        Speed = 85,
+                        Type1 = "Bug"
+                    },
+                    new
+                    {
+                        Id = 128,
+                        Attack = 100,
+                        CaptureRate = 45,
+                        Defense = 95,
+                        Hp = 75,
+                        Name = "Tauros",
+                        SpecialAttack = 40,
+                        SpecialDefense = 70,
+                        Speed = 110,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 129,
+                        Attack = 10,
+                        CaptureRate = 255,
+                        Defense = 55,
+                        Hp = 20,
+                        Name = "Magikarp",
+                        SpecialAttack = 15,
+                        SpecialDefense = 20,
+                        Speed = 80,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 130,
+                        Attack = 125,
+                        CaptureRate = 45,
+                        Defense = 79,
+                        Hp = 95,
+                        Name = "Gyarados",
+                        SpecialAttack = 60,
+                        SpecialDefense = 100,
+                        Speed = 81,
+                        Type1 = "Water",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 131,
+                        Attack = 85,
+                        CaptureRate = 45,
+                        Defense = 80,
+                        Hp = 130,
+                        Name = "Lapras",
+                        SpecialAttack = 85,
+                        SpecialDefense = 95,
+                        Speed = 60,
+                        Type1 = "Water",
+                        Type2 = "Ice"
+                    },
+                    new
+                    {
+                        Id = 132,
+                        Attack = 48,
+                        CaptureRate = 35,
+                        Defense = 48,
+                        Hp = 48,
+                        Name = "Ditto",
+                        SpecialAttack = 48,
+                        SpecialDefense = 48,
+                        Speed = 48,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 133,
+                        Attack = 55,
+                        CaptureRate = 45,
+                        Defense = 50,
+                        Hp = 55,
+                        Name = "Eevee",
+                        SpecialAttack = 45,
+                        SpecialDefense = 65,
+                        Speed = 55,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 134,
+                        Attack = 65,
+                        CaptureRate = 45,
+                        Defense = 60,
+                        Hp = 130,
+                        Name = "Vaporeon",
+                        SpecialAttack = 110,
+                        SpecialDefense = 95,
+                        Speed = 65,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 135,
+                        Attack = 65,
+                        CaptureRate = 45,
+                        Defense = 60,
+                        Hp = 65,
+                        Name = "Jolteon",
+                        SpecialAttack = 110,
+                        SpecialDefense = 95,
+                        Speed = 130,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 136,
+                        Attack = 130,
+                        CaptureRate = 45,
+                        Defense = 60,
+                        Hp = 65,
+                        Name = "Flareon",
+                        SpecialAttack = 95,
+                        SpecialDefense = 110,
+                        Speed = 65,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 137,
+                        Attack = 60,
+                        CaptureRate = 45,
+                        Defense = 70,
+                        Hp = 65,
+                        Name = "Porygon",
+                        SpecialAttack = 85,
+                        SpecialDefense = 75,
+                        Speed = 40,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 138,
+                        Attack = 40,
+                        CaptureRate = 45,
+                        Defense = 100,
+                        Hp = 35,
+                        Name = "Omanyte",
+                        SpecialAttack = 90,
+                        SpecialDefense = 55,
+                        Speed = 35,
+                        Type1 = "Rock",
+                        Type2 = "Water"
+                    },
+                    new
+                    {
+                        Id = 139,
+                        Attack = 60,
+                        CaptureRate = 45,
+                        Defense = 125,
+                        Hp = 70,
+                        Name = "Omastar",
+                        SpecialAttack = 115,
+                        SpecialDefense = 70,
+                        Speed = 55,
+                        Type1 = "Rock",
+                        Type2 = "Water"
+                    },
+                    new
+                    {
+                        Id = 140,
+                        Attack = 80,
+                        CaptureRate = 45,
+                        Defense = 90,
+                        Hp = 30,
+                        Name = "Kabuto",
+                        SpecialAttack = 55,
+                        SpecialDefense = 45,
+                        Speed = 55,
+                        Type1 = "Rock",
+                        Type2 = "Water"
+                    },
+                    new
+                    {
+                        Id = 141,
+                        Attack = 115,
+                        CaptureRate = 45,
+                        Defense = 105,
+                        Hp = 60,
+                        Name = "Kabutops",
+                        SpecialAttack = 65,
+                        SpecialDefense = 70,
+                        Speed = 80,
+                        Type1 = "Rock",
+                        Type2 = "Water"
+                    },
+                    new
+                    {
+                        Id = 142,
+                        Attack = 105,
+                        CaptureRate = 45,
+                        Defense = 65,
+                        Hp = 80,
+                        Name = "Aerodactyl",
+                        SpecialAttack = 60,
+                        SpecialDefense = 75,
+                        Speed = 130,
+                        Type1 = "Rock",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 143,
+                        Attack = 110,
+                        CaptureRate = 25,
+                        Defense = 65,
+                        Hp = 160,
+                        Name = "Snorlax",
+                        SpecialAttack = 65,
+                        SpecialDefense = 110,
+                        Speed = 30,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 144,
+                        Attack = 85,
+                        CaptureRate = 3,
+                        Defense = 100,
+                        Hp = 90,
+                        Name = "Articuno",
+                        SpecialAttack = 95,
+                        SpecialDefense = 125,
+                        Speed = 85,
+                        Type1 = "Ice",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 145,
+                        Attack = 90,
+                        CaptureRate = 3,
+                        Defense = 85,
+                        Hp = 90,
+                        Name = "Zapdos",
+                        SpecialAttack = 125,
+                        SpecialDefense = 90,
+                        Speed = 100,
+                        Type1 = "Electric",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 146,
+                        Attack = 100,
+                        CaptureRate = 3,
+                        Defense = 90,
+                        Hp = 90,
+                        Name = "Moltres",
+                        SpecialAttack = 125,
+                        SpecialDefense = 85,
+                        Speed = 90,
+                        Type1 = "Fire",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 147,
+                        Attack = 64,
+                        CaptureRate = 45,
+                        Defense = 45,
+                        Hp = 41,
+                        Name = "Dratini",
+                        SpecialAttack = 50,
+                        SpecialDefense = 50,
+                        Speed = 50,
+                        Type1 = "Dragon"
+                    },
+                    new
+                    {
+                        Id = 148,
+                        Attack = 84,
+                        CaptureRate = 45,
+                        Defense = 65,
+                        Hp = 61,
+                        Name = "Dragonair",
+                        SpecialAttack = 70,
+                        SpecialDefense = 70,
+                        Speed = 70,
+                        Type1 = "Dragon"
+                    },
+                    new
+                    {
+                        Id = 149,
+                        Attack = 134,
+                        CaptureRate = 45,
+                        Defense = 95,
+                        Hp = 91,
+                        Name = "Dragonite",
+                        SpecialAttack = 100,
+                        SpecialDefense = 100,
+                        Speed = 80,
+                        Type1 = "Dragon",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 150,
+                        Attack = 110,
+                        CaptureRate = 3,
+                        Defense = 90,
+                        Hp = 106,
+                        Name = "Mewtwo",
+                        SpecialAttack = 154,
+                        SpecialDefense = 90,
+                        Speed = 130,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 151,
+                        Attack = 100,
+                        CaptureRate = 45,
+                        Defense = 100,
+                        Hp = 100,
+                        Name = "Mew",
+                        SpecialAttack = 100,
+                        SpecialDefense = 100,
+                        Speed = 100,
+                        Type1 = "Psychic"
+                    });
             });
 
         modelBuilder.Entity("PokemonInHome.Infrastructure.Identity.AppUser", b =>

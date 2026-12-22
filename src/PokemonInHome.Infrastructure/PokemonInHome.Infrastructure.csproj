@@ -27,4 +27,7 @@
     <InternalsVisibleTo Include="PokemonInHome.Api.Tests" />
     <InternalsVisibleTo Include="PokemonInHome.Architecture.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Persistence\Seed\species.json" LogicalName="species.json" />
+  </ItemGroup>
 </Project>

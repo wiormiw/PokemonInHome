@@ -23,7 +23,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference().AllowAnonymous();
 }
 
-await app.MigrateDatabaseAsync();
+await app.PrepareDataAsync();
 
 app.MapDefaultEndpoints();
 app.MapApiEndpoints();

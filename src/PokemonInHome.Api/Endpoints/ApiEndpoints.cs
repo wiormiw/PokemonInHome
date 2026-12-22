@@ -1,4 +1,5 @@
 using PokemonInHome.Api.Endpoints.Auth;
+using PokemonInHome.Api.Endpoints.Species;
 
 namespace PokemonInHome.Api.Endpoints;
 
@@ -15,6 +16,8 @@ internal static class ApiEndpoints
         RefreshEndpoint.Map(auth);
         LogoutEndpoint.Map(auth);
         GetMeEndpoint.Map(auth);
+
+        ListSpeciesEndpoint.Map(api);
         return app;
     }
 }

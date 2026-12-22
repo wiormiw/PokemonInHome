@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
+using PokemonInHome.Application.Species;
 using PokemonInHome.Infrastructure.Health;
 using PokemonInHome.Infrastructure.Outbox;
 using PokemonInHome.Infrastructure.Persistence.Interceptors;
@@ -43,11 +45,16 @@ public static class PersistenceRegistration
     /// <summary>
     /// Applies the pending migrations when <c>Database:MigrateOnStartup</c> is true (Development, tests).
     /// In production, run a migration bundle as a separate deploy step, with expand/contract changes (tip 28.01).
+    /// It also clears the cached species.
     /// </summary>
-    public static async Task MigrateDatabaseAsync(this IHost host)
+    public static async Task PrepareDataAsync(this IHost host)
     {
-        if (!host.Services.GetRequiredService<IConfiguration>().GetValue<bool>("Database:MigrateOnStartup")) return;
-        await using var scope = host.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+        if (host.Services.GetRequiredService<IConfiguration>().GetValue<bool>("Database:MigrateOnStartup"))
+        {
+            await using var scope = host.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+        }
+        // This version can have other species data than the cached list.
+        await host.Services.GetRequiredService<HybridCache>().RemoveAsync(SpeciesCatalog.CacheKey);
     }
 }

@@ -1,6 +1,7 @@
 using PokemonInHome.Application.Accounts;
 using PokemonInHome.Application.Common.Telemetry;
 using PokemonInHome.Application.Events;
+using PokemonInHome.Application.Species;
 
 namespace PokemonInHome.Application;
 
@@ -14,6 +15,7 @@ public static class DependencyInjection
         services.AddSingleton<AppMetrics>();
 
         AccountsFeature.AddServices(services);
+        SpeciesFeature.AddServices(services);
         return services;
     }
 }
