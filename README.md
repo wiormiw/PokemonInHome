@@ -17,11 +17,11 @@ Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and tra
 | ![Eight trading cards, from Common to Secret rare](docs/images/cards.png) | ![The trainer card, with catches, battles and team](docs/images/trainer-card.png) |
 | **Collect** trading cards. Rarity, colors and level decide how a card looks, and its code proves that it is real | **Save** your trainer card |
 
-Keys: arrows or WASD to walk, Shift or R to run, C to follow the compass, Esc to pause. P, B, K, F, L, T and N open the passport, box, Pokédex, friends, battle log, trades and news.
+Keys: arrows or WASD to walk, Shift or R to run, C to follow the compass, M for the music, Esc to pause. P, B, K, F, L, T and N open the passport, box, Pokédex, friends, battle log, trades and news.
 
 The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade, fight, chat and share gifts with friends, and read their news. The people who run the game have their own client in `admin/`. The mobile app comes later.
 
-This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
+The music is original: songs for the meadow, town, forest, sea and cave, and for meetings, stronger the rarer the Pokémon is. They are written as notes in `client/src/lib/game/song.ts`, and the browser plays them. This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
 
 ## Run it
 

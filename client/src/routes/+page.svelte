@@ -24,6 +24,7 @@
 	import Voyage from '#lib/ui/Voyage.svelte';
 	import Wardrobe from '#lib/ui/Wardrobe.svelte';
 	import ball7 from '#lib/ui/frames/ball.svg';
+	import note from '#lib/ui/frames/note.svg';
 
 	const KEYS: Record<string, Way> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 	const SCREENS = { p: 'passport', b: 'box', k: 'pokedex', f: 'friends', l: 'battles', t: 'trades', n: 'news' } as const;
@@ -68,7 +69,8 @@
 			const screen = SCREENS[letter as keyof typeof SCREENS];
 			if (game.dialog === screen) game.closeDialog(screen);
 			else game.openDialog(screen);
-		} else if (game.dialog) return;
+		} else if (letter === 'm') game.tune();
+		else if (game.dialog) return;
 		else if (letter === 'c') game.follow();
 		else if (letter === 'o') game.wayOut();
 		else if (letter === 'r') game.running = !game.running;
@@ -116,6 +118,7 @@
 			<Start {game} bind:tall={menu} />
 		{:else if game.onMap}
 			{#if game.mode === 'walk'}<button class="sign menu" onclick={() => game.pause()} title="Pause (Esc)" aria-keyshortcuts="Escape"><i aria-hidden="true"></i>Menu</button>{/if}
+			<button class={['sign music', { off: !game.music }]} onclick={() => game.tune()} aria-pressed={game.music} aria-label="Music" title="Music (M)" aria-keyshortcuts="M"><img src={note} alt="" width="24" height="24" /></button>
 			{#key game.place.name}<h1 class="sign">{game.place.name}<small aria-label={`${game.place.count.replace('/', ' of ')} caught`}><img src={ball7} alt="" width="21" height="21" />{game.place.count}</small></h1>{/key}
 		{:else}
 			<div class="talk" aria-live="polite" in:fade={{ duration: calm ? 0 : 240 }}><h1>{game.head}</h1>{#if game.inBox && game.mode !== 'lost'}<p class="have"><img src={ball7} alt="" width="21" height="21" />{game.inBox} in your box</p>{/if}<p>{game.line}</p></div>
@@ -181,6 +184,11 @@
 	.sign small { display: flex; align-items: center; gap: 6px; font: 600 1rem var(--body); font-variant-numeric: tabular-nums; }
 	.sign img { image-rendering: pixelated; }
 	.menu { position: absolute; right: 20px; top: calc(16px + env(safe-area-inset-top)); cursor: pointer; }
+	/* Under the other sign, on its own ropes. */
+	.music { position: absolute; right: 20px; top: calc(80px + env(safe-area-inset-top)); cursor: pointer; }
+	.music::before { inset: -28px 4px 100%; }
+	.music.off::after { content: ''; position: absolute; inset: 9px 4px; background: linear-gradient(to top right, #0000 45%, #ff8a70 45% 55%, #0000 55%); }
+	.music.off img { opacity: .55; }
 	/* Two bars: the game waits. */
 	.menu i { width: 12px; height: 15px; border-inline: 4px solid; }
 	@media (hover: hover) { .menu:hover { color: var(--sun); } }

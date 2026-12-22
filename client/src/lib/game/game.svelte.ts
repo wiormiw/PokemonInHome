@@ -1,3 +1,5 @@
+import { Radio } from './radio.ts';
+import { tuneOf } from './song.ts';
 import type { Craft } from './voyage.ts';
 import { api, ApiError, type BattleRecord, type BattleSummary, type Card, type Chats, type Encounter, explain, type Friend, type Gift, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
 import { EVERYTHING, gather, type Part, TOUCHES } from '#lib/ask.ts';
@@ -59,6 +61,8 @@ export class Game {
 	go = $state("Let's go");
 	second = $state('');
 	onMap = $state(false);
+	private readonly radio = new Radio(() => tuneOf({ place: this.voyage ? 'Sea' : this.here, isInCave: this.inCave, isInBattle: !!this.fight, foe: this.mode === 'meet' || this.mode === 'still' ? this.foe : undefined }));
+	music = $state(this.radio.wanted);
 	/** How many of the kind that stands there are in the box. */
 	inBox = $state(0);
 	/** On the way to another region. */
@@ -249,7 +253,14 @@ export class Game {
 		await this.wipe(false, 260);
 	}
 
+	/** On or off. This device remembers it. */
+	tune() {
+		this.music = !this.music;
+		this.radio.want(this.music);
+	}
+
 	private async begin() {
+		if (this.music) this.radio.play();
 		this.show('');
 		this.say('One moment', 'Looking for your things');
 		try {

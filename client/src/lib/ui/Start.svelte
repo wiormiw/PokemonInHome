@@ -22,6 +22,8 @@
 
 <svelte:window onkeydown={key} />
 
+{#snippet music()}<button onclick={() => game.tune()} aria-keyshortcuts="M">Music is {game.music ? 'on' : 'off'}</button>{/snippet}
+
 <div class="logo">
 	<h1><span>Pokémon</span> in Home</h1>
 	{#if !game.go}<p role="status">{game.head}. {game.line}</p>{/if}
@@ -38,10 +40,12 @@
 			<button onclick={() => game.openDialog('box')}>Box</button>
 			<button onclick={() => game.openDialog('pokedex')}>Pokédex</button>
 			<button onclick={() => game.openDialog('trainer')}>Trainer card</button>
+			{@render music()}
 			<button onclick={leave}>Sign out</button>
 		{:else}
 			<button class="main" onclick={() => game.enter(true)}><span><b>New game</b>{game.line}</span></button>
 			<button onclick={() => game.enter(false)}>I have an account</button>
+			{@render music()}
 		{/if}
 	</nav>
 {/if}
@@ -58,8 +62,8 @@
 	button { position: relative; min-height: 48px; padding: 6px 12px 6px 30px; border: 0; background: none; color: var(--panel-ink); font: 400 1rem/1.3 var(--body); text-align: left; cursor: pointer; }
 	.main { display: flex; grid-column: 1 / -1; align-items: center; gap: 14px; padding-block: 12px; border-bottom: 3px solid var(--panel-2); }
 	.main:last-of-type { border: 0; }
-	/* The only other one, so it takes the whole row. */
-	.main + button:last-child { grid-column: 1 / -1; }
+	/* Nobody is beside it, so it takes the whole row. */
+	button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 	canvas { flex: none; width: 72px; height: 72px; background: #a9d3dc; image-rendering: pixelated; }
 	b { display: block; margin-bottom: 4px; color: var(--sun); font: 400 1rem/1.4 var(--display); }
 	small { display: block; color: var(--panel-muted); font-size: 1rem; }
