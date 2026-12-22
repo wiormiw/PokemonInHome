@@ -14,7 +14,7 @@ import { lookOf } from './trainer.ts';
 import { compass, TILE, Walk, type Way } from './walk.ts';
 
 type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost' | 'battle';
-type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles' | 'look' | 'trades' | 'gifts' | 'chat' | 'news';
+type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles' | 'look' | 'trades' | 'gifts' | 'chat' | 'news' | 'trainer';
 type Foe = Encounter & { name: string; isLegend: boolean; isRare: boolean };
 type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasElement; front: HTMLCanvasElement; wild: HTMLImageElement; ball: HTMLElement; bubble: HTMLElement };
 /**

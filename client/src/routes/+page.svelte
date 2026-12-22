@@ -17,6 +17,7 @@
 	import Passport from '#lib/ui/Passport.svelte';
 	import Pokedex from '#lib/ui/Pokedex.svelte';
 	import SignIn from '#lib/ui/SignIn.svelte';
+	import TrainerCard from '#lib/ui/TrainerCard.svelte';
 	import Trades from '#lib/ui/Trades.svelte';
 	import Wardrobe from '#lib/ui/Wardrobe.svelte';
 
@@ -133,6 +134,8 @@
 	<Trades {game} />
 {:else if game.dialog === 'chat' && game.passport}
 	<Chat {game} />
+{:else if game.dialog === 'trainer' && game.passport}
+	<TrainerCard {game} />
 {:else if game.dialog === 'news' && game.passport}
 	<News {game} />
 {:else if game.dialog === 'look' && game.passport}

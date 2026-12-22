@@ -40,9 +40,11 @@ export type FeedPost = {
 };
 type BattleState = 'Pending' | 'Active' | 'Finished' | 'Declined' | 'Expired';
 export type BattleSummary = { id: string; state: BattleState; challenger: string; opponent: string };
-type TeamMember = { speciesId: number; isShiny: boolean; hasFainted: boolean };
+export type TeamMember = { speciesId: number; isShiny: boolean; hasFainted: boolean };
 export type FinishedBattle = { id: string; challenger: string; opponent: string; winner?: string; createdAt: string; challengerTeam: TeamMember[]; opponentTeam: TeamMember[] };
 export type BattleRecord = { won: number; lost: number; drawn: number; open: BattleSummary[]; finished: FinishedBattle[]; lastTeam: string[] };
+/** Caught counts each catch, also of the ones that live somewhere else now. */
+export type TrainerRecord = { since: string; caught: number; shinies: number; legends: number; trades: number };
 /** Moves and healsLeft are only there for my own. */
 export type Fighter = { slot: number; pokemonId: string; speciesId: number; type1: string; type2?: string; hp: number; maxHp: number; isShiny: boolean; isSlowed: boolean; moves?: Attack[]; healsLeft?: number };
 export type BattleSide = { trainer: string; ready: boolean; activeSlot: number; team: Fighter[] };

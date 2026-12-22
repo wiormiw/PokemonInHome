@@ -85,6 +85,7 @@ The processor starts right after a commit (`OutboxSignal`), and also looks each 
 
 - A trainer chooses a **hometown** (Kanto, Johto or Hoenn). `POST /api/encounters` takes a place, and gives only species of the current region that live there. Strong Pokémon are in the `Sea`, the deep water.
 - `GET /api/passport` has the trainer ID and the open regions. When **more than half of the species of each open region** is caught, `POST /api/passport/travel` can open one more. The way back is always free.
+- `GET /api/passport/record` has the first day, all catches (also of Pokémon that were released or given away), shinies, legends and trades. The client draws the trainer card with it, a picture to save.
 - `GET /api/pokedex` has the numbers for all 386 species and for each region.
 - **Legends have no place.** They come near when a trainer caught enough different species of the region (Kanto: one for each 25). `GET /api/encounters/legend` says if one is near, and not which one. `POST /api/encounters/legend` meets it. One that gets away comes back after an hour.
 

@@ -68,6 +68,7 @@
 				<dt>Hometown</dt><dd>{pass.hometown}</dd>
 			</dl>
 		</div>
+		<button class="quiet record" onclick={() => game.openDialog('trainer')}>Trainer card</button>
 		<p class="trouble" aria-live="polite">{trouble}</p>
 		{#each rows as { region, open, here, text, go } (region)}
 			<div class="visa">
@@ -98,6 +99,7 @@
 	dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; }
 	dt, .visa small { color: #6f5740; }
 	dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+	.record { width: 100%; margin-bottom: 18px; }
 	.trouble { margin-bottom: 14px; color: #97301f; font-weight: 600; }
 	.trouble:empty { display: none; }
 	.visa { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; min-height: 92px; padding: 14px 0; border-top: 1px dashed #b39c74; }

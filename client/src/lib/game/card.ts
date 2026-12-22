@@ -1,11 +1,13 @@
-import type { TrainerLook } from '#lib/api.ts';
+import type { Passport, TeamMember, TrainerLook } from '#lib/api.ts';
 import { drawStar } from './figures.ts';
 import { longDate, type Rarity, rarityName, rarityOf, spacedCode, spacedId } from './kinds.ts';
-import { dot, pen } from './pixels.ts';
+import { dot, type Ink, pen } from './pixels.ts';
 import type { Scene } from './scene.ts';
-import { drawFace, FACE } from './trainer.ts';
+import { sprite } from './sprites.ts';
+import { drawFace, FACE, lookOf } from './trainer.ts';
 
 export const CARD = { width: 1080, height: 1350 };
+export const TRAINER_CARD = { width: 1080, height: 1200 };
 /** What the picture shows. Without a code nobody can check it. */
 export type Prize = {
 	pokemonId: string; speciesId: number; name: string; level: number; isShiny: boolean; isLegend: boolean; isRare: boolean;
@@ -21,13 +23,22 @@ const FRAMES: Record<Rarity, string[]> = {
 };
 const [EDGE, VIEW, UNIT] = [45, 880, 9];
 
+const [big, small] = ['"Jersey 25", sans-serif', '"Atkinson Hyperlegible Next Variable", sans-serif'];
+const fonts = () => Promise.allSettled([document.fonts.load('100px "Jersey 25"'), document.fonts.load('600 40px "Atkinson Hyperlegible Next Variable"')]);
+const writer = (c: Ink) => (text: string, x: number, y: number, font: string, ink: string, align: CanvasTextAlign = 'left') => {
+	c.font = font;
+	c.fillStyle = ink;
+	c.textAlign = align;
+	c.fillText(text, x, y);
+};
+
 /** The Pokémon in the light in which it was caught. */
 export async function drawCard(canvas: HTMLCanvasElement, prize: Prize, scene: Scene, wild: HTMLImageElement, look: TrainerLook) {
 	const c = pen(canvas);
 	const { width: wide, height: tall } = CARD;
 	const rarity = rarityOf(prize);
 	const inks = FRAMES[rarity];
-	await Promise.allSettled([document.fonts.load('100px "Jersey 25"'), document.fonts.load('600 40px "Atkinson Hyperlegible Next Variable"')]);
+	await fonts();
 
 	c.imageSmoothingEnabled = false;
 	for (let y = 0; y < tall / UNIT; y++) for (let x = 0; x < wide / UNIT; x++) dot(c, inks[Math.floor((x + y) / 4) % inks.length], x * UNIT, y * UNIT, UNIT, UNIT);
@@ -48,13 +59,7 @@ export async function drawCard(canvas: HTMLCanvasElement, prize: Prize, scene: S
 	c.restore();
 	part(scene.before);
 
-	const word = (text: string, x: number, y: number, font: string, ink: string, align: CanvasTextAlign = 'left') => {
-		c.font = font;
-		c.fillStyle = ink;
-		c.textAlign = align;
-		c.fillText(text, x, y);
-	};
-	const [big, small] = ['"Jersey 25", sans-serif', '"Atkinson Hyperlegible Next Variable", sans-serif'];
+	const word = writer(c);
 	const [left, right] = [84, wide - 84];
 	word(prize.name, left, 1040, `400 124px ${big}`, '#eaf4e6');
 	if (rarity !== 'wild') {
@@ -75,4 +80,62 @@ export async function drawCard(canvas: HTMLCanvasElement, prize: Prize, scene: S
 	if (!prize.code) return;
 	word('Code', right, 1204, `400 38px ${small}`, '#a9c4b2', 'right');
 	word(spacedCode(prize.code), right, 1264, `400 64px ${big}`, '#eaf4e6', 'right');
+}
+
+const STAMPS: Record<string, string> = { Kanto: '#a33b2c', Johto: '#8f5414', Hoenn: '#1a6b60' };
+
+/** A page of the passport with everything that the trainer did. */
+export async function drawTrainerCard(canvas: HTMLCanvasElement, pass: Passport, since: string, stats: { name: string; value: string }[], team: TeamMember[]) {
+	const c = pen(canvas);
+	const { width: wide, height: tall } = TRAINER_CARD;
+	const [ink, soft, line] = ['#3b2a1c', '#6f5740', '#cdb88f'];
+	const [left, right] = [84, wide - 84];
+	const pictures = team.map(({ speciesId, isShiny }) => Object.assign(new Image(), { crossOrigin: 'anonymous', src: sprite(speciesId, { shiny: isShiny }) }));
+	const [, loaded] = await Promise.all([fonts(), Promise.allSettled(pictures.map((one) => one.decode()))]);
+
+	c.imageSmoothingEnabled = false;
+	for (let y = 0; y < tall / UNIT; y++) for (let x = 0; x < wide / UNIT; x++) dot(c, Math.floor((x + y) / 4) % 2 ? '#7d2f24' : '#97402f', x * UNIT, y * UNIT, UNIT, UNIT);
+	dot(c, ink, EDGE - UNIT, EDGE - UNIT, wide - 2 * EDGE + 2 * UNIT, tall - 2 * EDGE + 2 * UNIT);
+	dot(c, '#ecdfc0', EDGE, EDGE, wide - 2 * EDGE, tall - 2 * EDGE);
+	const word = writer(c);
+
+	const face = Object.assign(document.createElement('canvas'), { width: FACE, height: FACE });
+	drawFace(pen(face), lookOf(pass));
+	dot(c, ink, left, 90, 270, 270);
+	dot(c, '#cdd9cf', left + 9, 99, 252, 252);
+	c.drawImage(face, left + 9, 99, 252, 252);
+	const at = left + 306;
+	// The longest name still fits.
+	let size = 116;
+	do c.font = `400 ${size}px ${big}`;
+	while (c.measureText(pass.trainerName).width > right - at && --size);
+	word(pass.trainerName, at, 180, c.font, ink);
+	word(`Trainer ${spacedId(pass.trainerId)}`, at, 240, `600 42px ${small}`, ink);
+	word(`From ${pass.hometown}, since ${longDate(since)}`, at, 292, `400 36px ${small}`, soft);
+	pass.openRegions.forEach((region, i) => word(region, at + i * 150, 348, `400 52px ${big}`, STAMPS[region]));
+
+	const half = (right - left - 48) / 2;
+	stats.forEach(({ name, value }, i) => {
+		const [x, y] = [left + (i % 2) * (half + 48), 400 + Math.floor(i / 2) * 116];
+		dot(c, line, x, y, half, 4);
+		word(name, x, y + 72, `400 36px ${small}`, soft);
+		word(value, x + half, y + 78, `400 68px ${big}`, ink, 'right');
+	});
+
+	dot(c, line, left, 864, right - left, 4);
+	word('Team', left, 1000, `400 68px ${big}`, ink);
+	pictures.forEach((one, i) => {
+		if (loaded[i].status === 'fulfilled') c.drawImage(one, left + 180 + i * 244, 876, 240, (240 * one.naturalHeight) / one.naturalWidth);
+	});
+}
+
+/** On a phone the share sheet can save it too. */
+export async function savePicture(canvas: HTMLCanvasElement, name: string) {
+	const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done));
+	if (!blob) return;
+	const file = new File([blob], `${name.toLowerCase()}.png`, { type: 'image/png' });
+	if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) return void navigator.share({ files: [file] }).catch(() => {});
+	const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name });
+	link.click();
+	setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }

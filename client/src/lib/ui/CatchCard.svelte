@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { explain } from '#lib/api.ts';
-	import { CARD, drawCard, type Prize } from '#lib/game/card.ts';
+	import { CARD, drawCard, type Prize, savePicture } from '#lib/game/card.ts';
 	import type { Game } from '#lib/game/game.svelte.ts';
 	import { rarityOf, spacedCode } from '#lib/game/kinds.ts';
 	import { lookOf } from '#lib/game/trainer.ts';
@@ -28,14 +28,7 @@
 		} finally {
 			busy = false;
 		}
-		const blob = await new Promise<Blob | null>((done) => photo.toBlob(done));
-		if (!blob) return;
-		const file = new File([blob], `${prize.name.toLowerCase()}.png`, { type: 'image/png' });
-		// On a phone the share sheet can save it too.
-		if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) return void navigator.share({ files: [file] }).catch(() => {});
-		const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name });
-		link.click();
-		setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+		await savePicture(photo, prize.name);
 	}
 </script>
 

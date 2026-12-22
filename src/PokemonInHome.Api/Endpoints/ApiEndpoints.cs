@@ -53,6 +53,7 @@ internal static class ApiEndpoints
 
         var passport = api.MapGroup("/passport").WithTags("Passport");
         GetPassportEndpoint.Map(passport);
+        GetTrainerRecordEndpoint.Map(passport);
         TravelEndpoint.Map(passport);
         ChangeLookEndpoint.Map(passport);
 
