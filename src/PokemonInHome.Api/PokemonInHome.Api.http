@@ -1,68 +1,26 @@
-# Start the API (`dotnet run --project src/PokemonInHome.AppHost`, or `dotnet run --project src/PokemonInHome.Api`).
-# Get a development token one time, and paste it below:
-#   dotnet user-jwts create --project src/PokemonInHome.Api --name alice --audience pokemoninhome-api
 @baseUrl = http://localhost:5080
-@token = paste-the-token-here
 
-### Liveness and readiness → 200 (no token needed)
-GET {{baseUrl}}/health/ready
-
-### No token → 401
-GET {{baseUrl}}/api/todo-lists
-
-### Create a list → 201 Created + Location, body is only { id } (CQRS: read it with GET)
-# @name create
-POST {{baseUrl}}/api/todo-lists
-Authorization: Bearer {{token}}
+### Register
+POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
-{
-  "title": "Groceries"
-}
+{ "email": "ash@example.com", "password": "correct horse battery", "trainerName": "Ash" }
 
-### Add an item → 201
-# @name addItem
-POST {{baseUrl}}/api/todo-lists/{{create.response.body.$.id}}/items
-Authorization: Bearer {{token}}
+### Sign in with bearer tokens
+# @name login
+POST {{baseUrl}}/api/auth/login?bearer=true
 Content-Type: application/json
 
-{
-  "title": "Milk"
-}
+{ "email": "ash@example.com", "password": "correct horse battery" }
 
-### Complete the item → 204 (a repeated call → 204, nothing changes)
-POST {{baseUrl}}/api/todo-lists/{{create.response.body.$.id}}/items/{{addItem.response.body.$.id}}/complete
-Authorization: Bearer {{token}}
+### All species
+GET {{baseUrl}}/api/species
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### Get the list → 200 (isDone: true, version: 2)
-GET {{baseUrl}}/api/todo-lists/{{create.response.body.$.id}}
-Authorization: Bearer {{token}}
+### Find a Pokémon
+POST {{baseUrl}}/api/encounters
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### My lists, newest first → 200
-GET {{baseUrl}}/api/todo-lists?page=1&pageSize=20&search=groc
-Authorization: Bearer {{token}}
-
-### Rename → 204
-PUT {{baseUrl}}/api/todo-lists/{{create.response.body.$.id}}
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-  "title": "Food"
-}
-
-### A misspelled property → 400 { code: "bad_request" }
-POST {{baseUrl}}/api/todo-lists
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-  "titel": "Groceries"
-}
-
-### Delete → 204
-DELETE {{baseUrl}}/api/todo-lists/{{create.response.body.$.id}}
-Authorization: Bearer {{token}}
-
-### OpenAPI document (Development) — interactive UI at /scalar
-GET {{baseUrl}}/openapi/v1.json
+### The Pokémon in front of me
+GET {{baseUrl}}/api/encounters/active
+Authorization: Bearer {{login.response.body.$.accessToken}}

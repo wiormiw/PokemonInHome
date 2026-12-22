@@ -19,7 +19,7 @@ public static class PersistenceRegistration
             ?? throw new InvalidOperationException($"Connection string '{ConnectionStringName}' is not configured.");
 
         builder.Services.AddSingleton<AuditableEntityInterceptor>();
-        builder.Services.AddSingleton<OutboxInterceptor>();
+        builder.Services.AddScoped<DomainEventInterceptor>();
         // No EnableRetryOnFailure: the outbox processor starts its own transactions, and a retrying
         // execution strategy refuses those. Retry at one layer only (tip 15.05).
         builder.Services.AddDbContext<AppDbContext>((provider, options) => options
@@ -27,8 +27,9 @@ public static class PersistenceRegistration
                 // Do not trace the outbox poll. It comes every second and hides the real requests.
                 tracing.ConfigureCommandFilter(command => !command.CommandText.Contains("FOR UPDATE SKIP LOCKED", StringComparison.Ordinal)))))
             .AddInterceptors(
-                provider.GetRequiredService<AuditableEntityInterceptor>(),
-                provider.GetRequiredService<OutboxInterceptor>()));
+                // First the events, so rows that their handlers add also get their audit times.
+                provider.GetRequiredService<DomainEventInterceptor>(),
+                provider.GetRequiredService<AuditableEntityInterceptor>()));
 
         // The use cases take the plain DbContext: it is the unit of work and the repository.
         builder.Services.AddScoped<DbContext>(provider => provider.GetRequiredService<AppDbContext>());

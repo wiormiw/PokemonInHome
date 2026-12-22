@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PokemonInHome.Application.Events;
@@ -17,6 +18,9 @@ internal sealed partial class OutboxProcessor(
     TimeProvider clock,
     ILogger<OutboxProcessor> logger) : BackgroundService
 {
+    /// <summary>ServiceDefaults exports it.</summary>
+    private static readonly ActivitySource Traces = new("PokemonInHome.Outbox");
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var settings = options.Value;
@@ -58,7 +62,7 @@ internal sealed partial class OutboxProcessor(
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var serializer = scope.ServiceProvider.GetRequiredService<OutboxSerializer>();
-        var dispatcher = scope.ServiceProvider.GetRequiredService<DomainEventDispatcher>();
+        var dispatcher = scope.ServiceProvider.GetRequiredService<OutboxDispatcher>();
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var batch = await db.OutboxMessages
@@ -73,6 +77,9 @@ internal sealed partial class OutboxProcessor(
 
         foreach (var message in batch)
         {
+            // A new trace that links to the request: the request ended already, and a retry can run much later.
+            using var activity = Traces.StartActivity($"outbox {message.Type}", ActivityKind.Consumer, parentContext: default,
+                links: ActivityContext.TryParse(message.TraceParent, null, out var request) ? [new ActivityLink(request)] : null);
             try
             {
                 if (serializer.Deserialize(message.Type, message.Payload) is not { } domainEvent)
@@ -86,6 +93,7 @@ internal sealed partial class OutboxProcessor(
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
+                activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
                 message.MarkFailed(exception.Message);
                 if (message.Attempts >= settings.MaxAttempts) DeadLettered(logger, exception, message.Id, message.Type, message.Attempts);
                 else MessageFailed(logger, exception, message.Id, message.Type, message.Attempts);

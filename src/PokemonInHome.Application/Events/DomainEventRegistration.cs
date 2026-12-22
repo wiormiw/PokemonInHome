@@ -3,36 +3,41 @@ using PokemonInHome.Domain.Abstractions;
 
 namespace PokemonInHome.Application.Events;
 
+/// <summary>One line for each handler. Call each line one time: a second call runs the handler two times.</summary>
 internal static class DomainEventRegistration
 {
-    /// <summary>Adds the registry and the dispatcher. A second call changes nothing.</summary>
-    public static IServiceCollection AddDomainEvents(this IServiceCollection services)
+    public static IServiceCollection AddDomainEvents(this IServiceCollection services) => services
+        .AddSingleton(new DomainEventRegistry())
+        .AddSingleton<OutboxDispatcher>();
+
+    /// <summary>Runs <typeparamref name="THandler"/> before the save that contains <typeparamref name="TEvent"/>, in its transaction.</summary>
+    public static IServiceCollection AddInTransactionHandler<TEvent, THandler>(this IServiceCollection services)
+        where TEvent : IDomainEvent
+        where THandler : class, IInTransactionHandler<TEvent>
     {
-        if (Registry(services) is not null) return services;
-        services.AddSingleton(new DomainEventRegistry());
-        services.AddSingleton<DomainEventDispatcher>();
+        Registry(services).AddInTransaction<TEvent, THandler>();
+        services.TryAddScoped<THandler>();
         return services;
     }
 
-    /// <summary>Runs <typeparamref name="THandler"/> for each committed <typeparamref name="TEvent"/>.</summary>
-    public static IServiceCollection AddDomainEventHandler<TEvent, THandler>(this IServiceCollection services)
-        where TEvent : IDomainEvent
-        where THandler : class, IDomainEventHandler<TEvent>
+    /// <summary>Runs <typeparamref name="THandler"/> after the commit, at least once.</summary>
+    public static IServiceCollection AddOutboxHandler<TEvent, THandler>(this IServiceCollection services)
+        where TEvent : IOutboxEvent
+        where THandler : class, IOutboxHandler<TEvent>
     {
-        if (Require(services).Add<TEvent, THandler>()) services.TryAddScoped<THandler>();
+        Registry(services).AddOutbox<TEvent, THandler>();
+        services.TryAddScoped<THandler>();
         return services;
     }
 
     /// <summary>Makes an event type known to the outbox before it has a handler.</summary>
-    public static IServiceCollection AddDomainEvent<TEvent>(this IServiceCollection services) where TEvent : IDomainEvent
+    public static IServiceCollection AddOutboxEvent<TEvent>(this IServiceCollection services) where TEvent : IOutboxEvent
     {
-        Require(services).AddType<TEvent>();
+        Registry(services).AddOutboxType<TEvent>();
         return services;
     }
 
-    private static DomainEventRegistry Require(IServiceCollection services) =>
-        Registry(services) ?? throw new InvalidOperationException("Call AddDomainEvents() before adding events.");
-
-    private static DomainEventRegistry? Registry(IServiceCollection services) =>
-        services.SingleOrDefault(d => d.ServiceType == typeof(DomainEventRegistry))?.ImplementationInstance as DomainEventRegistry;
+    private static DomainEventRegistry Registry(IServiceCollection services) =>
+        services.SingleOrDefault(service => service.ServiceType == typeof(DomainEventRegistry))?.ImplementationInstance as DomainEventRegistry
+        ?? throw new InvalidOperationException("Call AddDomainEvents() before adding events.");
 }

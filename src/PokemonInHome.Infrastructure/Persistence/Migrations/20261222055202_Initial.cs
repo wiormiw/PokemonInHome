@@ -1,4 +1,6 @@
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
@@ -7,11 +9,59 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace PokemonInHome.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261222054655_Species : Migration
+public partial class _20261222055202_Initial : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.CreateTable(
+            name: "data_protection_keys",
+            columns: table => new
+            {
+                id = table.Column<int>(type: "integer", nullable: false)
+                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                friendly_name = table.Column<string>(type: "text", nullable: true),
+                xml = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_data_protection_keys", x => x.id);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "outbox_messages",
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                type = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                payload = table.Column<string>(type: "jsonb", nullable: false),
+                occurred_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                trace_parent = table.Column<string>(type: "character varying(55)", maxLength: 55, nullable: true),
+                processed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                attempts = table.Column<int>(type: "integer", nullable: false),
+                last_error = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_outbox_messages", x => x.id);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "players",
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                name = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                normalized_name = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_players", x => x.id);
+            });
+
         migrationBuilder.CreateTable(
             name: "species",
             columns: table => new
@@ -31,6 +81,160 @@ public partial class _20261222054655_Species : Migration
             constraints: table =>
             {
                 table.PrimaryKey("pk_species", x => x.id);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "users",
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                user_name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                normalized_user_name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                normalized_email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                email_confirmed = table.Column<bool>(type: "boolean", nullable: false),
+                password_hash = table.Column<string>(type: "text", nullable: true),
+                security_stamp = table.Column<string>(type: "text", nullable: true),
+                concurrency_stamp = table.Column<string>(type: "text", nullable: true),
+                phone_number = table.Column<string>(type: "text", nullable: true),
+                phone_number_confirmed = table.Column<bool>(type: "boolean", nullable: false),
+                two_factor_enabled = table.Column<bool>(type: "boolean", nullable: false),
+                lockout_end = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                lockout_enabled = table.Column<bool>(type: "boolean", nullable: false),
+                access_failed_count = table.Column<int>(type: "integer", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_users", x => x.id);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "encounters",
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                player_id = table.Column<Guid>(type: "uuid", nullable: false),
+                species_id = table.Column<int>(type: "integer", nullable: false),
+                level = table.Column<int>(type: "integer", nullable: false),
+                state = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: false),
+                started_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                ivs_attack = table.Column<int>(type: "integer", nullable: false),
+                ivs_defense = table.Column<int>(type: "integer", nullable: false),
+                ivs_hp = table.Column<int>(type: "integer", nullable: false),
+                ivs_special_attack = table.Column<int>(type: "integer", nullable: false),
+                ivs_special_defense = table.Column<int>(type: "integer", nullable: false),
+                ivs_speed = table.Column<int>(type: "integer", nullable: false),
+                xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_encounters", x => x.id);
+                table.ForeignKey(
+                    name: "fk_encounters_players_player_id",
+                    column: x => x.player_id,
+                    principalTable: "players",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "fk_encounters_species_species_id",
+                    column: x => x.species_id,
+                    principalTable: "species",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Restrict);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "pokedex_entries",
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                player_id = table.Column<Guid>(type: "uuid", nullable: false),
+                species_id = table.Column<int>(type: "integer", nullable: false),
+                seen_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                caught_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
+                created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_pokedex_entries", x => x.id);
+                table.ForeignKey(
+                    name: "fk_pokedex_entries_players_player_id",
+                    column: x => x.player_id,
+                    principalTable: "players",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+                table.ForeignKey(
+                    name: "fk_pokedex_entries_species_species_id",
+                    column: x => x.species_id,
+                    principalTable: "species",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Restrict);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "user_claims",
+            columns: table => new
+            {
+                id = table.Column<int>(type: "integer", nullable: false)
+                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                claim_type = table.Column<string>(type: "text", nullable: true),
+                claim_value = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_user_claims", x => x.id);
+                table.ForeignKey(
+                    name: "fk_user_claims_users_user_id",
+                    column: x => x.user_id,
+                    principalTable: "users",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "user_logins",
+            columns: table => new
+            {
+                login_provider = table.Column<string>(type: "text", nullable: false),
+                provider_key = table.Column<string>(type: "text", nullable: false),
+                provider_display_name = table.Column<string>(type: "text", nullable: true),
+                user_id = table.Column<Guid>(type: "uuid", nullable: false)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_user_logins", x => new { x.login_provider, x.provider_key });
+                table.ForeignKey(
+                    name: "fk_user_logins_users_user_id",
+                    column: x => x.user_id,
+                    principalTable: "users",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
+            });
+
+        migrationBuilder.CreateTable(
+            name: "user_tokens",
+            columns: table => new
+            {
+                user_id = table.Column<Guid>(type: "uuid", nullable: false),
+                login_provider = table.Column<string>(type: "text", nullable: false),
+                name = table.Column<string>(type: "text", nullable: false),
+                value = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table =>
+            {
+                table.PrimaryKey("pk_user_tokens", x => new { x.user_id, x.login_provider, x.name });
+                table.ForeignKey(
+                    name: "fk_user_tokens_users_user_id",
+                    column: x => x.user_id,
+                    principalTable: "users",
+                    principalColumn: "id",
+                    onDelete: ReferentialAction.Cascade);
             });
 
         migrationBuilder.InsertData(
@@ -190,12 +394,100 @@ public partial class _20261222054655_Species : Migration
                 { 150, 110, 3, 90, 106, "Mewtwo", 154, 90, 130, "Psychic", null },
                 { 151, 100, 45, 100, 100, "Mew", 100, 100, 100, "Psychic", null }
             });
+
+        migrationBuilder.CreateIndex(
+            name: "ix_encounters_one_active",
+            table: "encounters",
+            column: "player_id",
+            unique: true,
+            filter: "state = 'Active'");
+
+        migrationBuilder.CreateIndex(
+            name: "ix_encounters_player_id_started_at",
+            table: "encounters",
+            columns: new[] { "player_id", "started_at" });
+
+        migrationBuilder.CreateIndex(
+            name: "ix_encounters_species_id",
+            table: "encounters",
+            column: "species_id");
+
+        migrationBuilder.CreateIndex(
+            name: "ix_outbox_messages_occurred_at",
+            table: "outbox_messages",
+            column: "occurred_at",
+            filter: "processed_at IS NULL");
+
+        migrationBuilder.CreateIndex(
+            name: "ix_players_normalized_name",
+            table: "players",
+            column: "normalized_name",
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "ix_pokedex_entries_player_id_species_id",
+            table: "pokedex_entries",
+            columns: new[] { "player_id", "species_id" },
+            unique: true);
+
+        migrationBuilder.CreateIndex(
+            name: "ix_pokedex_entries_species_id",
+            table: "pokedex_entries",
+            column: "species_id");
+
+        migrationBuilder.CreateIndex(
+            name: "ix_user_claims_user_id",
+            table: "user_claims",
+            column: "user_id");
+
+        migrationBuilder.CreateIndex(
+            name: "ix_user_logins_user_id",
+            table: "user_logins",
+            column: "user_id");
+
+        migrationBuilder.CreateIndex(
+            name: "EmailIndex",
+            table: "users",
+            column: "normalized_email");
+
+        migrationBuilder.CreateIndex(
+            name: "UserNameIndex",
+            table: "users",
+            column: "normalized_user_name",
+            unique: true);
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.DropTable(
+            name: "data_protection_keys");
+
+        migrationBuilder.DropTable(
+            name: "encounters");
+
+        migrationBuilder.DropTable(
+            name: "outbox_messages");
+
+        migrationBuilder.DropTable(
+            name: "pokedex_entries");
+
+        migrationBuilder.DropTable(
+            name: "user_claims");
+
+        migrationBuilder.DropTable(
+            name: "user_logins");
+
+        migrationBuilder.DropTable(
+            name: "user_tokens");
+
+        migrationBuilder.DropTable(
+            name: "players");
+
+        migrationBuilder.DropTable(
             name: "species");
+
+        migrationBuilder.DropTable(
+            name: "users");
     }
 }

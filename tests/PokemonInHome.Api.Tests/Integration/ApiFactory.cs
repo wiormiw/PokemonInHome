@@ -45,21 +45,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>A client that is not signed in.</summary>
     public HttpClient CreateApiClient()
     {
-        Assert.SkipWhen(DockerUnavailableReason is not null, DockerUnavailableReason ?? "");
+        SkipWithoutDocker();
         return CreateClient(HttpsClient);
     }
 
-    /// <summary>Registers a new player and signs in, through the real endpoints.</summary>
-    public async Task<TestPlayer> CreatePlayerAsync(string? trainerName = null)
-    {
-        trainerName ??= NewTrainerName();
-        var client = CreateApiClient();
-        var email = $"{Guid.NewGuid():N}@example.com";
-        var registered = await client.PostAsJsonAsync("/api/auth/register", new { email, password = TestPlayer.Password, trainerName });
-        var id = (await registered.ShouldBe(HttpStatusCode.Created)).GetProperty("id").GetGuid();
-        await (await client.PostAsJsonAsync("/api/auth/login", new { email, password = TestPlayer.Password })).ShouldBe(HttpStatusCode.OK);
-        return new TestPlayer(id, trainerName, email, client);
-    }
+    internal void SkipWithoutDocker() => Assert.SkipWhen(DockerUnavailableReason is not null, DockerUnavailableReason ?? "");
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

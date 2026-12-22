@@ -79,14 +79,16 @@ public sealed partial class ArchitectureTests
             .Where(type => type.IsClass)
             .Where(type => !type.IsAssignableTo(typeof(IDomainEvent)) && !type.IsAssignableTo(typeof(Error)))
             .SelectMany(type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
-                .Where(property => property.SetMethod is { IsPublic: true })
+                // An init accessor runs only while the object is made, so it is not a change.
+                .Where(property => property.SetMethod is { IsPublic: true } set
+                    && !set.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(System.Runtime.CompilerServices.IsExternalInit)))
                 .Select(property => $"{type.Name}.{property.Name}"));
         publicSetters.ShouldBeEmpty("entities and value objects change only through their methods (tip 25.05)");
     }
 
     [Fact]
     public void Domain_events_are_sealed_records() => Holds(
-        Types.InAssembly(Domain).That().ImplementInterface(typeof(IDomainEvent)).Should().BeSealed().GetResult(),
+        Types.InAssembly(Domain).That().AreClasses().And().ImplementInterface(typeof(IDomainEvent)).Should().BeSealed().GetResult(),
         "an event is a fact: one type, no subclasses");
 
     [Fact]

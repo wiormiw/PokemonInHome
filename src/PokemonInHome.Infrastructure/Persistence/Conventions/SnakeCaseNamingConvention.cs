@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 namespace PokemonInHome.Infrastructure.Persistence.Conventions;
 
 /// <summary>
-/// Postgres names in snake_case: <c>TodoList.OwnerId</c> becomes <c>todo_lists.owner_id</c>.
+/// Postgres names in snake_case: <c>OutboxMessage.OccurredAt</c> becomes <c>outbox_messages.occurred_at</c>.
 /// Complex-type columns (<c>Address.City</c>) become <c>address_city</c>.
 /// Keys, foreign keys and indexes follow. The convention runs last, so it sees all names that the configurations set.
 /// Complex types get their path as a prefix.

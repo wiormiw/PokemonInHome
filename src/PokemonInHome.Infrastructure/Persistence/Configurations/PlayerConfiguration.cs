@@ -12,7 +12,5 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         builder.Property(player => player.Id).ValueGeneratedNever();
         builder.Property(player => player.NormalizedName).HasMaxLength(TrainerName.MaxLength);
         builder.HasIndex(player => player.NormalizedName).IsUnique();
-        builder.Property(player => player.RowVersion).IsRowVersion();
-        builder.Ignore(player => player.DomainEvents);
     }
 }

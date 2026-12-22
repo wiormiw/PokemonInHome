@@ -1,8 +1,7 @@
 namespace PokemonInHome.Domain.Abstractions;
 
 /// <summary>
-/// A fact about a change in the domain, in the past tense ("TodoListCompleted").
-/// Persistence writes it to the outbox in the same transaction as the change. A background job sends it on after the commit.
-/// Use only primitive values and ids in events: they are stored as JSON and read again later, maybe by a newer version of the app.
+/// A fact about a change in the domain, in the past tense ("EncounterStarted").
+/// Its in-transaction handlers run before the save that contains the change. All of it commits or rolls back together.
 /// </summary>
 public interface IDomainEvent;

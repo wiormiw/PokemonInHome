@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using PokemonInHome.Application.Abstractions.Persistence;
+using PokemonInHome.Domain.Abstractions;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Infrastructure.Identity;
 using PokemonInHome.Infrastructure.Outbox;
@@ -46,6 +47,11 @@ internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         builder.Entity<IdentityUserLogin<Guid>>().ToTable("user_logins");
         builder.Entity<IdentityUserToken<Guid>>().ToTable("user_tokens");
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        foreach (var root in builder.Model.GetEntityTypes().Select(type => type.ClrType).Where(type => type.IsAssignableTo(typeof(IAggregateRoot))).ToList())
+        {
+            builder.Entity(root).Property(nameof(AggregateRoot<>.RowVersion)).IsRowVersion();
+            builder.Entity(root).Ignore(nameof(IAggregateRoot.DomainEvents));
+        }
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

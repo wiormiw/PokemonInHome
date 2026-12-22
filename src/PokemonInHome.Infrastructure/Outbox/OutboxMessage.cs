@@ -11,12 +11,13 @@ internal sealed class OutboxMessage
 
     private OutboxMessage() { }
 
-    public OutboxMessage(string type, string payload, DateTimeOffset occurredAt)
+    public OutboxMessage(string type, string payload, DateTimeOffset occurredAt, string? traceParent)
     {
         Id = Guid.CreateVersion7();
         Type = type;
         Payload = payload;
         OccurredAt = occurredAt;
+        TraceParent = traceParent;
     }
 
     public Guid Id { get; private init; }
@@ -28,6 +29,9 @@ internal sealed class OutboxMessage
     public string Payload { get; private init; } = null!;
 
     public DateTimeOffset OccurredAt { get; private init; }
+
+    /// <summary>The W3C trace context of the request that raised the event.</summary>
+    public string? TraceParent { get; private init; }
 
     public DateTimeOffset? ProcessedAt { get; private set; }
 

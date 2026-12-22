@@ -1,7 +1,7 @@
 namespace PokemonInHome.Domain.Abstractions;
 
 /// <summary>
-/// The root of an aggregate. It keeps the domain events of its changes until persistence writes them to the outbox,
+/// The root of an aggregate. It keeps the domain events of its changes until the save handles them,
 /// and a row version, so a change conflicts with a parallel change to the same aggregate.
 /// </summary>
 public abstract class AggregateRoot<TId> : Entity<TId>, IAggregateRoot where TId : struct, IEquatable<TId>

@@ -1,0 +1,91 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using PokemonInHome.Application.Encounters;
+using PokemonInHome.Domain.Encounters;
+using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Pokedex;
+
+namespace PokemonInHome.Api.Tests.Integration;
+
+public sealed class EncounterTests(ApiFactory factory)
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static Task<HttpResponseMessage> Start(TestPlayer player) => player.Client.PostAsync("/api/encounters", null, Ct);
+
+    [Fact]
+    public async Task Starting_an_encounter_marks_the_species_seen()
+    {
+        using var player = await factory.CreatePlayerAsync();
+
+        var encounter = await (await Start(player)).ShouldBe(HttpStatusCode.Created);
+
+        var id = new PlayerId(player.Id);
+        var entry = await factory.QueryAsync(db => db.Set<PokedexEntry>().SingleAsync(entry => entry.PlayerId == id, Ct));
+        entry.SpeciesId.Value.ShouldBe(encounter.GetProperty("speciesId").GetInt32());
+        entry.CaughtAt.ShouldBeNull();
+        encounter.GetProperty("level").GetInt32().ShouldBeInRange(2, 50);
+    }
+
+    [Fact]
+    public async Task The_active_encounter_can_be_read_again()
+    {
+        using var player = await factory.CreatePlayerAsync();
+        (await (await player.Client.GetAsync("/api/encounters/active", Ct)).ShouldBe(HttpStatusCode.NotFound)).Code().ShouldBe("encounter.none_active");
+        var started = await (await Start(player)).ShouldBe(HttpStatusCode.Created);
+
+        var active = (await player.Client.GetFromJsonAsync<EncounterResponse>("/api/encounters/active", Ct)).ShouldNotBeNull();
+
+        active.Id.ShouldBe(started.GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task Starting_again_after_10_seconds_abandons_the_first()
+    {
+        var clock = new ShiftedClock();
+        await using var host = factory.WithServices(services => services.AddSingleton<TimeProvider>(clock));
+        using var player = await host.CreatePlayerAsync();
+        var first = await (await Start(player)).ShouldBe(HttpStatusCode.Created);
+        clock.Offset = TimeSpan.FromSeconds(10);
+
+        var second = await (await Start(player)).ShouldBe(HttpStatusCode.Created);
+
+        var states = await host.QueryAsync(db => db.Set<Encounter>().ToDictionaryAsync(encounter => encounter.Id.Value, encounter => encounter.State, Ct));
+        states.ShouldBe(new Dictionary<Guid, EncounterState>
+        {
+            [first.GetProperty("id").GetGuid()] = EncounterState.Abandoned,
+            [second.GetProperty("id").GetGuid()] = EncounterState.Active,
+        }, ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task Starting_again_within_10_seconds_is_refused()
+    {
+        using var player = await factory.CreatePlayerAsync();
+        await (await Start(player)).ShouldBe(HttpStatusCode.Created);
+
+        (await (await Start(player)).ShouldBe(HttpStatusCode.Conflict)).Code().ShouldBe("encounter.too_soon");
+    }
+
+    [Fact]
+    public async Task Two_simultaneous_starts_give_one_201_and_one_409()
+    {
+        using var player = await factory.CreatePlayerAsync();
+
+        var responses = await Task.WhenAll(Start(player), Start(player));
+
+        responses.Select(response => response.StatusCode).ShouldBe([HttpStatusCode.Created, HttpStatusCode.Conflict], ignoreOrder: true);
+        var id = new PlayerId(player.Id);
+        (await factory.QueryAsync(db => db.Set<Encounter>().CountAsync(encounter => encounter.PlayerId == id, Ct))).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task The_response_has_no_ivs()
+    {
+        using var player = await factory.CreatePlayerAsync();
+
+        var encounter = await (await Start(player)).ShouldBe(HttpStatusCode.Created);
+
+        encounter.EnumerateObject().Select(property => property.Name).ShouldBe(["id", "speciesId", "level", "expiresAt"], ignoreOrder: true);
+    }
+}

@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Pokedex;
 using PokemonInHome.Domain.Results;
 using PokemonInHome.Domain.Species;
 
@@ -15,6 +17,8 @@ internal static class ValueObjectConverters
     public static void Register(ModelConfigurationBuilder builder)
     {
         builder.Properties<PlayerId>().HaveConversion<PlayerIdConverter>();
+        builder.Properties<EncounterId>().HaveConversion<EncounterIdConverter>();
+        builder.Properties<PokedexEntryId>().HaveConversion<PokedexEntryIdConverter>();
         builder.Properties<SpeciesId>().HaveConversion<SpeciesIdConverter>();
         builder.Properties<TrainerName>().HaveConversion<TrainerNameConverter>().HaveMaxLength(TrainerName.MaxLength);
         // Postgres keeps timestamptz as UTC, and Npgsql refuses other offsets.
@@ -28,6 +32,10 @@ internal static class ValueObjectConverters
     };
 
     private sealed class PlayerIdConverter() : ValueConverter<PlayerId, Guid>(id => id.Value, value => new PlayerId(value));
+
+    private sealed class EncounterIdConverter() : ValueConverter<EncounterId, Guid>(id => id.Value, value => new EncounterId(value));
+
+    private sealed class PokedexEntryIdConverter() : ValueConverter<PokedexEntryId, Guid>(id => id.Value, value => new PokedexEntryId(value));
 
     private sealed class SpeciesIdConverter() : ValueConverter<SpeciesId, int>(id => id.Value, value => new SpeciesId(value));
 

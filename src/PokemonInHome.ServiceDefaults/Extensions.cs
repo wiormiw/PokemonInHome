@@ -19,8 +19,8 @@ public static class Extensions
     public const string LivePath = "/health/live";
     public const string ReadyPath = "/health/ready";
 
-    /// <summary>The trace sources and meters of the app itself (the logging decorator and AppMetrics).</summary>
-    private static readonly string[] ApplicationSources = ["PokemonInHome.Application"];
+    /// <summary>The trace sources and meters of the app itself (the logging decorator, AppMetrics and the outbox processor).</summary>
+    private static readonly string[] ApplicationSources = ["PokemonInHome.Application", "PokemonInHome.Outbox"];
 
     public static TBuilder AddServiceDefaults<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
