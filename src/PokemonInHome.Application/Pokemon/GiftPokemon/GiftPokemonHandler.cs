@@ -3,6 +3,7 @@ using PokemonInHome.Application.Abstractions.Identity;
 using PokemonInHome.Application.Abstractions.Messaging;
 using PokemonInHome.Application.Abstractions.Persistence;
 using PokemonInHome.Application.Accounts;
+using PokemonInHome.Application.Battles;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Results;
@@ -17,6 +18,7 @@ internal sealed class GiftPokemonHandler(DbContext db, ICurrentUser user, IRowLo
         var (pokemon, isLast) = await db.LockToGiveAwayAsync(locks, user.Id, id, cancellationToken);
         if (pokemon is null) return OwnedPokemonErrors.NotFound(id);
         if (await db.FindPlayerAsync(command.TrainerName, cancellationToken) is not { } recipient) return PlayerErrors.NotFound(command.TrainerName);
+        if (await db.IsInBattleAsync([id], cancellationToken)) return OwnedPokemonErrors.InBattle;
         return pokemon.GiftTo(recipient.Id, isLast);
     }
 }

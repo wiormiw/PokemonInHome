@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222071628_Sightings";
+    public override string LastMigrationId => "20261222072646_Battles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -130,6 +130,166 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_user_tokens");
 
                 b.ToTable("user_tokens");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Battles.Battle", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("ChallengerAction")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("challenger_action");
+
+                b.Property<Guid>("ChallengerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("challenger_id");
+
+                b.Property<int>("ChallengerSlot")
+                    .HasColumnType("integer")
+                    .HasColumnName("challenger_slot");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<DateTimeOffset>("Deadline")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("deadline");
+
+                b.Property<string>("LastTurn")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("last_turn");
+
+                b.Property<string>("OpponentAction")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("opponent_action");
+
+                b.Property<Guid>("OpponentId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("opponent_id");
+
+                b.Property<int>("OpponentSlot")
+                    .HasColumnType("integer")
+                    .HasColumnName("opponent_slot");
+
+                b.Property<uint>("RowVersion")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("state");
+
+                b.Property<int>("Turn")
+                    .HasColumnType("integer")
+                    .HasColumnName("turn");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid?>("WinnerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("winner_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_battles");
+
+                b.HasIndex("Deadline")
+                    .HasDatabaseName("ix_battles_deadline")
+                    .HasFilter("state IN ('Pending', 'Active')");
+
+                b.HasIndex("ChallengerId", "CreatedAt")
+                    .HasDatabaseName("ix_battles_challenger_id_created_at");
+
+                b.HasIndex("OpponentId", "CreatedAt")
+                    .HasDatabaseName("ix_battles_opponent_id_created_at");
+
+                b.HasIndex(new[] { "ChallengerId" }, "ix_battles_one_challenge")
+                    .IsUnique()
+                    .HasDatabaseName("ix_battles_one_challenge")
+                    .HasFilter("state = 'Pending'");
+
+                b.ToTable("battles");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Battles.Fighter", b =>
+            {
+                b.Property<Guid>("BattleId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("battle_id");
+
+                b.Property<bool>("IsChallenger")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_challenger");
+
+                b.Property<int>("Slot")
+                    .HasColumnType("integer")
+                    .HasColumnName("slot");
+
+                b.Property<int>("Attack")
+                    .HasColumnType("integer")
+                    .HasColumnName("attack");
+
+                b.Property<int>("Defense")
+                    .HasColumnType("integer")
+                    .HasColumnName("defense");
+
+                b.Property<int>("Hp")
+                    .HasColumnType("integer")
+                    .HasColumnName("hp");
+
+                b.Property<int>("MaxHp")
+                    .HasColumnType("integer")
+                    .HasColumnName("max_hp");
+
+                b.Property<Guid>("PokemonId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("pokemon_id");
+
+                b.Property<int>("SpecialAttack")
+                    .HasColumnType("integer")
+                    .HasColumnName("special_attack");
+
+                b.Property<int>("SpecialDefense")
+                    .HasColumnType("integer")
+                    .HasColumnName("special_defense");
+
+                b.Property<int>("SpeciesId")
+                    .HasColumnType("integer")
+                    .HasColumnName("species_id");
+
+                b.Property<int>("Speed")
+                    .HasColumnType("integer")
+                    .HasColumnName("speed");
+
+                b.Property<string>("Type1")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("type1");
+
+                b.Property<string>("Type2")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("type2");
+
+                b.HasKey("BattleId", "IsChallenger", "Slot")
+                    .HasName("pk_battle_fighters");
+
+                b.HasIndex("PokemonId")
+                    .HasDatabaseName("ix_battle_fighters_pokemon_id");
+
+                b.ToTable("battle_fighters");
             });
 
         modelBuilder.Entity("PokemonInHome.Domain.Encounters.Encounter", b =>
@@ -2841,6 +3001,40 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_user_tokens_users_user_id");
             });
 
+        modelBuilder.Entity("PokemonInHome.Domain.Battles.Battle", b =>
+            {
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("ChallengerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_battles_players_challenger_id");
+
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("OpponentId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_battles_players_opponent_id");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Battles.Fighter", b =>
+            {
+                b.HasOne("PokemonInHome.Domain.Battles.Battle", null)
+                    .WithMany("Fighters")
+                    .HasForeignKey("BattleId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_battle_fighters_battles_battle_id");
+
+                b.HasOne("PokemonInHome.Domain.Pokemon.OwnedPokemon", null)
+                    .WithMany()
+                    .HasForeignKey("PokemonId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_battle_fighters_owned_pokemon_pokemon_id");
+            });
+
         modelBuilder.Entity("PokemonInHome.Domain.Encounters.Encounter", b =>
             {
                 b.HasOne("PokemonInHome.Domain.Players.Player", null)
@@ -2937,6 +3131,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_trade_offers_owned_pokemon_requested_pokemon_id");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Battles.Battle", b =>
+            {
+                b.Navigation("Fighters");
             });
 #pragma warning restore 612, 618
     }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using PokemonInHome.Application.Abstractions.Identity;
 using PokemonInHome.Application.Abstractions.Messaging;
 using PokemonInHome.Application.Abstractions.Persistence;
+using PokemonInHome.Application.Battles;
 using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Results;
 
@@ -13,6 +14,8 @@ internal sealed class ReleasePokemonHandler(DbContext db, ICurrentUser user, IRo
     {
         var id = new OwnedPokemonId(command.PokemonId);
         var (pokemon, isLast) = await db.LockToGiveAwayAsync(locks, user.Id, id, cancellationToken);
-        return pokemon is null ? OwnedPokemonErrors.NotFound(id) : pokemon.Release(isLast);
+        if (pokemon is null) return OwnedPokemonErrors.NotFound(id);
+        if (await db.IsInBattleAsync([id], cancellationToken)) return OwnedPokemonErrors.InBattle;
+        return pokemon.Release(isLast);
     }
 }

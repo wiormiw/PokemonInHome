@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using PokemonInHome.Application.Abstractions.Persistence;
+using PokemonInHome.Domain.Battles;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokemon;
 
@@ -19,6 +20,9 @@ internal sealed class RowLocks(AppDbContext db) : IRowLocks
 
     public Task ChangeOwnersAsync(OwnedPokemonId[] pokemon, CancellationToken cancellationToken) => Lock(
         $"SELECT 1 FROM owned_pokemon WHERE id = ANY({Array.ConvertAll(pokemon, id => id.Value)}) ORDER BY id FOR NO KEY UPDATE", cancellationToken);
+
+    public Task BattleAsync(BattleId battle, CancellationToken cancellationToken) =>
+        Lock($"SELECT 1 FROM battles WHERE id = {battle.Value} FOR NO KEY UPDATE", cancellationToken);
 
     private async Task Lock(FormattableString sql, CancellationToken cancellationToken)
     {

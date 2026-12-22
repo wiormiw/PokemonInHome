@@ -18,5 +18,9 @@ internal sealed class GameNotifier(IHubContext<GameHub, IGameClient> hub) : IGam
 
     public Task SightingsImported(PlayerId player, Guid importId, CancellationToken cancellationToken) => To(player).SightingsImported(importId);
 
+    public Task BattleChallenged(PlayerId player, Guid battleId, CancellationToken cancellationToken) => To(player).BattleChallenged(battleId);
+
+    public Task BattleChanged(PlayerId player, Guid battleId, CancellationToken cancellationToken) => To(player).BattleChanged(battleId);
+
     private IGameClient To(PlayerId player) => hub.Clients.User(player.ToString());
 }

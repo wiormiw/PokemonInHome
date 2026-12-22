@@ -1,3 +1,4 @@
+using PokemonInHome.Application.Battles;
 using PokemonInHome.Application.Accounts;
 using PokemonInHome.Application.Common.Telemetry;
 using PokemonInHome.Application.Encounters;
@@ -26,6 +27,7 @@ public static class DependencyInjection
         PokedexFeature.AddServices(services);
         TradesFeature.AddServices(services);
         SightingsFeature.AddServices(services);
+        BattlesFeature.AddServices(services);
         return services;
     }
 }

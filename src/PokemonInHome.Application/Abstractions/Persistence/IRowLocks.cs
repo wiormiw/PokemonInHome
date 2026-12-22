@@ -1,3 +1,4 @@
+using PokemonInHome.Domain.Battles;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokemon;
 
@@ -18,4 +19,7 @@ public interface IRowLocks
 
     /// <summary>The Pokémon move. It waits for the commands that keep the owners, and later ones wait for it.</summary>
     Task ChangeOwnersAsync(OwnedPokemonId[] pokemon, CancellationToken cancellationToken);
+
+    /// <summary>For the turns of a battle: two actions go one after the other. Nothing else is locked with it.</summary>
+    Task BattleAsync(BattleId battle, CancellationToken cancellationToken);
 }

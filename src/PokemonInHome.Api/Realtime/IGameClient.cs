@@ -14,4 +14,8 @@ public interface IGameClient
     Task GiftReceived(Guid pokemonId);
 
     Task SightingsImported(Guid importId);
+
+    Task BattleChallenged(Guid battleId);
+
+    Task BattleChanged(Guid battleId);
 }

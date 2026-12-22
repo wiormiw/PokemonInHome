@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using PokemonInHome.Application.Abstractions.Identity;
 using PokemonInHome.Application.Abstractions.Messaging;
 using PokemonInHome.Application.Abstractions.Persistence;
+using PokemonInHome.Application.Battles;
+using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Results;
 using PokemonInHome.Domain.Trades;
 
@@ -17,6 +19,7 @@ internal sealed class AcceptTradeHandler(DbContext db, ICurrentUser user, IRowLo
         await locks.ChangeOwnersAsync([trade.OfferedPokemonId, trade.RequestedPokemonId], cancellationToken);
         // A trade for one of these Pokémon can have cancelled this one while we waited for the lock.
         await db.Entry(trade).ReloadAsync(cancellationToken);
+        if (await db.IsInBattleAsync([trade.OfferedPokemonId, trade.RequestedPokemonId], cancellationToken)) return OwnedPokemonErrors.InBattle;
         return trade.Accept(user.Id);
     }
 }

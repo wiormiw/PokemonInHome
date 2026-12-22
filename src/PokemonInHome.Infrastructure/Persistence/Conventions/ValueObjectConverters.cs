@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using PokemonInHome.Domain.Battles;
 using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokedex;
@@ -25,6 +26,7 @@ internal static class ValueObjectConverters
         builder.Properties<Nickname>().HaveConversion<NicknameConverter>().HaveMaxLength(Nickname.MaxLength);
         builder.Properties<TradeOfferId>().HaveConversion<TradeOfferIdConverter>();
         builder.Properties<PokedexEntryId>().HaveConversion<PokedexEntryIdConverter>();
+        builder.Properties<BattleId>().HaveConversion<BattleIdConverter>();
         builder.Properties<SightingImportId>().HaveConversion<SightingImportIdConverter>();
         builder.Properties<SpeciesId>().HaveConversion<SpeciesIdConverter>();
         builder.Properties<TrainerName>().HaveConversion<TrainerNameConverter>().HaveMaxLength(TrainerName.MaxLength);
@@ -55,6 +57,8 @@ internal static class ValueObjectConverters
     private sealed class EncounterIdConverter() : ValueConverter<EncounterId, Guid>(id => id.Value, value => new EncounterId(value));
 
     private sealed class PokedexEntryIdConverter() : ValueConverter<PokedexEntryId, Guid>(id => id.Value, value => new PokedexEntryId(value));
+
+    private sealed class BattleIdConverter() : ValueConverter<BattleId, Guid>(id => id.Value, value => new BattleId(value));
 
     private sealed class SightingImportIdConverter() : ValueConverter<SightingImportId, Guid>(id => id.Value, value => new SightingImportId(value));
 

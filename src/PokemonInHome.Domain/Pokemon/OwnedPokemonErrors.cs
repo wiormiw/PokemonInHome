@@ -7,5 +7,7 @@ public static class OwnedPokemonErrors
 {
     public static NotFoundError NotFound(OwnedPokemonId id) => new("pokemon.not_found", $"Pokémon {id} does not exist, or it is not yours.");
 
+    public static ConflictError InBattle => new("pokemon.in_battle", "This Pokémon is in a battle. Try again after it.");
+
     public static ConflictError LastOne => new("pokemon.last_one", "This is your last Pokémon, and you must keep one.");
 }

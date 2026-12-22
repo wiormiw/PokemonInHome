@@ -298,6 +298,10 @@ public sealed class TradeTests(ApiFactory factory)
 
         public Task SightingsImported(PlayerId player, Guid importId, CancellationToken cancellationToken) => Task.CompletedTask;
 
+        public Task BattleChallenged(PlayerId player, Guid battleId, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task BattleChanged(PlayerId player, Guid battleId, CancellationToken cancellationToken) => Task.CompletedTask;
+
         public Task TradeCompleted(PlayerId player, Guid tradeId, CancellationToken cancellationToken)
         {
             if (!Failed)

@@ -1,4 +1,5 @@
 using PokemonInHome.Api.Endpoints.Auth;
+using PokemonInHome.Api.Endpoints.Battles;
 using PokemonInHome.Api.Endpoints.Encounters;
 using PokemonInHome.Api.Endpoints.Pokedex;
 using PokemonInHome.Api.Endpoints.Pokemon;
@@ -48,6 +49,15 @@ internal static class ApiEndpoints
         GetStatisticsEndpoint.Map(sightings);
         UploadSightingsEndpoint.Map(sightings);
         GetImportEndpoint.Map(sightings);
+
+        var battles = api.MapGroup("/battles").WithTags("Battles");
+        ListBattlesEndpoint.Map(battles);
+        ChallengePlayerEndpoint.Map(battles);
+        GetBattleEndpoint.Map(battles);
+        AcceptBattleEndpoint.Map(battles);
+        DeclineBattleEndpoint.Map(battles);
+        ChooseActionEndpoint.Map(battles);
+        ForfeitBattleEndpoint.Map(battles);
 
         return app;
     }

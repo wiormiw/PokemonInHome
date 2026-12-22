@@ -1,4 +1,5 @@
 using PokemonInHome.Application.Sightings;
+using PokemonInHome.Infrastructure.Battles;
 using PokemonInHome.Infrastructure.Sightings;
 using PokemonInHome.Infrastructure.Caching;
 using PokemonInHome.Infrastructure.Identity;
@@ -24,6 +25,7 @@ public static class DependencyInjection
         builder.Services.AddSingleton<SightingFiles>();
         builder.Services.AddSingleton<ISightingFiles>(provider => provider.GetRequiredService<SightingFiles>());
         builder.Services.AddHostedService<SightingImporter>();
+        builder.Services.AddHostedService<BattleReferee>();
         return builder;
     }
 }

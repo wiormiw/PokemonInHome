@@ -1,0 +1,30 @@
+using Microsoft.EntityFrameworkCore;
+using PokemonInHome.Application.Abstractions.Identity;
+using PokemonInHome.Application.Abstractions.Messaging;
+using PokemonInHome.Application.Accounts;
+using PokemonInHome.Application.Common;
+using PokemonInHome.Domain.Battles;
+using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Results;
+
+namespace PokemonInHome.Application.Battles.ChallengePlayer;
+
+internal sealed class ChallengePlayerHandler(DbContext db, ICurrentUser user, TimeProvider clock) : ICommandHandler<ChallengePlayerCommand, IdResponse>
+{
+    public async Task<Result<IdResponse>> Handle(ChallengePlayerCommand command, CancellationToken cancellationToken)
+    {
+        if (await db.FindPlayerAsync(command.Opponent, cancellationToken) is not { } opponent) return PlayerErrors.NotFound(command.Opponent);
+        // A unique index guards this too, for two requests at the same time.
+        if (await db.Set<Battle>().AnyAsync(battle => battle.ChallengerId == user.Id && battle.State == BattleState.Pending, cancellationToken))
+            return BattleErrors.AlreadyChallenged;
+
+        var team = await db.LoadTeamAsync(user.Id, command.PokemonIds, cancellationToken);
+        if (team is Error error) return error;
+        var created = Battle.Challenge(user.Id, opponent.Id, (IReadOnlyList<Fighter>)team.Value!, clock.GetUtcNow());
+        if (created is Error refused) return refused;
+
+        var battle = (Battle)created.Value!;
+        db.Add(battle);
+        return new IdResponse(battle.Id.Value);
+    }
+}
