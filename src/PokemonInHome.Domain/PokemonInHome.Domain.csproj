@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The core of the system: aggregates, entities, value objects, domain events, and the repository contracts.
+    Plain C#: this project uses no other project and no package. Everything else depends on it.
+  -->
+</Project>

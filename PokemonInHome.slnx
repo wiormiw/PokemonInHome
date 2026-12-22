@@ -1,0 +1,22 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/PokemonInHome.AppHost/PokemonInHome.AppHost.csproj" />
+    <Project Path="src/PokemonInHome.Api/PokemonInHome.Api.csproj" />
+    <Project Path="src/PokemonInHome.Application/PokemonInHome.Application.csproj" />
+    <Project Path="src/PokemonInHome.Domain/PokemonInHome.Domain.csproj" />
+    <Project Path="src/PokemonInHome.Infrastructure/PokemonInHome.Infrastructure.csproj" />
+    <Project Path="src/PokemonInHome.ServiceDefaults/PokemonInHome.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PokemonInHome.Api.Tests/PokemonInHome.Api.Tests.csproj" />
+    <Project Path="tests/PokemonInHome.Application.Tests/PokemonInHome.Application.Tests.csproj" />
+    <Project Path="tests/PokemonInHome.Architecture.Tests/PokemonInHome.Architecture.Tests.csproj" />
+    <Project Path="tests/PokemonInHome.Domain.Tests/PokemonInHome.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The adapters: EF Core and PostgreSQL behind the repository, unit-of-work and query ports,
+    and the outbox that sends domain events after the commit. Nothing here is public except the registration.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\PokemonInHome.Application\PokemonInHome.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Microsoft.Extensions.Configuration" />
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Hosting" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PokemonInHome.Api.Tests" />
+    <InternalsVisibleTo Include="PokemonInHome.Architecture.Tests" />
+  </ItemGroup>
+</Project>

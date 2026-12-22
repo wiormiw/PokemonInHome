@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The use cases. They talk to the outside world only through ports (interfaces) that this project
+    or the Domain declares: repositories, the unit of work, read-model queries, the current user.
+    No EF Core, no HTTP, no database driver: the architecture tests check it.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\PokemonInHome.Domain\PokemonInHome.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Microsoft.Extensions.DependencyInjection" />
+    <Using Include="Microsoft.Extensions.Logging" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PokemonInHome.Infrastructure" />
+    <InternalsVisibleTo Include="PokemonInHome.Application.Tests" />
+    <InternalsVisibleTo Include="PokemonInHome.Api.Tests" />
+    <InternalsVisibleTo Include="PokemonInHome.Architecture.Tests" />
+  </ItemGroup>
+</Project>

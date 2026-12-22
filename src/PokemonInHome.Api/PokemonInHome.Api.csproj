@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    The host: HTTP endpoints, auth, limits, and the change of results into problem details.
+    The use cases are in PokemonInHome.Application. The adapters are in PokemonInHome.Infrastructure.
+  -->
+  <PropertyGroup>
+    <!-- The chiseled image has no ICU. The API formats nothing by culture, so invariant mode is safe. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PokemonInHome.Application\PokemonInHome.Application.csproj" />
+    <ProjectReference Include="..\PokemonInHome.Infrastructure\PokemonInHome.Infrastructure.csproj" />
+    <ProjectReference Include="..\PokemonInHome.ServiceDefaults\PokemonInHome.ServiceDefaults.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Scalar.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PokemonInHome.Api.Tests" />
+    <InternalsVisibleTo Include="PokemonInHome.Architecture.Tests" />
+  </ItemGroup>
+</Project>

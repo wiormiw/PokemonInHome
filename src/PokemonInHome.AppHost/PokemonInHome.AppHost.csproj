@@ -1,0 +1,16 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+  <!-- Local development: a persistent Postgres container, the API, and the Aspire dashboard. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Keeps the Postgres password for development (Parameters:postgres-password). See Program.cs. -->
+    <UserSecretsId>abc0a61c-084a-41f7-a100-ba7c99128400</UserSecretsId>
+    <!-- Start it with `dotnet run`. This AppHost does not need the Aspire CLI. -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PokemonInHome.Api\PokemonInHome.Api.csproj" />
+  </ItemGroup>
+</Project>
