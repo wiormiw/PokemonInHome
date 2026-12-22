@@ -27,6 +27,8 @@ internal static class CachingRegistration
         {
             var options = ConfigurationOptions.Parse(connectionString);
             options.AbortOnConnectFail = false;
+            // Without a connection, fail at once. The default queues each command for seconds, and each request then waits.
+            options.BacklogPolicy = BacklogPolicy.FailFast;
             return ConnectionMultiplexer.Connect(options);
         });
 

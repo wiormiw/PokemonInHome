@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -48,6 +49,24 @@ internal static class TestHost
         encounter.Throw(255, new AlwaysRolls(0), DateTimeOffset.UtcNow);
         await db.SaveChangesAsync();
         return encounter.CaughtPokemonId!.Value.Value;
+    }
+
+    /// <summary>GETs the path and counts its database commands. Other tests run at the same time, so it counts only the trace of this request.</summary>
+    public static async Task<int> DatabaseCallsOfAsync(this TestPlayer player, string path)
+    {
+        var trace = ActivityTraceId.CreateRandom();
+        var calls = 0;
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name is "Npgsql" or "Microsoft.AspNetCore",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            ActivityStopped = activity => { if (activity.TraceId == trace && activity.Source.Name == "Npgsql") Interlocked.Increment(ref calls); },
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("traceparent", $"00-{trace}-{ActivitySpanId.CreateRandom()}-01");
+        await (await player.Client.SendAsync(request)).ShouldBe(HttpStatusCode.OK);
+        return calls;
     }
 
     /// <summary>Reads the database with a new DbContext, so nothing comes from the change tracker of the app.</summary>

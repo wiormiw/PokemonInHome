@@ -1,5 +1,6 @@
 using PokemonInHome.Api.Endpoints.Auth;
 using PokemonInHome.Api.Endpoints.Encounters;
+using PokemonInHome.Api.Endpoints.Pokedex;
 using PokemonInHome.Api.Endpoints.Pokemon;
 using PokemonInHome.Api.Endpoints.Species;
 
@@ -30,6 +31,7 @@ internal static class ApiEndpoints
         ListMyPokemonEndpoint.Map(pokemon);
         RenamePokemonEndpoint.Map(pokemon);
         ListPlayerPokemonEndpoint.Map(api);
+        GetPokedexEndpoint.Map(api);
 
         return app;
     }

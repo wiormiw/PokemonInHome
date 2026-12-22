@@ -17,11 +17,9 @@ internal static class EncountersFeature
         services.AddCommand<ThrowBallCommand, ThrowResponse, ThrowBallHandler>();
         services.AddQuery<GetActiveEncounterQuery, EncounterResponse, GetActiveEncounterHandler>();
 
-        services.AddOutboxEvent<EncounterStarted>();
         services.AddInTransactionHandler<EncounterStarted, AbandonPreviousEncounterHandler>();
         services.AddInTransactionHandler<EncounterStarted, MarkSpeciesSeenHandler>();
 
-        services.AddOutboxEvent<PokemonCaught>();
         services.AddInTransactionHandler<PokemonCaught, AddToCollectionHandler>();
         services.AddInTransactionHandler<PokemonCaught, MarkSpeciesCaughtHandler>();
     }

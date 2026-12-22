@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using System.Diagnostics;
 using PokemonInHome.Application.Species;
 
 namespace PokemonInHome.Api.Tests.Integration;
@@ -27,22 +25,8 @@ public sealed class SpeciesTests(ApiFactory factory)
     {
         using var player = await factory.CreatePlayerAsync();
         await (await player.Client.GetAsync("/api/species", Ct)).ShouldBe(HttpStatusCode.OK);
-        // Other tests run at the same time, so count only the commands of this request.
-        var trace = ActivityTraceId.CreateRandom();
-        var commands = new ConcurrentQueue<string?>();
-        using var listener = new ActivityListener
-        {
-            ShouldListenTo = source => source.Name is "Npgsql" or "Microsoft.AspNetCore",
-            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
-            ActivityStopped = activity => { if (activity.TraceId == trace) commands.Enqueue(activity.Source.Name); },
-        };
-        ActivitySource.AddActivityListener(listener);
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/species");
-        request.Headers.Add("traceparent", $"00-{trace}-{ActivitySpanId.CreateRandom()}-01");
 
-        await (await player.Client.SendAsync(request, Ct)).ShouldBe(HttpStatusCode.OK);
-
-        commands.ShouldNotContain("Npgsql");
+        (await player.DatabaseCallsOfAsync("/api/species")).ShouldBe(0);
     }
 
     [Fact]
