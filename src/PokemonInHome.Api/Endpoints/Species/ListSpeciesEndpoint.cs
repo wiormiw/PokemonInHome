@@ -12,7 +12,8 @@ internal static class ListSpeciesEndpoint
         .MapGet("/species", Handle)
         .WithTags("Species")
         .WithName("ListSpecies")
-        .WithSummary("All 151 species in Pokédex order");
+        .WithSummary("All 151 species in Pokédex order")
+        .CachedByBrowser();
 
     private static async Task<Results<Ok<SpeciesResponse[]>, ProblemHttpResult>> Handle(
         IQueryHandler<ListSpeciesQuery, SpeciesResponse[]> handler, CancellationToken cancellationToken) =>

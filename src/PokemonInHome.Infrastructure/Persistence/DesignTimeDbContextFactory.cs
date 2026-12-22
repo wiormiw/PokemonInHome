@@ -7,5 +7,5 @@ namespace PokemonInHome.Infrastructure.Persistence;
 internal sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
     public AppDbContext CreateDbContext(string[] args) =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql("Host=localhost;Database=appdb").Options);
+        new(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql("Host=localhost;Database=appdb").Options, new ServiceCollection().BuildServiceProvider());
 }

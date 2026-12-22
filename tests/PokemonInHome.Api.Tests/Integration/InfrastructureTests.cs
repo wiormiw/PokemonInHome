@@ -1,6 +1,8 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using PokemonInHome.Infrastructure.Persistence;
 using Serilog.Extensions.Logging;
 using StackExchange.Redis;
 
@@ -20,6 +22,18 @@ public sealed class InfrastructureTests(ApiFactory factory)
         cache.GetType().Namespace.ShouldNotBeNull().ShouldStartWith("ZiggyCreatures");
         var redis = factory.Services.GetRequiredService<IConnectionMultiplexer>();
         redis.GetServers()[0].Keys(pattern: "*probe*").ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task The_DbContext_options_are_built_one_time()
+    {
+        using var client = factory.CreateApiClient();
+        await using var first = factory.Services.CreateAsyncScope();
+        await using var second = factory.Services.CreateAsyncScope();
+
+        // To build them for each request costs about 30 KB, also when the answer comes from the cache.
+        second.ServiceProvider.GetRequiredService<DbContextOptions<AppDbContext>>()
+            .ShouldBeSameAs(first.ServiceProvider.GetRequiredService<DbContextOptions<AppDbContext>>());
     }
 
     [Fact]

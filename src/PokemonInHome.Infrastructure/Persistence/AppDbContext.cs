@@ -15,9 +15,12 @@ namespace PokemonInHome.Infrastructure.Persistence;
 /// <summary>
 /// The EF Core context for PostgreSQL. It is internal: the Application uses it as a plain <see cref="DbContext"/>.
 /// </summary>
-internal sealed class AppDbContext(DbContextOptions<AppDbContext> options) 
+internal sealed class AppDbContext(DbContextOptions<AppDbContext> options, IServiceProvider services)
     : IdentityUserContext<AppUser, Guid>(options), IDataProtectionKeyContext
 {
+    /// <summary>The services of this request. The event handlers come from here, so they get this same context.</summary>
+    public IServiceProvider Services => services;
+
     public DbSet<Player> Players => Set<Player>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();

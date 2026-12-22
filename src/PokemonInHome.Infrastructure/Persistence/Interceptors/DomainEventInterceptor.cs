@@ -10,9 +10,9 @@ namespace PokemonInHome.Infrastructure.Persistence.Interceptors;
 /// <summary>
 /// Before each save: runs the in-transaction handlers of all raised events, then adds an outbox row for each <see cref="IOutboxEvent"/>.
 /// The handlers use the same DbContext, so EF saves the change, the changes of the handlers and the outbox rows in one transaction.
-/// It is scoped, and it resolves the handlers only here: they need the DbContext, and the DbContext needs this interceptor.
+/// It is a singleton, so EF builds its options one time. The handlers come from the scope of the context.
 /// </summary>
-internal sealed class DomainEventInterceptor(IServiceProvider services, DomainEventRegistry registry, TimeProvider clock) : SaveChangesInterceptor
+internal sealed class DomainEventInterceptor(DomainEventRegistry registry, TimeProvider clock) : SaveChangesInterceptor
 {
     /// <summary>Handlers can raise more events. More rounds than this is a loop.</summary>
     private const int MaxRounds = 10;
@@ -32,6 +32,7 @@ internal sealed class DomainEventInterceptor(IServiceProvider services, DomainEv
 
     private async Task Handle(DbContext context, CancellationToken cancellationToken)
     {
+        var services = ((AppDbContext)context).Services;
         List<IDomainEvent> handled = [];
         for (var round = 0; round < MaxRounds; round++)
         {

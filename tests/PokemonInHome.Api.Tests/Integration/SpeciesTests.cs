@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using PokemonInHome.Application.Species;
 
 namespace PokemonInHome.Api.Tests.Integration;
@@ -30,10 +31,30 @@ public sealed class SpeciesTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task The_browser_keeps_the_list_and_checks_it_without_a_body()
+    {
+        using var player = await factory.CreatePlayerAsync();
+        var first = await player.Client.GetAsync("/api/species", Ct);
+        await first.ShouldBe(HttpStatusCode.OK);
+        first.Headers.CacheControl!.ToString().ShouldBe("max-age=3600, private");
+
+        using var again = new HttpRequestMessage(HttpMethod.Get, "/api/species") { Headers = { IfNoneMatch = { first.Headers.ETag.ShouldNotBeNull() } } };
+        var unchanged = await player.Client.SendAsync(again, Ct);
+        unchanged.StatusCode.ShouldBe(HttpStatusCode.NotModified);
+        (await unchanged.Content.ReadAsByteArrayAsync(Ct)).ShouldBeEmpty();
+
+        using var old = new HttpRequestMessage(HttpMethod.Get, "/api/species") { Headers = { IfNoneMatch = { new EntityTagHeaderValue("\"older\"") } } };
+        await (await player.Client.SendAsync(old, Ct)).ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task Needs_a_signed_in_player()
     {
         using var client = factory.CreateApiClient();
 
-        await (await client.GetAsync("/api/species", Ct)).ShouldBe(HttpStatusCode.Unauthorized);
+        var refused = await client.GetAsync("/api/species", Ct);
+
+        await refused.ShouldBe(HttpStatusCode.Unauthorized);
+        refused.Headers.CacheControl?.MaxAge.ShouldBeNull("a browser must not keep a refusal");
     }
 }
