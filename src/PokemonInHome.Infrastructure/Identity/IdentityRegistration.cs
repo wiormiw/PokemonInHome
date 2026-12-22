@@ -2,6 +2,7 @@ using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using PokemonInHome.Application.Accounts;
+using PokemonInHome.Application.Staff;
 using PokemonInHome.Infrastructure.Mail;
 using PokemonInHome.Infrastructure.Persistence;
 
@@ -29,6 +30,7 @@ internal static class IdentityRegistration
             })
             .AddEntityFrameworkStores<AppDbContext>()
             .AddSignInManager()
+            .AddClaimsPrincipalFactory<StaffClaims>()
             // The tokens in the emails.
             .AddTokenProvider<DataProtectorTokenProvider<AppUser>>(TokenOptions.DefaultProvider);
         builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(2));
@@ -38,6 +40,7 @@ internal static class IdentityRegistration
             .Validate(mail => mail.IsComplete, "With Mail:Host, also Mail:From and Mail:GameUrl are needed.").ValidateOnStart();
         builder.Services.AddHostedService<MailJob>();
         builder.Services.AddScoped<IAccounts, Accounts>();
+        builder.Services.AddScoped<IStaffAccounts, StaffAccounts>();
 
         // The keys that protect cookies and tokens. In Postgres, so sign-ins survive a restart and work on each instance.
         var keys = builder.Services.AddDataProtection().SetApplicationName("PokemonInHome").PersistKeysToDbContext<AppDbContext>();

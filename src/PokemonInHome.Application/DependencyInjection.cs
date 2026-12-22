@@ -13,6 +13,7 @@ using PokemonInHome.Application.Pokemon;
 using PokemonInHome.Application.Sightings;
 using PokemonInHome.Application.Species;
 using PokemonInHome.Application.Sprites;
+using PokemonInHome.Application.Staff;
 using PokemonInHome.Application.Trades;
 
 namespace PokemonInHome.Application;
@@ -40,6 +41,7 @@ public static class DependencyInjection
         TradesFeature.AddServices(services);
         SightingsFeature.AddServices(services);
         BattlesFeature.AddServices(services);
+        StaffFeature.AddServices(services);
         return services;
     }
 }

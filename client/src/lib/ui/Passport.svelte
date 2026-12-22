@@ -80,7 +80,7 @@
 				</div>
 			</div>
 		{/each}
-		<Account />
+		<Account ongone={() => game.goodbye()} />
 		<div class="strip" aria-hidden="true">P&lt;{pass.hometown.toUpperCase()}&lt;&lt;{pass.trainerName.toUpperCase()}&lt;&lt;&lt;&lt;{pass.trainerId}{'<'.repeat(20)}</div>
 		<div class="pair">
 			<button class="quiet" disabled={busy} onclick={signOut}>Sign out</button>

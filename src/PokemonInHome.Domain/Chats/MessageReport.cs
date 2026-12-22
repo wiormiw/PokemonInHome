@@ -10,4 +10,12 @@ public sealed class MessageReport(ChatMessageId messageId, PlayerId reporterId, 
     public PlayerId ReporterId { get; private init; } = reporterId;
 
     public DateTimeOffset At { get; private init; } = at;
+
+    /// <summary>Null: it waits for a moderator.</summary>
+    public DateTimeOffset? ClosedAt { get; private set; }
+
+    /// <summary>The account of the staff member.</summary>
+    public Guid? ClosedById { get; private set; }
+
+    public void Close(Guid by, DateTimeOffset now) => (ClosedById, ClosedAt) = (by, now);
 }

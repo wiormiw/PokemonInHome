@@ -7,3 +7,6 @@ deploy/.env
 client/node_modules/
 client/build/
 client/.svelte-kit/
+admin/node_modules/
+admin/build/
+admin/.svelte-kit/

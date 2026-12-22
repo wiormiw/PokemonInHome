@@ -64,6 +64,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// <summary>HTTPS, because the session cookie is Secure and the client sends it back only over HTTPS.</summary>
     public static WebApplicationFactoryClientOptions HttpsClient => new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false };
 
+    public const string AdminEmail = "admin@staff.example.com";
+    public const string AdminPassword = "first admin password";
+
     public static string NewTrainerName() => $"T{Guid.NewGuid():N}"[..16];
 
     /// <summary>A client that is not signed in.</summary>
@@ -83,6 +86,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("ApiLimits:RequestsPerMinute", "100000");
         builder.UseSetting("ApiLimits:AuthRequestsPerMinute", "100000");
+        builder.UseSetting("Staff:AdminEmail", AdminEmail);
+        builder.UseSetting("Staff:AdminPassword", AdminPassword);
         builder.UseSetting("Sightings:Importers:0", "*");
         builder.UseSetting("Sightings:PollInterval", "00:00:00.050");
         builder.UseSetting("S3:Endpoint", $"http://{_storage!.Hostname}:{_storage.GetMappedPublicPort(StoragePort)}");

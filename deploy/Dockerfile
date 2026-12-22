@@ -1,4 +1,4 @@
-# The API and the web client as one container. Build context is the template root:
+# The API and the web client as one container, and Caddy with the admin client as another. Build context is the template root:
 #   docker build -f deploy/Dockerfile -t pokemoninhome-api .                    # the API (default target)
 #   docker build -f deploy/Dockerfile --target migrate -t pokemoninhome-migrate .  # the EF migration bundle
 # Migrations run as their own deploy step before the new API starts (tip 28.01), not at API startup.
@@ -10,6 +10,18 @@ COPY client/package.json client/pnpm-lock.yaml client/.npmrc ./
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY client/ ./
 RUN pnpm build
+
+FROM node:26-alpine AS admin
+WORKDIR /admin
+RUN npm install --global pnpm@12
+COPY admin/package.json admin/pnpm-lock.yaml admin/.npmrc ./
+RUN pnpm install --frozen-lockfile --ignore-scripts
+COPY admin/ ./
+RUN pnpm build
+
+FROM caddy:2-alpine AS web
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=admin /admin/build /srv/admin
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src

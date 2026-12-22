@@ -263,6 +263,11 @@ export class Game {
 		return '';
 	}
 
+	/** The account is deleted, so there is nothing to come back to. */
+	goodbye() {
+		this.leave('Goodbye', 'Your account is gone, and your Pokémon are free. Thank you for playing');
+	}
+
 	// ---------- Passport, box and Pokédex ----------
 
 	openDialog(dialog: Dialog, deal: typeof this.deal = {}) {

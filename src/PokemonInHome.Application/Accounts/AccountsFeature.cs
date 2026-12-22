@@ -3,6 +3,7 @@ using PokemonInHome.Application.Accounts.AskEmailConfirmation;
 using PokemonInHome.Application.Accounts.AskPasswordReset;
 using PokemonInHome.Application.Accounts.ChangePassword;
 using PokemonInHome.Application.Accounts.ConfirmEmail;
+using PokemonInHome.Application.Accounts.DeleteAccount;
 using PokemonInHome.Application.Accounts.GetAccount;
 using PokemonInHome.Application.Accounts.GetMe;
 using PokemonInHome.Application.Accounts.RegisterPlayer;
@@ -29,5 +30,8 @@ internal static class AccountsFeature
         services.AddCommand<ResetPasswordCommand, Success, ResetPasswordHandler>();
         services.AddCommand<AskEmailConfirmationCommand, Success, AskEmailConfirmationHandler>();
         services.AddCommand<ConfirmEmailCommand, Success, ConfirmEmailHandler>();
+        services.AddScoped<PlayerEraser>();
+        services.AddValidator<DeleteAccountCommand, DeleteAccountCommandValidator>();
+        services.AddCommand<DeleteAccountCommand, Success, DeleteAccountHandler>();
     }
 }

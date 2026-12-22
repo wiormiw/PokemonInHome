@@ -4,6 +4,7 @@ using Microsoft.Extensions.Caching.Hybrid;
 using PokemonInHome.Application.Species;
 using PokemonInHome.Application.Abstractions.Persistence;
 using PokemonInHome.Infrastructure.Health;
+using PokemonInHome.Infrastructure.Identity;
 using PokemonInHome.Infrastructure.Outbox;
 using PokemonInHome.Infrastructure.Storage;
 using PokemonInHome.Infrastructure.Persistence.Interceptors;
@@ -46,6 +47,7 @@ public static class PersistenceRegistration
         builder.Services.AddScoped<DbContext>(provider => provider.GetRequiredService<AppDbContext>());
 
         builder.Services.AddScoped<IRowLocks, RowLocks>();
+        builder.Services.AddScoped<IPlayerData, PlayerData>();
 
         // The outbox: events go out after the commit, at least once.
         builder.Services.AddOptions<OutboxOptions>().BindConfiguration(OutboxOptions.Section).ValidateDataAnnotations().ValidateOnStart();
@@ -59,7 +61,7 @@ public static class PersistenceRegistration
     /// <summary>
     /// Applies the pending migrations when <c>Database:MigrateOnStartup</c> is true (Development, tests).
     /// In production, run a migration bundle as a separate deploy step, with expand/contract changes (tip 28.01).
-    /// It also makes the storage bucket when <c>S3:CreateBucket</c> is true, and clears the cached species.
+    /// It also makes the first admin from <c>Staff:AdminEmail</c>, makes the storage bucket when <c>S3:CreateBucket</c> is true, and clears the cached species.
     /// </summary>
     public static async Task PrepareDataAsync(this IHost host)
     {
@@ -68,6 +70,7 @@ public static class PersistenceRegistration
             await using var scope = host.Services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
         }
+        await host.Services.MakeFirstAdminAsync();
         await host.Services.CreateBucketAsync();
         // This version can have other species data than the cached list.
         await host.Services.GetRequiredService<HybridCache>().RemoveAsync(SpeciesCatalog.CacheKey);

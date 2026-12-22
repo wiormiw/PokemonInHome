@@ -13,7 +13,7 @@ Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and tra
 | ![The trainer card, with catches, battles and team](docs/images/trainer-card.png) | ![The card of a caught Jirachi](docs/images/catch-card.png) |
 | **Save** your trainer card | **Share** a catch. Its code proves that it is real |
 
-The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade, fight, chat and share gifts with friends, and read their news. The mobile app comes later.
+The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade, fight, chat and share gifts with friends, and read their news. The people who run the game have their own client in `admin/`. The mobile app comes later.
 
 This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
 
@@ -22,7 +22,7 @@ This is a fan project to learn from. Pokémon names and images belong to Nintend
 You need the .NET 11 SDK, Docker, Node 26 and pnpm 12.
 
 ```bash
-# Postgres, Redis, S3 storage, the API on http://localhost:5080, the game on http://localhost:5173, and the Aspire dashboard.
+# Postgres, Redis, S3 storage, the API on http://localhost:5080, the game on http://localhost:5173, the admin client on http://admin.localhost:5174, and the Aspire dashboard.
 dotnet user-secrets set Parameters:postgres-password <password> --project src/PokemonInHome.AppHost
 dotnet run --project src/PokemonInHome.AppHost
 
@@ -31,6 +31,7 @@ dotnet test --solution PokemonInHome.slnx
 
 # The client: types and tests.
 cd client && pnpm install && pnpm check && pnpm test
+cd admin && pnpm install && pnpm check
 
 # A second trainer to fight with when you play alone. It stays online until you stop it.
 cd client && pnpm rival YourTrainerName
@@ -138,8 +139,31 @@ Anybody can draw a picture, so a picture proves nothing. `POST /api/pokemon/{id}
 - `POST /api/friends/{trainerName}/messages` writes to a friend and `POST /api/groups/{id}/messages` to a group: a text of up to 300 characters, one of my Pokémon, or both. The Pokémon comes from the server each time as it is now, so nobody can fake one.
 - `GET` on the same paths reads the last 30 days, newest first. `GET /api/chats` lists all chats with their last message, so the device can mark the new ones. The live message `ChatChanged` says when to read again.
 - **Groups** have at most 20 trainers. Members invite their own friends, and nobody is in a group before they say yes. The first member can remove others.
-- **Block** (`/api/blocks`) ends the friendship, refuses new questions with the answer for "nobody", and hides the words of that trainer in groups. **Report** (`POST /api/messages/{id}/report`) keeps a row in `message_reports`, and a reported message stays when everybody left the group. There is no screen to read the reports yet.
+- **Block** (`/api/blocks`) ends the friendship, refuses new questions with the answer for "nobody", and hides the words of that trainer in groups. **Report** (`POST /api/messages/{id}/report`) keeps a row in `message_reports`, and a reported message stays when everybody left the group. The staff reads them in the admin client.
 - At most 20 messages in a minute for each trainer.
+
+## Staff
+
+The client in `admin/` is for the people who run the game: reports, suspensions, deleted accounts and the staff itself. In development, sign in at `http://admin.localhost:5174` with `Staff:AdminEmail` and `Staff:AdminPassword` from `appsettings.Development.json`.
+
+- **A staff account is not a player.** It cannot play, and a player gets a 403 for everything under `/api/admin`. One email has one account, so staff who also play need two emails.
+- **Roles (RBAC):** each endpoint asks for a `Permission`, and `StaffRules.May` says which role has it. A new role changes only that method.
+
+  | | Moderator | Admin |
+  | --- | --- | --- |
+  | `HandleReports` | yes | yes |
+  | `SuspendPlayers` | 7 days at most | also for ever |
+  | `DeletePlayers`, and seeing emails | | yes |
+  | `ManageStaff` | | yes |
+
+- **Attributes (ABAC):** some answers depend on the request and not only on the role. `StaffRules.MaySuspendUntil` looks at the length of a suspension, also of the one that it would replace. Such rules are in the handler, because only there the data is known.
+- **A suspension** ends all sessions: a browser within a minute, an app within 15 minutes. The player reads the reason at the next sign-in.
+- **The first admin** comes from `Staff:AdminEmail` and `Staff:AdminPassword`, only while there is no admin.
+- The log has one line for each action, with who did it (`StaffLog`).
+
+## Deleting an account
+
+`POST /api/auth/account/delete` with the password, or an admin does it. The email, password, chats, friends, news and Pokédex are deleted, open battles are lost, and the Pokémon are free. Pokémon that went to others stay there. The row in `players` stays without a name (`Deleted_12345678`), because the battles, trades and Pokémon of others point to it. Words with an open report stay until a moderator closes it. A backup still has the account until it is 14 days old, or 60 at the other provider.
 
 ## Battles
 
@@ -214,7 +238,7 @@ dotnet ef migrations add <Name> --project src/PokemonInHome.Infrastructure --sta
 
 ## Put it on a server
 
-You need a server with Docker and `openssl`, and a domain with an `A` record to it. Open only ports 22, 80 and 443.
+You need a server with Docker and `openssl`, and a domain with an `A` record to it, and one more for `admin.` in front of it. Open only ports 22, 80 and 443.
 
 ```bash
 sh deploy/setup.sh yourgame.com   # makes deploy/.env with new secrets
@@ -226,6 +250,7 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env up --detach
 For a new version: `git pull`, then the last two commands again. They also fetch security fixes, so run them each month. The migrations run before the new API starts.
 
 - **Caddy** is the only part that the internet can reach. It gets the HTTPS certificates by itself.
+- **Staff**: sign in at `https://admin.yourgame.com` with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `deploy/.env`, and change the password there.
 - **Sign-in keys** are encrypted with `SIGN_IN_KEY`. A new one signs everybody out.
 - **Storage**: the game has a key that can use only its own bucket.
 - **Backups**: an encrypted copy each day, for 14 days. A copy on the same server is lost together with it, so set `OFFSITE_*` to a private bucket at another provider and `COMPOSE_PROFILES=offsite`. Old copies there go away after 60 days.

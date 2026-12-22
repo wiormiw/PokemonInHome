@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PokemonInHome.Application.Accounts;
@@ -26,8 +25,8 @@ internal sealed class Accounts(
 
     public async Task<Result<Success>> CreateAsync(PlayerId id, string email, string password, CancellationToken cancellationToken)
     {
-        var result = await TrackedAsync(() => users.CreateAsync(new AppUser { Id = id.Value, Email = email, UserName = email }, password));
-        if (!result.Succeeded) return Refusal(result.Errors);
+        var result = await store.TrackedAsync(() => users.CreateAsync(new AppUser { Id = id.Value, Email = email, UserName = email }, password));
+        if (!result.Succeeded) return result.ToError();
         await MailAsync(id.Value, MailKind.ConfirmEmail, cancellationToken);
         return Success.Value;
     }
@@ -38,10 +37,12 @@ internal sealed class Accounts(
     public async Task<Result<ClaimsPrincipal>> ChangePasswordAsync(PlayerId id, string current, string password, CancellationToken cancellationToken)
     {
         if (await users.FindByIdAsync($"{id.Value}") is not { } user) return AccountErrors.SignInFailed;
+        // The answer is a fresh sign-in, so without this a suspended player gets back in.
+        if (SuspensionOf(user) is { } suspension) return AccountErrors.Suspended(suspension);
         // It counts the wrong ones. Without that, a stolen session could guess the password.
         if (!(await signIn.CheckPasswordSignInAsync(user, current, lockoutOnFailure: true)).Succeeded) return AccountErrors.WrongPassword;
-        var result = await TrackedAsync(() => users.ChangePasswordAsync(user, current, password));
-        if (!result.Succeeded) return Refusal(result.Errors);
+        var result = await store.TrackedAsync(() => users.ChangePasswordAsync(user, current, password));
+        if (!result.Succeeded) return result.ToError();
         await MailAsync(user.Id, MailKind.PasswordChanged, cancellationToken);
         return await signIn.CreateUserPrincipalAsync(user);
     }
@@ -49,8 +50,8 @@ internal sealed class Accounts(
     public async Task<Result<Success>> ResetPasswordAsync(PlayerId id, string token, string password, CancellationToken cancellationToken)
     {
         if (await users.FindByIdAsync($"{id.Value}") is not { } user) return AccountErrors.LinkExpired;
-        var result = await TrackedAsync(() => users.ResetPasswordAsync(user, token, password));
-        if (!result.Succeeded) return Refusal(result.Errors);
+        var result = await store.TrackedAsync(() => users.ResetPasswordAsync(user, token, password));
+        if (!result.Succeeded) return result.ToError();
         // The link came from the mailbox, so the address is right.
         user.EmailConfirmed = true;
         user.LockoutEnd = null;
@@ -62,7 +63,7 @@ internal sealed class Accounts(
     public async Task<Result<Success>> ConfirmEmailAsync(PlayerId id, string token, CancellationToken cancellationToken)
     {
         if (await users.FindByIdAsync($"{id.Value}") is not { } user) return AccountErrors.LinkExpired;
-        var result = await TrackedAsync(() => users.ConfirmEmailAsync(user, token));
+        var result = await store.TrackedAsync(() => users.ConfirmEmailAsync(user, token));
         return result.Succeeded ? Success.Value : AccountErrors.LinkExpired;
     }
 
@@ -87,21 +88,6 @@ internal sealed class Accounts(
         db.Add(new AccountMail { UserId = user, Kind = kind, AskedAt = now, NextAttemptAt = now });
     }
 
-    /// <summary>The store only tracks the change. The command pipeline saves it together with everything else in one transaction.</summary>
-    private async Task<IdentityResult> TrackedAsync(Func<Task<IdentityResult>> change)
-    {
-        var tracking = (UserOnlyStore<AppUser, AppDbContext, Guid, IdentityUserClaim<Guid>, IdentityUserLogin<Guid>, IdentityUserToken<Guid>>)store;
-        tracking.AutoSaveChanges = false;
-        try
-        {
-            return await change();
-        }
-        finally
-        {
-            tracking.AutoSaveChanges = true;
-        }
-    }
-
     public async Task<Result<ClaimsPrincipal>> SignInAsync(string email, string password, CancellationToken cancellationToken)
     {
         // Postgres refuses a zero character, and no account can have one.
@@ -112,20 +98,40 @@ internal sealed class Accounts(
             return AccountErrors.SignInFailed;
         }
         var result = await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
-        return result.Succeeded ? await signIn.CreateUserPrincipalAsync(user) : AccountErrors.SignInFailed;
+        return !result.Succeeded ? AccountErrors.SignInFailed : SuspensionOf(user) is { } suspension ? AccountErrors.Suspended(suspension) : await signIn.CreateUserPrincipalAsync(user);
     }
 
     public async Task<Result<ClaimsPrincipal>> RenewAsync(ClaimsPrincipal principal, CancellationToken cancellationToken) =>
-        await signIn.ValidateSecurityStampAsync(principal) is { } user ? await signIn.CreateUserPrincipalAsync(user) : AccountErrors.SignInFailed;
+        await signIn.ValidateSecurityStampAsync(principal) is { } user && SuspensionOf(user) is null ? await signIn.CreateUserPrincipalAsync(user) : AccountErrors.SignInFailed;
 
-    private static Error Refusal(IEnumerable<IdentityError> errors)
+    public async Task<Result<Success>> CheckPasswordAsync(PlayerId id, string password, CancellationToken cancellationToken) =>
+        await users.FindByIdAsync($"{id.Value}") is not { } user ? AccountErrors.SignInFailed
+        : (await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true)).Succeeded ? Success.Value
+        : AccountErrors.PasswordNeeded;
+
+    public async Task DeleteAsync(PlayerId id, CancellationToken cancellationToken)
     {
-        var all = errors.ToList();
-        if (all.Exists(error => error.Code is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName)))
-            return AccountErrors.EmailTaken;
-        if (all.Exists(error => error.Code is nameof(IdentityErrorDescriber.InvalidToken))) return AccountErrors.LinkExpired;
-        return new ValidationError(all
-            .GroupBy(error => error.Code.StartsWith("Password", StringComparison.Ordinal) ? "password" : "email")
-            .ToDictionary(group => group.Key, group => group.Select(error => error.Description).ToArray()));
+        if (await users.FindByIdAsync($"{id.Value}") is { Role: null } user) await store.TrackedAsync(() => users.DeleteAsync(user));
     }
+
+    public async Task<IReadOnlyDictionary<PlayerId, PlayerAccount>> ListAsync(PlayerId[] players, CancellationToken cancellationToken)
+    {
+        var ids = Array.ConvertAll(players, player => player.Value);
+        return await db.Users.AsNoTracking().Where(user => user.Role == null && ids.Contains(user.Id)).ToDictionaryAsync(
+            user => new PlayerId(user.Id),
+            user => new PlayerAccount(user.Email!, user.SuspendedUntil is { } until ? new Suspension(until, user.SuspensionReason!) : null), cancellationToken);
+    }
+
+    public async Task<PlayerId?> FindByEmailAsync(string email, CancellationToken cancellationToken) =>
+        await users.FindByEmailAsync(email) is { Role: null } user ? new PlayerId(user.Id) : null;
+
+    public async Task SuspendAsync(PlayerId id, Suspension? suspension, CancellationToken cancellationToken)
+    {
+        if (await users.FindByIdAsync($"{id.Value}") is not { Role: null } user) return;
+        (user.SuspendedUntil, user.SuspensionReason) = (suspension?.Until, suspension?.Reason);
+        await store.TrackedAsync(() => users.UpdateSecurityStampAsync(user));
+    }
+
+    /// <summary>Null: there is none, or it is over.</summary>
+    private Suspension? SuspensionOf(AppUser user) => user.SuspendedUntil is { } until && until > clock.GetUtcNow() ? new Suspension(until, user.SuspensionReason!) : null;
 }

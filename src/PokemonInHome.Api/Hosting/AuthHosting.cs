@@ -3,16 +3,21 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using PokemonInHome.Api.Identity;
 using PokemonInHome.Application.Abstractions.Identity;
+using PokemonInHome.Application.Staff;
+using PokemonInHome.Domain.Staff;
 
 namespace PokemonInHome.Api.Hosting;
 
-/// <summary>Sign-in with a cookie (web) or with bearer tokens (mobile). Every endpoint needs a player, unless it says AllowAnonymous (tip 19.04).</summary>
+/// <summary>Sign-in with a cookie (web) or with bearer tokens (mobile). Every endpoint needs a player, unless it says AllowAnonymous or asks for a <see cref="Permission"/> (tip 19.04).</summary>
 internal static class AuthHosting
 {
     public const string RateLimitPolicy = "auth";
 
     /// <summary>Players who can fill the disk with an import: their ids in "Sightings:Importers", or "*" for all.</summary>
     public const string ImporterPolicy = "importer";
+
+    /// <summary>For players and for the staff. Everything else is for one of them.</summary>
+    public const string SignedInPolicy = "signed-in";
 
     private const string CookieOrBearer = "CookieOrBearer";
 
@@ -49,12 +54,17 @@ internal static class AuthHosting
                 options.Events.OnRedirectToAccessDenied = context => Status(context.Response, StatusCodes.Status403Forbidden);
             });
         var importers = configuration.GetSection("Sightings:Importers").Get<string[]>() ?? [];
-        services.AddAuthorizationBuilder()
-            .AddPolicy(ImporterPolicy, policy => policy.RequireAuthenticatedUser().RequireAssertion(context =>
-                importers.Contains("*") || (context.User.FindFirst(HttpCurrentUser.SubjectClaim)?.Value is { } id && importers.Contains(id))))
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        var authorization = services.AddAuthorizationBuilder();
+        foreach (var permission in Enum.GetValues<Permission>())
+            authorization.AddPolicy($"{permission}", policy => policy.RequireAuthenticatedUser().RequireAssertion(context => RoleOf(context) is { } role && role.May(permission)));
+        authorization
+            .AddPolicy(SignedInPolicy, policy => policy.RequireAuthenticatedUser())
+            .AddPolicy(ImporterPolicy, policy => policy.RequireAuthenticatedUser().RequireAssertion(context => RoleOf(context) is null &&
+                (importers.Contains("*") || (context.User.FindFirst(HttpCurrentUser.SubjectClaim)?.Value is { } id && importers.Contains(id)))))
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().RequireAssertion(context => RoleOf(context) is null).Build());
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddScoped<ICurrentStaff, HttpCurrentStaff>();
 
         // Guessing passwords must be slow: these endpoints have their own limit for each IP address.
         services.AddRateLimiter(rates => rates.AddPolicy(RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
@@ -62,6 +72,10 @@ internal static class AuthHosting
             _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.AuthRequestsPerMinute, Window = TimeSpan.FromMinutes(1) })));
         return services;
     }
+
+    /// <summary>Null: a player.</summary>
+    private static StaffRole? RoleOf(AuthorizationHandlerContext context) =>
+        context.User.FindFirst(IStaffAccounts.RoleClaim) is { Value: var role } ? Enum.Parse<StaffRole>(role) : null;
 
     private static bool HasBearerHeader(HttpRequest request) =>
         request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);

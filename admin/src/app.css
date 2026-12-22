@@ -1,0 +1,33 @@
+:root {
+	color-scheme: light dark;
+	--ground: light-dark(#f4f5f2, #161917); --sheet: light-dark(#fff, #1e2220); --line: light-dark(#d9ddd6, #343a36);
+	--ink: light-dark(#1b211d, #e8ece8); --soft: light-dark(#59635c, #a3ada6);
+	--act: light-dark(#1f5c40, #86cfa8); --act-ink: light-dark(#fff, #10261b);
+	--stop: light-dark(#a3311f, #ff9d8a); --mark: light-dark(#fff3c9, #453a12);
+	--face: system-ui, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { min-height: 100%; overflow-x: clip; background: var(--ground); }
+body { font: 400 1rem/1.5 var(--face); color: var(--ink); }
+h1 { font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
+h2 { font-size: 1rem; font-weight: 600; }
+small, .soft { color: var(--soft); font-size: .875rem; }
+.num { font-variant-numeric: tabular-nums; }
+button, input, select { font: inherit; min-height: 40px; border-radius: 8px; }
+button { padding: 0 16px; border: 1px solid var(--line); background: var(--sheet); color: var(--ink); cursor: pointer; transition: background-color 120ms, border-color 120ms; }
+button:hover { border-color: var(--soft); }
+button:active { background: var(--ground); }
+button:disabled { opacity: .55; cursor: default; }
+button.main { border-color: var(--act); background: var(--act); color: var(--act-ink); font-weight: 600; }
+button.stop { color: var(--stop); }
+input, select { width: 100%; min-width: 0; padding: 0 12px; border: 1px solid var(--soft); background: var(--sheet); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--act); outline-offset: 2px; }
+label { display: grid; gap: 4px; }
+form { display: grid; gap: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.list { display: grid; gap: 12px; padding: 0; list-style: none; }
+.list > li { display: grid; gap: 12px; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); overflow-wrap: anywhere; }
+.trouble { color: var(--stop); }
+.trouble:empty, .said:empty { display: none; }
+.out { justify-self: start; padding: 2px 8px; border-radius: 4px; background: var(--mark); font-size: .875rem; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }

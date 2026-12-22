@@ -9,12 +9,12 @@ public sealed class Player : AggregateRoot<PlayerId>
 {
     private Player() { }
 
-    public TrainerName Name { get; private init; } = null!;
+    public TrainerName Name { get; private set; } = null!;
 
     /// <summary>For the unique index and the lookup by name.</summary>
-    public string NormalizedName { get; private init; } = null!;
+    public string NormalizedName { get; private set; } = null!;
 
-    public TrainerId TrainerId { get; private init; }
+    public TrainerId TrainerId { get; private set; }
 
     public Region Hometown { get; private init; }
 
@@ -27,6 +27,9 @@ public sealed class Player : AggregateRoot<PlayerId>
     /// <summary>Null: the trainer did not choose yet.</summary>
     public TrainerLook? Look { get; private set; }
 
+    /// <summary>Null: the account is there. The row of a deleted one stays without a name, because the Pokémon and battles of other trainers point to it.</summary>
+    public DateTimeOffset? LeftAt { get; private set; }
+
     public static Player Register(PlayerId id, TrainerName name, Region hometown) => new()
     {
         Id = id,
@@ -37,6 +40,16 @@ public sealed class Player : AggregateRoot<PlayerId>
         Region = hometown,
         OpenRegions = [hometown],
     };
+
+    /// <summary>Takes away everything that says who this was.</summary>
+    public void Leave(DateTimeOffset now)
+    {
+        TrainerId = TrainerId.New();
+        Name = (TrainerName)TrainerName.Create($"Deleted_{TrainerId.Value}").Value!;
+        NormalizedName = Name.Normalized;
+        Look = null;
+        LeftAt = now;
+    }
 
     public void Wear(TrainerLook look) => Look = look;
 

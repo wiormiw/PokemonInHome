@@ -37,7 +37,7 @@ internal sealed class AskFriendHandler(DbContext db, ICurrentUser user, TimeProv
 
     /// <summary>The number goes first: a name can look like the number of somebody else.</summary>
     private async Task<Player?> FindAsync(string trainer, CancellationToken cancellationToken) =>
-        TrainerId.Read(trainer) is { } number && await db.Set<Player>().AsNoTracking().SingleOrDefaultAsync(player => player.TrainerId == number, cancellationToken) is { } player
+        TrainerId.Read(trainer) is { } number && await db.Set<Player>().AsNoTracking().SingleOrDefaultAsync(player => player.TrainerId == number && player.LeftAt == null, cancellationToken) is { } player
             ? player
             : await db.FindPlayerAsync(trainer, cancellationToken);
 }

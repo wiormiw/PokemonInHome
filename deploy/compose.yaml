@@ -5,9 +5,12 @@
 name: pokemoninhome
 
 services:
-  # HTTPS, with certificates that it gets and renews by itself.
+  # HTTPS, with certificates that it gets and renews by itself. It also serves the admin client.
   caddy:
-    image: caddy:2-alpine
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
@@ -16,7 +19,6 @@ services:
       - "443:443"
       - "443:443/udp"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
     networks:
       edge:
@@ -173,6 +175,9 @@ services:
       Mail__Password: ${MAIL_PASSWORD:-}
       Mail__From: ${MAIL_FROM:-${MAIL_USER:-}}
       Mail__GameUrl: https://${DOMAIN}
+      # The first admin, who adds the other staff at https://admin.<domain>. It does nothing when there is an admin.
+      Staff__AdminEmail: ${ADMIN_EMAIL:-}
+      Staff__AdminPassword: ${ADMIN_PASSWORD:-}
       # The ids of the players who can import: Sightings__Importers__0, __1, ...
       Sightings__Importers__0: ${SIGHTING_IMPORTER:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

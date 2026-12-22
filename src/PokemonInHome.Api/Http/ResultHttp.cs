@@ -20,6 +20,7 @@ internal static class ResultHttp
         }),
         NotFoundError notFound => Problem(StatusCodes.Status404NotFound, "Not found.", notFound),
         UnauthorizedError unauthorized => Problem(StatusCodes.Status401Unauthorized, "Not signed in.", unauthorized),
+        ForbiddenError forbidden => Problem(StatusCodes.Status403Forbidden, "Not allowed.", forbidden),
         ConflictError conflict => Problem(StatusCodes.Status409Conflict, "Conflict.", conflict),
     };
 

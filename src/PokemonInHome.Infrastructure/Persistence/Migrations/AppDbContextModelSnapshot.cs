@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222173831_AccountMails";
+    public override string LastMigrationId => "20261222201028_StaffAndDeletedAccounts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -437,6 +437,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("at");
 
+                b.Property<DateTimeOffset?>("ClosedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("closed_at");
+
+                b.Property<Guid?>("ClosedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("closed_by_id");
+
                 b.HasKey("MessageId", "ReporterId")
                     .HasName("pk_message_reports");
 
@@ -683,6 +691,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(10)
                     .HasColumnType("character varying(10)")
                     .HasColumnName("hometown");
+
+                b.Property<DateTimeOffset?>("LeftAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("left_at");
 
                 b.Property<string>("Look")
                     .HasColumnType("jsonb")
@@ -6783,9 +6795,23 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("phone_number_confirmed");
 
+                b.Property<string>("Role")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("role");
+
                 b.Property<string>("SecurityStamp")
                     .HasColumnType("text")
                     .HasColumnName("security_stamp");
+
+                b.Property<DateTimeOffset?>("SuspendedUntil")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("suspended_until");
+
+                b.Property<string>("SuspensionReason")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("suspension_reason");
 
                 b.Property<bool>("TwoFactorEnabled")
                     .HasColumnType("boolean")

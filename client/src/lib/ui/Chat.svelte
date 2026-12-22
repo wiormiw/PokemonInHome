@@ -19,7 +19,7 @@
 	let line = $state('');
 	let busy = $state(false);
 	/** What the middle shows. */
-	let view = $state<'talk' | 'show' | 'trainers' | 'block' | 'leave'>('talk');
+	let view = $state<'talk' | 'show' | 'trainers' | 'unfriend' | 'block' | 'leave'>('talk');
 	let box = $state.raw<Owned[]>([]);
 	let total = $state<number>();
 	let reported = $state.raw<string[]>([]);
@@ -36,6 +36,7 @@
 			talk: id ? (group?.members.length === 1 ? 'Only you are here. Invite somebody' : (group?.members.join(', ') ?? '')) : friend?.isOnline ? 'Online now' : 'Not online, but it waits here',
 			show: 'Which one do you want to show?',
 			trainers: 'Everybody can invite a friend. The first one can send somebody away',
+			unfriend: `You cannot talk, trade or fight with ${who} any more. You can ask each other again`,
 			block: `${who} cannot write to you or ask you again, and does not get a message about it`,
 			leave: 'You will not see this group any more'
 		}[view]
@@ -144,6 +145,12 @@
 			game.need('friends', 'blocks', 'chats');
 			game.openDialog('friends');
 		});
+	const unfriend = () =>
+		ask(async () => {
+			await api(`/friends/${encodeURIComponent(who)}`, undefined, 'DELETE');
+			game.need('friends', 'chats', 'battles');
+			game.openDialog('friends');
+		});
 	const remove = (name: string) =>
 		ask(async () => {
 			await api(`${path}/members/${encodeURIComponent(name)}`, undefined, 'DELETE');
@@ -168,6 +175,7 @@
 					<button class="quiet" onclick={() => turn('trainers')}>Trainers</button>
 					<button class="quiet" onclick={() => turn('leave')}>Leave</button>
 				{:else}
+					<button class="quiet" onclick={() => turn('unfriend')}>Remove friend</button>
 					<button class="quiet" onclick={() => turn('block')}>Block</button>
 				{/if}
 			</div>
@@ -220,7 +228,8 @@
 			</form>
 			<button class="go" onclick={() => game.openDialog('friends')}>Back to your friends</button>
 		{:else}
-			{#if view === 'block'}<button class="quiet" disabled={busy} onclick={block}>Block {who}</button>
+			{#if view === 'unfriend'}<button class="quiet" disabled={busy} onclick={unfriend}>Remove {who}</button>
+			{:else if view === 'block'}<button class="quiet" disabled={busy} onclick={block}>Block {who}</button>
 			{:else if view === 'leave'}<button class="quiet" disabled={busy} onclick={() => remove(me)}>Leave the group</button>{/if}
 			<button class="go" onclick={() => turn('talk')}>Back to the chat</button>
 		{/if}

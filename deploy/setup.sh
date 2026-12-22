@@ -12,6 +12,8 @@ openssl req -x509 -newkey rsa:3072 -nodes -days 36500 -subj "/CN=PokemonInHome" 
 openssl pkcs12 -export -inkey "$work/key" -in "$work/crt" -passout pass: -out "$work/pfx"
 
 sed -e "s|^DOMAIN=.*|DOMAIN=$1|" \
+  -e "s|^ADMIN_EMAIL=.*|ADMIN_EMAIL=admin@$1|" \
+  -e "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$(openssl rand -hex 12)|" \
   -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 24)|" \
   -e "s|^STORAGE_ADMIN_SECRET=.*|STORAGE_ADMIN_SECRET=$(openssl rand -hex 24)|" \
   -e "s|^STORAGE_SECRET=.*|STORAGE_SECRET=$(openssl rand -hex 24)|" \

@@ -31,4 +31,17 @@ public interface IAccounts
 
     /// <summary>Adds an email to the current save, unless the address is confirmed already.</summary>
     Task MailConfirmationAsync(PlayerId id, CancellationToken cancellationToken);
+
+    /// <summary>Wrong ones count for the lockout.</summary>
+    Task<Result<Success>> CheckPasswordAsync(PlayerId id, string password, CancellationToken cancellationToken);
+
+    /// <summary>Deletes the account in the current save. The email is free again.</summary>
+    Task DeleteAsync(PlayerId id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyDictionary<PlayerId, PlayerAccount>> ListAsync(PlayerId[] players, CancellationToken cancellationToken);
+
+    Task<PlayerId?> FindByEmailAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>Also ends all sign-ins: a browser after one minute at most, an app when its token of 15 minutes ends. Null ends the suspension.</summary>
+    Task SuspendAsync(PlayerId id, Suspension? suspension, CancellationToken cancellationToken);
 }

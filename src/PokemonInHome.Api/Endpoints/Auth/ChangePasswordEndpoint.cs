@@ -11,6 +11,7 @@ internal static class ChangePasswordEndpoint
 {
     public static void Map(IEndpointRouteBuilder auth) => auth
         .MapPost("/password", Handle)
+        .RequireAuthorization(AuthHosting.SignedInPolicy)
         .RequireRateLimiting(AuthHosting.RateLimitPolicy)
         .WithName("ChangePassword")
         .WithSummary("Change the password. This device stays signed in, the others do not. With bearer=true it returns new tokens.")

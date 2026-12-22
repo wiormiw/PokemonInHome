@@ -1,3 +1,4 @@
+using PokemonInHome.Api.Endpoints.Admin;
 using PokemonInHome.Api.Endpoints.Auth;
 using PokemonInHome.Api.Endpoints.Battles;
 using PokemonInHome.Api.Endpoints.Cards;
@@ -29,6 +30,7 @@ internal static class ApiEndpoints
         LogoutEndpoint.Map(auth);
         GetMeEndpoint.Map(auth);
         GetAccountEndpoint.Map(auth);
+        DeleteAccountEndpoint.Map(auth);
         ChangePasswordEndpoint.Map(auth);
         AskPasswordResetEndpoint.Map(auth);
         ResetPasswordEndpoint.Map(auth);
@@ -106,6 +108,20 @@ internal static class ApiEndpoints
         DeclineBattleEndpoint.Map(battles);
         ChooseActionEndpoint.Map(battles);
         ForfeitBattleEndpoint.Map(battles);
+
+        // Only for the staff, with one permission for each endpoint.
+        var admin = api.MapGroup("/admin").WithTags("Admin");
+        GetStaffMemberEndpoint.Map(admin);
+        GetOverviewEndpoint.Map(admin);
+        ListReportsEndpoint.Map(admin);
+        CloseReportEndpoint.Map(admin);
+        ListPlayersEndpoint.Map(admin);
+        SuspendPlayerEndpoint.Map(admin);
+        EndSuspensionEndpoint.Map(admin);
+        DeletePlayerEndpoint.Map(admin);
+        ListStaffEndpoint.Map(admin);
+        AddStaffEndpoint.Map(admin);
+        RemoveStaffEndpoint.Map(admin);
 
         return app;
     }

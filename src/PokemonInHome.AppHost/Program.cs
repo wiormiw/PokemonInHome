@@ -77,4 +77,13 @@ builder.AddViteApp("client", "../../client")
     .WithEndpoint("http", endpoint => endpoint.Port = 5173)
     .WaitFor(api);
 
+// The admin client. Sign in with Staff:AdminEmail from appsettings.Development.json of the API.
+builder.AddViteApp("admin", "../../admin")
+    .WithPnpm()
+    .WithReference(api)
+    .WithEndpoint("http", endpoint => endpoint.Port = 5174)
+    // Cookies ignore the port, so on plain "localhost" this sign-in would replace the one of the game.
+    .WithUrlForEndpoint("http", url => url.Url = "http://admin.localhost:5174")
+    .WaitFor(api);
+
 await builder.Build().RunAsync();
