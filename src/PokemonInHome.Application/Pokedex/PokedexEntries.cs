@@ -12,10 +12,10 @@ internal static class PokedexEntries
         await db.Set<PokedexEntry>().Where(entry => entry.PlayerId == player && entry.CaughtAt != null)
             .Select(entry => entry.SpeciesId.Value).ToHashSetAsync(cancellationToken);
 
-    public static async Task MarkCaughtAsync(this DbContext db, PlayerId player, SpeciesId species, DateTimeOffset now, CancellationToken cancellationToken)
+    public static async Task MarkCaughtAsync(this DbContext db, PlayerId player, SpeciesId species, bool isShiny, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var entry = await db.Set<PokedexEntry>().SingleOrDefaultAsync(one => one.PlayerId == player && one.SpeciesId == species, cancellationToken);
         if (entry is null) db.Add(entry = PokedexEntry.See(player, species, now));
-        entry.MarkCaught(now);
+        entry.MarkCaught(now, isShiny);
     }
 }

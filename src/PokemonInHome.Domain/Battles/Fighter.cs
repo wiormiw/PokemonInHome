@@ -19,6 +19,8 @@ public sealed class Fighter
 
     public SpeciesId SpeciesId { get; private init; }
 
+    public bool IsShiny { get; private init; }
+
     public PokemonType Type1 { get; private init; }
 
     public PokemonType? Type2 { get; private init; }
@@ -46,6 +48,7 @@ public sealed class Fighter
         {
             PokemonId = pokemon.Id,
             SpeciesId = species.Id,
+            IsShiny = pokemon.IsShiny,
             Type1 = species.Type1,
             Type2 = species.Type2,
             MaxHp = hp,

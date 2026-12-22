@@ -9,6 +9,9 @@ public static class EncounterRules
     /// <summary>After a miss.</summary>
     public const double FleeChance = 0.15;
 
+    /// <summary>The games have 1 in 4096. This game is smaller, so a player should meet one.</summary>
+    public const double ShinyChance = 1.0 / 256;
+
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
     /// <summary>A legend that got away comes back after this time.</summary>

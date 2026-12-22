@@ -23,7 +23,7 @@ internal static class Collection
                 row.Pokemon.Id.Value, row.Pokemon.SpeciesId.Value, row.Pokemon.Nickname == null ? null : row.Pokemon.Nickname.Value, row.Pokemon.Level,
                 new IvsResponse(row.Pokemon.Ivs.Hp, row.Pokemon.Ivs.Attack, row.Pokemon.Ivs.Defense,
                     row.Pokemon.Ivs.SpecialAttack, row.Pokemon.Ivs.SpecialDefense, row.Pokemon.Ivs.Speed),
-                row.Trainer.Name.Value, row.Pokemon.CaughtAt))
+                row.Trainer.Name.Value, row.Pokemon.CaughtAt, row.Pokemon.IsShiny))
             .ToListAsync(cancellationToken);
         return new PagedResponse<PokemonResponse>(items, page, pageSize, await owned.CountAsync(cancellationToken));
     }

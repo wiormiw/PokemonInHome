@@ -19,6 +19,9 @@ public sealed class Encounter : AggregateRoot<EncounterId>
 
     public Ivs Ivs { get; private init; } = null!;
 
+    /// <summary>Rare colors, and nothing else. It stays with the Pokémon.</summary>
+    public bool IsShiny { get; private init; }
+
     public EncounterState State { get; private set; }
 
     public DateTimeOffset StartedAt { get; private init; }
@@ -28,7 +31,7 @@ public sealed class Encounter : AggregateRoot<EncounterId>
     /// <summary>The Pokémon that this encounter gave, after a catch.</summary>
     public OwnedPokemonId? CaughtPokemonId { get; private set; }
 
-    public static Encounter Start(PlayerId player, SpeciesId species, int level, Ivs ivs, DateTimeOffset now)
+    public static Encounter Start(PlayerId player, SpeciesId species, int level, Ivs ivs, DateTimeOffset now, bool isShiny = false)
     {
         var encounter = new Encounter
         {
@@ -37,6 +40,7 @@ public sealed class Encounter : AggregateRoot<EncounterId>
             SpeciesId = species,
             Level = level,
             Ivs = ivs,
+            IsShiny = isShiny,
             State = EncounterState.Active,
             StartedAt = now,
             ExpiresAt = now + EncounterRules.Lifetime,

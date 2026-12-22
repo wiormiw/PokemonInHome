@@ -14,7 +14,7 @@ internal sealed class GetActiveEncounterHandler(DbContext db, ICurrentUser user,
         var now = clock.GetUtcNow();
         return await db.Set<Encounter>()
             .Where(encounter => encounter.PlayerId == user.Id && encounter.State == EncounterState.Active && encounter.ExpiresAt > now)
-            .Select(encounter => new EncounterResponse(encounter.Id.Value, encounter.SpeciesId.Value, encounter.Level, encounter.ExpiresAt))
+            .Select(encounter => new EncounterResponse(encounter.Id.Value, encounter.SpeciesId.Value, encounter.Level, encounter.ExpiresAt, encounter.IsShiny))
             .SingleOrDefaultAsync(cancellationToken) is { } response ? response : EncounterErrors.NoneActive;
     }
 }

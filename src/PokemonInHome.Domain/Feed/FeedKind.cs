@@ -10,5 +10,7 @@ public enum FeedKind
     BattleWon,
     BattleDrawn,
     LegendCaught,
+    /// <summary>A common species in its rare colors. A shiny legend is LegendCaught with IsShiny.</summary>
+    ShinyCaught,
     RegionOpened,
 }

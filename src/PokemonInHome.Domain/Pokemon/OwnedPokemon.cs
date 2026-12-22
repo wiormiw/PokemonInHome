@@ -23,6 +23,8 @@ public sealed class OwnedPokemon : AggregateRoot<OwnedPokemonId>
 
     public Ivs Ivs { get; private init; } = null!;
 
+    public bool IsShiny { get; private init; }
+
     public Nickname? Nickname { get; private set; }
 
     public DateTimeOffset CaughtAt { get; private init; }
@@ -35,6 +37,7 @@ public sealed class OwnedPokemon : AggregateRoot<OwnedPokemonId>
         SpeciesId = encounter.SpeciesId,
         Level = encounter.Level,
         Ivs = encounter.Ivs,
+        IsShiny = encounter.IsShiny,
         CaughtAt = now,
     };
 

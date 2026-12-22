@@ -32,7 +32,7 @@ internal sealed class GetFeedHandler(DbContext db, ICurrentUser user, FriendCirc
         return new PagedResponse<FeedPostResponse>(
             [.. items.Select(one => new FeedPostResponse(
                 one.Post.Id.Value, one.Post.Kind, one.Name.Value, one.OtherName?.Value,
-                one.Post.SpeciesId?.Value, one.Post.OtherSpeciesId?.Value, one.Post.Region, one.Post.CreatedAt))],
+                one.Post.SpeciesId?.Value, one.Post.OtherSpeciesId?.Value, one.Post.Region, one.Post.CreatedAt, one.Post.IsShiny, one.Post.IsOtherShiny))],
             query.Page, query.PageSize, TotalCount: null);
     }
 }

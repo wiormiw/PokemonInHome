@@ -106,7 +106,7 @@ public sealed class EncounterTests(ApiFactory factory)
 
         var encounter = await (await Start(player)).ShouldBe(HttpStatusCode.Created);
 
-        encounter.EnumerateObject().Select(property => property.Name).ShouldBe(["id", "speciesId", "level", "expiresAt"], ignoreOrder: true);
+        encounter.EnumerateObject().Select(property => property.Name).ShouldBe(["id", "speciesId", "level", "expiresAt", "isShiny"], ignoreOrder: true);
     }
 
     /// <summary>Real dice that run something before the first roll.</summary>

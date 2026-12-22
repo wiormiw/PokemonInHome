@@ -75,6 +75,10 @@ The processor starts right after a commit (`OutboxSignal`), and also looks each 
 - `GET /api/pokedex` has the numbers for all 386 species and for each region.
 - **Legends have no place.** They come near when a trainer caught enough different species of the region (Kanto: one for each 25). `GET /api/encounters/legend` says if one is near, and not which one. `POST /api/encounters/legend` meets it. One that gets away comes back after an hour.
 
+## Shiny Pokémon
+
+The server rolls it at the start of an encounter, 1 in 256 (`EncounterRules.ShinyChance`). A shiny has other colors and no other advantage. It stays shiny after a gift or a trade, each owner gets a mark in the Pokédex (`hasShiny`), and friends read about it in the feed.
+
 ## Friends, feed and who is online
 
 - `POST /api/friends` asks a trainer. When they asked first, it is the yes. Trades, gifts and battles work **only between friends** (`409 friend.needed`).

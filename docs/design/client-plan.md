@@ -47,6 +47,10 @@ They have no place on the map, and no species list tells where to look. The play
 2. At the last light there is a shadow. Then it shows itself, at level 50.
 3. One that gets away comes near again after an hour.
 
+## Shiny Pokémon
+
+1 in 256, decided by the server at the bump, for legends too. Stars around it, other colors, a star in the Pokédex and on the saved picture, and news for friends. It stays shiny after a gift or a trade.
+
 ## Friends instead of avatars
 
 No other players walk on the map. That would need positions many times a second for everybody, and the server knows only online or not.

@@ -20,14 +20,14 @@ internal sealed class PokedexCache(DbContext db, SpeciesCatalog catalog, HybridC
 
     public ValueTask InvalidateAsync(PlayerId player, CancellationToken cancellationToken) => cache.RemoveAsync(Key(player), cancellationToken);
 
-    private static string Key(PlayerId player) => $"pokedex:2:{player}";
+    private static string Key(PlayerId player) => $"pokedex:3:{player}";
 
     private async ValueTask<PokedexResponse> Load(PlayerId player, CancellationToken cancellationToken)
     {
         var entries = await db.Set<PokedexEntry>()
             .Where(entry => entry.PlayerId == player)
             .OrderBy(entry => entry.SpeciesId)
-            .Select(entry => new PokedexEntryResponse(entry.SpeciesId.Value, entry.SeenAt, entry.CaughtAt))
+            .Select(entry => new PokedexEntryResponse(entry.SpeciesId.Value, entry.SeenAt, entry.CaughtAt, entry.HasShiny))
             .ToListAsync(cancellationToken);
         var species = await catalog.ListAsync(cancellationToken);
         var regions = species.CountBy(one => one.Region).Select(region =>

@@ -62,6 +62,7 @@ dialog p { color: var(--panel-muted); margin: 6px 0 18px; }
 #grid li { aspect-ratio: 1; background: var(--panel-2); display: grid; place-items: center; position: relative; font-variant-numeric: tabular-nums; color: var(--panel-muted); font-size: .875rem; }
 #grid li { overflow: clip; }
 #grid img { width: 128px; height: 128px; position: absolute; left: 50%; top: 50%; translate: -50% -50%; image-rendering: pixelated; }
+#grid .star { position: absolute; right: 5px; top: 5px; width: 18px; height: 18px; image-rendering: pixelated; }
 #grid .seen img { filter: brightness(0) opacity(.55); }
 .sticky { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); display: grid; padding: 12px 0 calc(24px + env(safe-area-inset-bottom)); margin-bottom: calc(-24px - env(safe-area-inset-bottom)); background: var(--panel); }
 dialog .quiet { background: var(--panel-2); }
@@ -130,7 +131,7 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; }
             <select id="jump"><option value="">Stay here</option><option value="meadow">Meadow</option><option value="forest">Forest</option><option value="shore">Shore</option><option value="sea">Deep water</option><option value="mountain">Mountain</option><option value="cave">Cave</option><option value="town">Town</option></select>
           </label>
           <label>Skip ahead
-            <select id="skip"><option value="">Choose</option><option value="half">Catch half of this region</option><option value="legend">A legend comes near</option></select>
+            <select id="skip"><option value="">Choose</option><option value="half">Catch half of this region</option><option value="legend">A legend comes near</option><option value="shiny">The next one is shiny</option></select>
           </label>
         </div>
       </details>
@@ -162,6 +163,8 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; }
 <script type="module">
 const $ = id => document.getElementById(id);
 const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/';
+// The rare colors have the same file names in another folder.
+const sprite = (id, shiny, moving = false, back = false) => `${SPRITES}${moving && !calm ? 'animated/' : ''}${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}${id}.${moving && !calm ? 'gif' : 'png'}`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 const pick = list => list[Math.floor(Math.random() * list.length)];
@@ -540,12 +543,12 @@ async function meetLegend() {
   const mine = ++trip, options = legendsNear().length ? legendsNear() : speciesOf(region).filter(d => d[3] === 'legend'), scene = tiles[at(Math.floor(me.x / TILE), Math.floor(me.y / TILE))].where; mode = 'still'; path = []; keys.clear(); held = false; show(null); say('Do not move', '');
   try {
     const [found] = await Promise.all([server(() => { const [id, called, rate] = pick(options); return { id, called, rate, level: 50, legend: true }; }), sleep(calm ? 200 : 1100)]);
-    wild.src = calm ? `${SPRITES}${found.id}.png` : `${SPRITES}animated/${found.id}.gif`; await wild.decode(); if (mine !== trip) return;
+    found.shiny = rollShiny(); wild.src = sprite(found.id, found.shiny, true); await wild.decode(); if (mine !== trip) return;
     foe = found; throws = 0; forced = false; lastLegend = Date.now(); omen = undefined; aura = true; place = scene; setTime(); document.body.classList.remove('walking'); say('', ''); await wipe(true); $('map').hidden = true; await wipe(false);
     fit(); seen.add(foe.id); mode = 'still'; wild.alt = 'Somebody in the light'; wild.style.visibility = 'visible'; for (const a of wild.getAnimations()) a.cancel(); say('Something very old', 'It is looking at you');
     await move(wild, [{ transform: 'translateY(-70%) scale(1.25)', filter: 'brightness(0)', opacity: 0 }, { transform: 'translateY(-34%) scale(1.25)', filter: 'brightness(0)', opacity: 1, offset: .5 }, { transform: 'translateY(-26%) scale(1.25)', filter: 'brightness(0)' }], { duration: 2600, easing: 'ease-out' });
     navigator.vibrate?.([30, 60, 90]); seeds(W / 2, feet() - 20, 70, '#ffe39a'); pokes.push({ x: W / 2, y: feet() + 8, power: 3 });
-    move(wild, [{ transform: 'translateY(-26%) scale(1.25)', filter: 'brightness(8)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: 700, easing: 'ease-out' }); wild.alt = foe.called; say(foe.called, 'Level 50. There is only one, and it chose to show itself'); mode = 'meet'; ready();
+    move(wild, [{ transform: 'translateY(-26%) scale(1.25)', filter: 'brightness(8)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: 700, easing: 'ease-out' }); wild.alt = foe.called; if (foe.shiny) glitter(); say(foe.called, foe.shiny ? 'Level 50, and in colors that almost nobody ever saw' : 'Level 50. There is only one, and it chose to show itself'); mode = 'meet'; ready();
   } catch { if (mine === trip) { mode = 'lost'; retry = meetLegend; say('The light is weak', 'Your connection dropped. It is still waiting'); show('Try again'); } }
 }
 
@@ -559,12 +562,15 @@ addEventListener('keydown', e => { if (KEY[e.code] && mode === 'walk' && !docume
 // ---------- The invented server ----------
 async function server(answer) { const wait = +$('net').value; if (wait < 0) { await sleep(2500); throw new Error('offline'); } await sleep(wait * (.8 + Math.random() * .4)); return answer(); }
 // Only the server knows who is in a spot. The client learns it at the bump, so nobody can look first.
+// 1 in 256, the same as on the server.
+let nextShiny = false;
+const rollShiny = () => { const yes = nextShiny || Math.random() < 1 / 256; nextShiny = false; return yes; };
 const lookIn = where => server(() => { const list = speciesOf(region).filter(d => d[3] === where); let roll = Math.random() * list.reduce((sum, d) => sum + d[2], 0); const [id, called, rate] = list.find(d => (roll -= d[2]) < 0) ?? list[0], [low, high] = LEVELS[where]; return { id, called, rate, level: low + Math.floor(Math.random() * (high - low + 1)) }; });
 const thrown = rate => server(() => Math.random() < .1 + .8 * rate / 255 ? 'Caught' : Math.random() < .15 ? 'Fled' : 'Missed');
 
 // ---------- The game ----------
 const AWAY = 'The light is gone. It comes near again in an hour';
-const seen = new Set(), caught = new Set();
+const shinies = new Set(), seen = new Set(), caught = new Set();
 let mode = 'start', foe, trip = 0, throws = 0, busy = false;
 const wild = $('wild'), ball = $('ball');
 function say(head, line = '') { if (head !== null) $('head').textContent = head; $('line').textContent = line; }
@@ -586,7 +592,7 @@ async function bump(s) {
   const began = performance.now(); let next = 0; const talk = setInterval(() => { if (next < STORY.length && performance.now() - began > STORY[next][0]) say(null, STORY[next++][1]); }, 200);
   try {
     const [found] = await Promise.all([lookIn(s.where), sleep(calm ? 200 : 700)]); if (mine !== trip) return;
-    wild.src = calm ? `${SPRITES}${found.id}.png` : `${SPRITES}animated/${found.id}.gif`; await wild.decode(); if (mine !== trip) return;
+    found.shiny = rollShiny(); wild.src = sprite(found.id, found.shiny, true); await wild.decode(); if (mine !== trip) return;
     foe = found; throws = 0; spots.splice(spots.indexOf(s), 1); target = undefined; const from = map; setTimeout(() => map === from && grow(s.where), 10_000);
     place = s.where; setTime(); const x = (me.x - view.cx) * zoom, y = (me.y - view.cy - 8) * zoom; bits.length = 0; mode = 'still'; show(null); document.body.classList.remove('walking'); say('', '');
     await $('map').animate({ clipPath: [`circle(150% at ${x}px ${y}px)`, `circle(0 at ${x}px ${y}px)`] }, { duration: calm ? 1 : 460, easing: 'cubic-bezier(.7, 0, .84, 0)' }).finished; $('map').hidden = true; meet();
@@ -596,12 +602,17 @@ async function bump(s) {
 let retry;
 function stepBack() { trip++; const s = target; target = undefined; if (s) { const d = Math.hypot(me.x - s.x, me.y - s.y) || 1; for (let r = 26; r > 12; r -= 2) for (let a = 0; a < 12; a++) { const turn = Math.atan2(me.y - s.y, me.x - s.x) + (a % 2 ? 1 : -1) * a * .26, x = s.x + Math.cos(turn) * r, y = s.y + Math.sin(turn) * r; if (free(x, y)) { me.x = x; me.y = y; return trail('You stepped back. It is still in there'); } } } trail(); }
 function follow() { const { line } = reach(), near = spots.map(s => [line.indexOf(at(Math.floor(s.x / TILE), Math.floor(s.y / TILE))), s]).filter(o => o[0] >= 0).sort((a, b) => (b[1].where === here) - (a[1].where === here) || a[0] - b[0])[0]; if (near) walkTo(near[1].x, near[1].y); }
+// Little stars around a shiny one, three times.
+async function glitter() {
+  const one = foe; for (let i = 0; i < 3 && foe === one && $('map').hidden; i++) { for (let k = 0; k < 12; k++) { const turn = k / 12 * 6.28; bits.push({ x: W / 2 + Math.cos(turn) * 12, y: feet() - 22 + Math.sin(turn) * 10, vx: Math.cos(turn) * 34, vy: Math.sin(turn) * 26 - 16, life: 1.1, size: k % 2 ? 2 : 1, color: k % 3 ? '#fff6c8' : '#ffffff' }); } navigator.vibrate?.(12); await sleep(420); }
+}
 function meet() {
   mode = 'meet'; const fresh = !seen.has(foe.id); seen.add(foe.id); fit(); wild.alt = foe.called; wild.style.visibility = 'visible';
   for (const a of wild.getAnimations()) a.cancel();
   seeds(W / 2, feet(), 26, wetPlace() ? '#ffffff' : undefined); pokes.push({ x: W / 2, y: feet() + 8, power: 2 });
   move(wild, [{ transform: 'translateY(30%) scale(.7, .5)' }, { transform: 'translateY(-34%) scale(.95, 1.08)', offset: .45 }, { transform: 'translateY(0) scale(1.06, .92)', offset: .8 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
-  say(`A wild ${foe.called}`, `Level ${foe.level}. ${fresh ? 'You have never seen one before' : 'You know this one'}`); ready();
+  if (foe.shiny) glitter();
+  say(`A ${foe.shiny ? 'shiny' : 'wild'} ${foe.called}`, foe.shiny ? `Level ${foe.level}. Look at its colors. Only 1 in 256 has them` : `Level ${foe.level}. ${fresh ? 'You have never seen one before' : 'You know this one'}`); ready();
 }
 function ready() { busy = false; for (const a of ball.getAnimations()) a.cancel(); ball.hidden = false; show('Throw', 'Leave it alone'); }
 async function toss() {
@@ -632,17 +643,19 @@ async function toss() {
   ready();
 }
 async function got() {
-  navigator.vibrate?.([20, 40, 60]); const fresh = !caught.has(foe.id); caught.add(foe.id); if (foe.legend) post({ kind: 'legend', who: WHO, a: foe.id }); mode = 'still';
+  navigator.vibrate?.([20, 40, 60]); const fresh = !caught.has(foe.id); caught.add(foe.id); if (foe.shiny) shinies.add(foe.id); if (foe.legend || foe.shiny) post({ kind: foe.legend ? 'legend' : 'shiny', who: WHO, a: foe.id, shiny: foe.shiny }); mode = 'still';
   say('Got it', ''); seeds(W / 2, feet() - 4, 50, null); await sleep(calm ? 200 : 750);
-  $('cardName').textContent = `${foe.called} is yours`;
+  $('cardName').textContent = `${foe.shiny ? 'Shiny ' : ''}${foe.called} is yours`;
   $('cardText').textContent = `${foe.legend ? 'A legend, and it chose you. ' : ''}Level ${foe.level}, ${throws === 1 ? 'with the first ball' : `after ${throws} balls`}. ${fresh ? `Number ${caught.size} in your Pokédex` : 'You had one already, so this one can be a gift or a trade'}`;
   await photo(); ball.hidden = true; $('card').showModal();
 }
+// A small pixel star, the mark of a shiny one.
+function star(c, x, y, k) { c.fillStyle = '#ffd23f'; for (const [a, b, w, h] of [[-1, -5, 2, 10], [-5, -1, 10, 2], [-2, -2, 4, 4]]) c.fillRect(x + a * k, y + b * k, w * k, h * k); }
 async function photo() {
   const c = $('photo').getContext('2d'), s = 1080; c.imageSmoothingEnabled = false; const side = Math.min(W, 120), x = (W - side) / 2, y = Math.max(0, feet() - side * .74);
   c.drawImage(back.canvas, x, y, side, side, 0, 0, s, s); const k = s / side, w = wild.naturalWidth * k, h = wild.naturalHeight * k;
   c.drawImage(wild, (s - w) / 2, (feet() - y) * k - h, w, h); c.drawImage(front.canvas, x, y, side, side, 0, 0, s, s);
-  await document.fonts.load('100px "Jersey 25"').catch(() => {}); c.fillStyle = P.ink; c.font = '400 128px "Jersey 25", sans-serif'; c.fillText(foe.called, 56, 140);
+  await document.fonts.load('100px "Jersey 25"').catch(() => {}); c.fillStyle = P.ink; c.font = '400 128px "Jersey 25", sans-serif'; c.fillText(foe.called, 56, 140); if (foe.shiny) star(c, 1000, 104, 6);
   c.fillStyle = '#ffffff'; c.font = '400 40px "Atkinson Hyperlegible Next", sans-serif'; c.fillText(`Level ${foe.level}, caught ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, 58, 1024);
   $('photo').setAttribute('aria-label', `${foe.called} in the grass`);
 }
@@ -659,7 +672,7 @@ function openShelf() {
   const list = shelf === 'World' ? DEX : speciesOf(shelf), have = set => list.filter(d => set.has(d[0])).length; $('dexText').textContent = `${have(caught)} caught and ${have(seen)} seen, out of ${list.length}`;
   $('dexTabs').replaceChildren(...[...Object.keys(REGIONS), 'World'].map(name => button(name, () => { shelf = name; openShelf(); $('dexTabs').querySelector('[aria-pressed=true]').focus(); }, { pressed: name === shelf })));
   $('grid').replaceChildren(...list.map(([id, known]) => { const li = document.createElement('li'); if (!seen.has(id)) { li.textContent = id; return li; }
-    li.className = caught.has(id) ? 'caught' : 'seen'; li.append(Object.assign(new Image(), { loading: 'lazy', src: `${SPRITES}${id}.png`, alt: caught.has(id) ? known : `${known}, seen but not caught` })); return li; }));
+    li.className = caught.has(id) ? 'caught' : 'seen'; const shiny = shinies.has(id); li.append(Object.assign(new Image(), { loading: 'lazy', src: sprite(id, shiny), alt: shiny ? `${known}, shiny` : caught.has(id) ? known : `${known}, seen but not caught` })); if (shiny) { const c = Object.assign(document.createElement('canvas'), { width: 12, height: 12, className: 'star' }); star(c.getContext('2d'), 6, 6, 1); li.append(c); } return li; }));
 }
 function button(text, act, { pressed, name = 'quiet' } = {}) { const one = Object.assign(document.createElement('button'), { className: name, textContent: text, onclick: act }); if (pressed !== undefined) one.setAttribute('aria-pressed', pressed); return one; }
 const el = (tag, name, ...inside) => { const one = document.createElement(tag); if (name) one.className = name; one.append(...inside); return one; };
@@ -685,16 +698,16 @@ $('openPass').onclick = () => openPassport(); $('closePass').onclick = () => $('
 
 // ---------- Friends and their news ----------
 const PEOPLE = { Mika: { on: true, look: { y: '#4f8fb8', o: '#2f6688' }, team: [130, 65, 59] }, Tomo: { on: true, look: { y: '#7cb85a', o: '#4f8a3a', h: '#22242c' }, team: [181, 217, 160] }, Lou: { on: false, look: { y: '#d2705c', o: '#9e4636', h: '#c98d3f' }, team: [282, 306, 260] } };
-let asks = ['Rowan']; const ROWAN = { y: '#8a8f9c', o: '#5d626f' }; const NEWS = [{ kind: 'legend', who: 'Lou', a: 244, ago: 4 }, { kind: 'trade', who: 'Mika', other: 'Tomo', a: 93, b: 67, ago: 26 }, { kind: 'battle', who: 'Tomo', other: 'Lou', ago: 95 }, { kind: 'gift', who: 'Mika', other: WHO, a: 133, ago: 180 }, { kind: 'region', who: 'Tomo', region: 'Johto', ago: 1500 }];
+let asks = ['Rowan']; const ROWAN = { y: '#8a8f9c', o: '#5d626f' }; const NEWS = [{ kind: 'legend', who: 'Lou', a: 244, ago: 4 }, { kind: 'trade', who: 'Mika', other: 'Tomo', a: 93, b: 67, ago: 26 }, { kind: 'shiny', who: 'Tomo', a: 54, shiny: true, ago: 41 }, { kind: 'battle', who: 'Tomo', other: 'Lou', ago: 95 }, { kind: 'gift', who: 'Mika', other: WHO, a: 133, ago: 180 }, { kind: 'region', who: 'Tomo', region: 'Johto', ago: 1500 }];
 function post(one) { NEWS.unshift({ ...one, when: Date.now() }); }
 const nameOf = id => DEX[id - 1][1], ago = n => { const m = n.ago ?? Math.floor((Date.now() - n.when) / 60000); return m < 1 ? 'Now' : m < 60 ? `${m} minutes ago` : m < 1440 ? `${Math.round(m / 60)} hours ago` : 'Yesterday'; };
 const you = (who, start) => who === WHO ? start ? 'You' : 'you' : who;
-const TELL = { legend: n => `${you(n.who, true)} caught ${nameOf(n.a)}`, trade: n => `${you(n.who, true)} gave ${nameOf(n.a)} to ${you(n.other)} and got ${nameOf(n.b)}`, battle: n => `${you(n.who, true)} won a battle against ${you(n.other)}`, gift: n => `${you(n.who, true)} gave ${nameOf(n.a)} to ${you(n.other)}`, region: n => `${you(n.who, true)} arrived in ${n.region}` };
+const TELL = { legend: n => `${you(n.who, true)} caught ${n.shiny ? 'a shiny ' : ''}${nameOf(n.a)}`, shiny: n => `${you(n.who, true)} caught a shiny ${nameOf(n.a)}`, trade: n => `${you(n.who, true)} gave ${nameOf(n.a)} to ${you(n.other)} and got ${nameOf(n.b)}`, battle: n => `${you(n.who, true)} won a battle against ${you(n.other)}`, gift: n => `${you(n.who, true)} gave ${nameOf(n.a)} to ${you(n.other)}`, region: n => `${you(n.who, true)} arrived in ${n.region}` };
 const head2 = who => { const c = Object.assign(document.createElement('canvas'), { width: 12, height: 12 }); c.setAttribute('aria-hidden', 'true'); face(c.getContext('2d'), PEOPLE[who]?.look ?? (who === 'Rowan' ? ROWAN : {})); return c; };
 function openFriends() {
   $('known').replaceChildren(...asks.map(who => el('li', '', head2(who), el('div', '', who, el('small', '', 'Wants to know you')), button('Say yes', () => { asks = []; PEOPLE[who] = { on: true, look: ROWAN, team: [94, 131, 68] }; openFriends(); }))),
     ...Object.entries(PEOPLE).sort((a, b) => b[1].on - a[1].on).map(([who, one]) => el('li', '', head2(who), el('div', '', who, el('small', one.on ? 'here' : '', one.on ? 'Online now' : 'Not online, so no battle')), one.on ? button('Battle', () => challenge(who)) : '')));
-  $('news').replaceChildren(...NEWS.slice(0, 20).map(n => el('li', '', head2(n.who), el('div', '', TELL[n.kind](n), el('small', '', ago(n))), el('div', 'pics', ...[n.a, n.b].filter(Boolean).map(id => Object.assign(new Image(), { src: `${SPRITES}${id}.png`, alt: '' })))))); if (!$('friends').open) $('friends').showModal();
+  $('news').replaceChildren(...NEWS.slice(0, 20).map(n => el('li', '', head2(n.who), el('div', '', TELL[n.kind](n), el('small', '', ago(n))), el('div', 'pics', ...[n.a, n.b].filter(Boolean).map((id, i) => Object.assign(new Image(), { src: sprite(id, n.shiny && !i), alt: '' })))))); if (!$('friends').open) $('friends').showModal();
 }
 $('openFriends').onclick = openFriends; $('closeFriends').onclick = () => $('friends').close();
 
@@ -710,8 +723,8 @@ async function challenge(who) {
   say(`You and ${who}`, 'Everybody fights at level 50'); await sleep(calm ? 200 : 900); await Promise.all([send('mine'), send('rival')]); turn();
 }
 async function send(side) {
-  const one = side === 'mine' ? fight.me[0] : fight.it[0], img = $(side), [x, y] = SPOTS2()[side === 'mine' ? 0 : 1], folder = `${SPRITES}${calm ? '' : 'animated/'}${side === 'mine' ? 'back/' : ''}`; img.style.visibility = 'hidden';
-  img.src = `${folder}${one.id}.${calm ? 'png' : 'gif'}`; img.alt = one.called; await img.decode().catch(() => {}); if (place !== 'room') return; img.style.left = `${x * cell + (side === 'mine' ? 30 : -24)}px`; img.style.top = `${y * cell + 8}px`; img.style.width = `${img.naturalWidth * cell * (side === 'mine' ? .95 : .8)}px`; bars(); img.style.visibility = 'visible';
+  const one = side === 'mine' ? fight.me[0] : fight.it[0], img = $(side), [x, y] = SPOTS2()[side === 'mine' ? 0 : 1]; img.style.visibility = 'hidden';
+  img.src = sprite(one.id, side === 'mine' && shinies.has(one.id), true, side === 'mine'); img.alt = one.called; await img.decode().catch(() => {}); if (place !== 'room') return; img.style.left = `${x * cell + (side === 'mine' ? 30 : -24)}px`; img.style.top = `${y * cell + 8}px`; img.style.width = `${img.naturalWidth * cell * (side === 'mine' ? .95 : .8)}px`; bars(); img.style.visibility = 'visible';
   await move(img, [{ transform: 'scale(0)', filter: 'brightness(6)' }, { transform: 'scale(1.08)', filter: 'brightness(1)', offset: .7 }, { transform: 'none', filter: 'none' }], { duration: 340, easing: 'ease-out' });
 }
 function bars() { for (const [side, team] of [['mine', fight.me], ['rival', fight.it]]) { const box = $(`${side}Hp`), one = team[0], left = one.hp / one.max; box.hidden = false; box.replaceChildren(el('b', '', one.called), `${one.hp} of ${one.max} HP`, el('i', '')); box.style.setProperty('--left', left); box.classList.toggle('low', left < .3);
@@ -752,7 +765,7 @@ $('jump').onchange = async () => {
   if (map.dark) load(landOf[region], landOf[region].mouth);
   const { line } = reach(), all = line.filter(i => tiles[i].where === to && !tiles[i].solid), mid = all.reduce((sum, i) => [sum[0] + i % COLS / all.length, sum[1] + (i / COLS | 0) / all.length], [0, 0]), far = i => Math.hypot(i % COLS - mid[0], (i / COLS | 0) - mid[1]), goal = all.reduce((a, b) => far(b) < far(a) ? b : a); me.x = (goal % COLS + .5) * TILE; me.y = ((goal / COLS | 0) + .5) * TILE; path = []; held = false; here = '';
 };
-$('skip').onchange = () => { const to = $('skip').value; $('skip').value = ''; if (mode !== 'walk') return; if (to === 'half') { const list = speciesOf(region).filter(d => d[3] !== 'legend'); for (const [id] of list.slice(0, Math.floor(speciesOf(region).length / 2) + 1)) { seen.add(id); caught.add(id); } lastLegend = Date.now(); trail('Your passport is ready for a new stamp'); } if (to === 'legend') { forced = true; if (map.dark) load(landOf[region], landOf[region].mouth); startOmen(); } };
+$('skip').onchange = () => { const to = $('skip').value; $('skip').value = ''; if (mode !== 'walk') return; if (to === 'half') { const list = speciesOf(region).filter(d => d[3] !== 'legend'); for (const [id] of list.slice(0, Math.floor(speciesOf(region).length / 2) + 1)) { seen.add(id); caught.add(id); } lastLegend = Date.now(); trail('Your passport is ready for a new stamp'); } if (to === 'shiny') { nextShiny = true; trail('Something glitters out there'); } if (to === 'legend') { forced = true; if (map.dark) load(landOf[region], landOf[region].mouth); startOmen(); } };
 addEventListener('resize', resize);
 
 const b = ball.firstElementChild.getContext('2d');

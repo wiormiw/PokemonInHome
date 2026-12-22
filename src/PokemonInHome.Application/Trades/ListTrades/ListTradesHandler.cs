@@ -34,8 +34,8 @@ internal sealed class ListTradesHandler(DbContext db, ICurrentUser user) : IQuer
         select new TradeResponse(
             trade.Id.Value, proposer.Name.Value, recipient.Name.Value, trade.State.ToString(),
             new TradePokemonResponse(offered.Id.Value, offered.SpeciesId.Value, offered.Nickname == null ? null : offered.Nickname.Value, offered.Level,
-                new IvsResponse(offered.Ivs.Hp, offered.Ivs.Attack, offered.Ivs.Defense, offered.Ivs.SpecialAttack, offered.Ivs.SpecialDefense, offered.Ivs.Speed)),
+                new IvsResponse(offered.Ivs.Hp, offered.Ivs.Attack, offered.Ivs.Defense, offered.Ivs.SpecialAttack, offered.Ivs.SpecialDefense, offered.Ivs.Speed), offered.IsShiny),
             new TradePokemonResponse(requested.Id.Value, requested.SpeciesId.Value, requested.Nickname == null ? null : requested.Nickname.Value, requested.Level,
-                new IvsResponse(requested.Ivs.Hp, requested.Ivs.Attack, requested.Ivs.Defense, requested.Ivs.SpecialAttack, requested.Ivs.SpecialDefense, requested.Ivs.Speed)),
+                new IvsResponse(requested.Ivs.Hp, requested.Ivs.Attack, requested.Ivs.Defense, requested.Ivs.SpecialAttack, requested.Ivs.SpecialDefense, requested.Ivs.Speed), requested.IsShiny),
             trade.CreatedAt)).ToListAsync(cancellationToken);
 }

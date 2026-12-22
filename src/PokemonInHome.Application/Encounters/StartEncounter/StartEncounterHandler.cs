@@ -27,8 +27,8 @@ internal sealed class StartEncounterHandler(DbContext db, ICurrentUser user, Spe
 
         var species = SpeciesPicker.Pick(candidates, random);
         var level = command.Place is { } home && PlaceLevels.Of(home) is var (min, max) ? random.Next(min, max + 1) : EncounterRules.LegendLevel;
-        var encounter = Encounter.Start(user.Id, new SpeciesId(species.Id), level, Ivs.Roll(random), now);
+        var encounter = Encounter.Start(user.Id, new SpeciesId(species.Id), level, Ivs.Roll(random), now, random.NextDouble() < EncounterRules.ShinyChance);
         db.Add(encounter);
-        return new EncounterResponse(encounter.Id.Value, species.Id, level, encounter.ExpiresAt);
+        return new EncounterResponse(encounter.Id.Value, species.Id, level, encounter.ExpiresAt, encounter.IsShiny);
     }
 }

@@ -19,10 +19,15 @@ public sealed class FeedPost : AggregateRoot<FeedPostId>
 
     public SpeciesId? OtherSpeciesId { get; private init; }
 
+    public bool IsShiny { get; private init; }
+
+    public bool IsOtherShiny { get; private init; }
+
     public Region? Region { get; private init; }
 
     public static FeedPost Create(
-        FeedKind kind, PlayerId player, PlayerId? other = null, SpeciesId? species = null, SpeciesId? otherSpecies = null, Region? region = null)
+        FeedKind kind, PlayerId player, PlayerId? other = null, SpeciesId? species = null, SpeciesId? otherSpecies = null, Region? region = null,
+        bool isShiny = false, bool isOtherShiny = false)
     {
         var post = new FeedPost
         {
@@ -33,6 +38,8 @@ public sealed class FeedPost : AggregateRoot<FeedPostId>
             SpeciesId = species,
             OtherSpeciesId = otherSpecies,
             Region = region,
+            IsShiny = isShiny,
+            IsOtherShiny = isOtherShiny,
         };
         post.Raise(new FeedPosted(post.Id.Value, player.Value, other?.Value));
         return post;

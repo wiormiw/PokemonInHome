@@ -6,7 +6,6 @@ using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Feed;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokemon;
-using PokemonInHome.Domain.Species;
 using PokemonInHome.Domain.Trades;
 
 namespace PokemonInHome.Application.Feed.OnNews;
@@ -21,14 +20,15 @@ internal sealed class WriteFeedHandler(DbContext db, SpeciesCatalog catalog)
         var offered = await db.FindAsync<OwnedPokemon>([new OwnedPokemonId(domainEvent.OfferedPokemonId)], cancellationToken);
         var requested = await db.FindAsync<OwnedPokemon>([new OwnedPokemonId(domainEvent.RequestedPokemonId)], cancellationToken);
         db.Add(FeedPost.Create(
-            FeedKind.Trade, new PlayerId(domainEvent.ProposerId), new PlayerId(domainEvent.RecipientId), offered!.SpeciesId, requested!.SpeciesId));
+            FeedKind.Trade, new PlayerId(domainEvent.ProposerId), new PlayerId(domainEvent.RecipientId), offered!.SpeciesId, requested!.SpeciesId,
+            isShiny: offered.IsShiny, isOtherShiny: requested.IsShiny));
     }
 
-    public Task Handle(PokemonGifted domainEvent, CancellationToken cancellationToken)
+    public async Task Handle(PokemonGifted domainEvent, CancellationToken cancellationToken)
     {
+        var pokemon = await db.FindAsync<OwnedPokemon>([new OwnedPokemonId(domainEvent.PokemonId)], cancellationToken);
         db.Add(FeedPost.Create(
-            FeedKind.Gift, new PlayerId(domainEvent.GiverId), new PlayerId(domainEvent.RecipientId), new SpeciesId(domainEvent.SpeciesId)));
-        return Task.CompletedTask;
+            FeedKind.Gift, new PlayerId(domainEvent.GiverId), new PlayerId(domainEvent.RecipientId), pokemon!.SpeciesId, isShiny: pokemon.IsShiny));
     }
 
     public async Task Handle(BattleChanged domainEvent, CancellationToken cancellationToken)
@@ -44,7 +44,10 @@ internal sealed class WriteFeedHandler(DbContext db, SpeciesCatalog catalog)
     public async Task Handle(PokemonCaught domainEvent, CancellationToken cancellationToken)
     {
         var species = (await catalog.ListAsync(cancellationToken)).First(one => one.Id == domainEvent.SpeciesId);
-        if (species.Place is null) db.Add(FeedPost.Create(FeedKind.LegendCaught, new PlayerId(domainEvent.PlayerId), species: new SpeciesId(species.Id)));
+        var encounter = await db.FindAsync<Encounter>([new EncounterId(domainEvent.EncounterId)], cancellationToken);
+        if (species.Place is not null && !encounter!.IsShiny) return;
+        db.Add(FeedPost.Create(
+            species.Place is null ? FeedKind.LegendCaught : FeedKind.ShinyCaught, encounter!.PlayerId, species: encounter.SpeciesId, isShiny: encounter.IsShiny));
     }
 
     public Task Handle(RegionOpened domainEvent, CancellationToken cancellationToken)

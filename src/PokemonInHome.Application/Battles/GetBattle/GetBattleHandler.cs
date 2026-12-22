@@ -25,6 +25,6 @@ internal sealed class GetBattleHandler(DbContext db, ICurrentUser user) : IQuery
         BattleSideResponse Side(PlayerId player, BattleAction? action) => new(names[player], action is not null, battle.ActiveSlotOf(player),
             battle.Turn == 0
                 ? []
-                : [.. battle.TeamOf(player).Select(one => new FighterResponse(one.Slot, one.PokemonId.Value, one.SpeciesId.Value, one.Type1, one.Type2, one.Hp, one.MaxHp))]);
+                : [.. battle.TeamOf(player).Select(one => new FighterResponse(one.Slot, one.PokemonId.Value, one.SpeciesId.Value, one.Type1, one.Type2, one.Hp, one.MaxHp, one.IsShiny))]);
     }
 }

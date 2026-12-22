@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222082323_FriendsAndFeed";
+    public override string LastMigrationId => "20261222085443_Shiny";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -248,6 +248,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("hp");
 
+                b.Property<bool>("IsShiny")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_shiny");
+
                 b.Property<int>("MaxHp")
                     .HasColumnType("integer")
                     .HasColumnName("max_hp");
@@ -309,6 +313,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("ExpiresAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("expires_at");
+
+                b.Property<bool>("IsShiny")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_shiny");
 
                 b.Property<int>("Level")
                     .HasColumnType("integer")
@@ -397,6 +405,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
+
+                b.Property<bool>("IsOtherShiny")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_other_shiny");
+
+                b.Property<bool>("IsShiny")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_shiny");
 
                 b.Property<string>("Kind")
                     .IsRequired()
@@ -601,6 +617,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<bool>("HasShiny")
+                    .HasColumnType("boolean")
+                    .HasColumnName("has_shiny");
+
                 b.Property<Guid>("PlayerId")
                     .HasColumnType("uuid")
                     .HasColumnName("player_id");
@@ -649,6 +669,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
+
+                b.Property<bool>("IsShiny")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_shiny");
 
                 b.Property<int>("Level")
                     .HasColumnType("integer")

@@ -19,6 +19,6 @@ internal sealed class MarkTradedSpeciesCaughtHandler(DbContext db, TimeProvider 
     private async Task Mark(Guid newOwner, Guid pokemonId, CancellationToken cancellationToken)
     {
         var pokemon = await db.FindAsync<OwnedPokemon>([new OwnedPokemonId(pokemonId)], cancellationToken);
-        await db.MarkCaughtAsync(new PlayerId(newOwner), pokemon!.SpeciesId, clock.GetUtcNow(), cancellationToken);
+        await db.MarkCaughtAsync(new PlayerId(newOwner), pokemon!.SpeciesId, pokemon.IsShiny, clock.GetUtcNow(), cancellationToken);
     }
 }
