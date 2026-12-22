@@ -3,6 +3,7 @@ using PokemonInHome.Api.Endpoints.Encounters;
 using PokemonInHome.Api.Endpoints.Pokedex;
 using PokemonInHome.Api.Endpoints.Pokemon;
 using PokemonInHome.Api.Endpoints.Species;
+using PokemonInHome.Api.Endpoints.Trades;
 
 namespace PokemonInHome.Api.Endpoints;
 
@@ -32,6 +33,13 @@ internal static class ApiEndpoints
         RenamePokemonEndpoint.Map(pokemon);
         ListPlayerPokemonEndpoint.Map(api);
         GetPokedexEndpoint.Map(api);
+
+        var trades = api.MapGroup("/trades").WithTags("Trades");
+        ListTradesEndpoint.Map(trades);
+        OfferTradeEndpoint.Map(trades);
+        AcceptTradeEndpoint.Map(trades);
+        RejectTradeEndpoint.Map(trades);
+        CancelTradeEndpoint.Map(trades);
 
         return app;
     }

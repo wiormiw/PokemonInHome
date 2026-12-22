@@ -38,4 +38,7 @@ public sealed class OwnedPokemon : AggregateRoot<OwnedPokemonId>
 
     /// <summary>Null removes the nickname.</summary>
     public void Rename(Nickname? nickname) => Nickname = nickname;
+
+    /// <summary>Only an accepted trade calls this.</summary>
+    public void TransferTo(PlayerId newOwner) => OwnerId = newOwner;
 }

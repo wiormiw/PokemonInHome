@@ -6,6 +6,7 @@ using PokemonInHome.Domain.Pokedex;
 using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Results;
 using PokemonInHome.Domain.Species;
+using PokemonInHome.Domain.Trades;
 
 namespace PokemonInHome.Infrastructure.Persistence.Conventions;
 
@@ -21,6 +22,7 @@ internal static class ValueObjectConverters
         builder.Properties<EncounterId>().HaveConversion<EncounterIdConverter>();
         builder.Properties<OwnedPokemonId>().HaveConversion<OwnedPokemonIdConverter>();
         builder.Properties<Nickname>().HaveConversion<NicknameConverter>().HaveMaxLength(Nickname.MaxLength);
+        builder.Properties<TradeOfferId>().HaveConversion<TradeOfferIdConverter>();
         builder.Properties<PokedexEntryId>().HaveConversion<PokedexEntryIdConverter>();
         builder.Properties<SpeciesId>().HaveConversion<SpeciesIdConverter>();
         builder.Properties<TrainerName>().HaveConversion<TrainerNameConverter>().HaveMaxLength(TrainerName.MaxLength);
@@ -41,6 +43,8 @@ internal static class ValueObjectConverters
     };
 
     private sealed class OwnedPokemonIdConverter() : ValueConverter<OwnedPokemonId, Guid>(id => id.Value, value => new OwnedPokemonId(value));
+
+    private sealed class TradeOfferIdConverter() : ValueConverter<TradeOfferId, Guid>(id => id.Value, value => new TradeOfferId(value));
 
     private sealed class NicknameConverter() : ValueConverter<Nickname, string>(nickname => nickname.Value, value => NicknameFrom(value));
 

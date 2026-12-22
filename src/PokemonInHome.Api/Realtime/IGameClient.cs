@@ -4,4 +4,10 @@ namespace PokemonInHome.Api.Realtime;
 public interface IGameClient
 {
     Task PokedexChanged();
+
+    Task TradeOffered(Guid tradeId);
+
+    Task TradeCompleted(Guid tradeId);
+
+    Task TradeClosed(Guid tradeId);
 }

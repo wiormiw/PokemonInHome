@@ -6,4 +6,11 @@ namespace PokemonInHome.Application.Realtime;
 public interface IGameNotifier
 {
     Task PokedexChanged(PlayerId player, CancellationToken cancellationToken);
+
+    Task TradeOffered(PlayerId player, Guid tradeId, CancellationToken cancellationToken);
+
+    Task TradeCompleted(PlayerId player, Guid tradeId, CancellationToken cancellationToken);
+
+    /// <summary>The trade was rejected or cancelled.</summary>
+    Task TradeClosed(PlayerId player, Guid tradeId, CancellationToken cancellationToken);
 }

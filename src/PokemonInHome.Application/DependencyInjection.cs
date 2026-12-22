@@ -5,6 +5,7 @@ using PokemonInHome.Application.Events;
 using PokemonInHome.Application.Pokedex;
 using PokemonInHome.Application.Pokemon;
 using PokemonInHome.Application.Species;
+using PokemonInHome.Application.Trades;
 
 namespace PokemonInHome.Application;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         EncountersFeature.AddServices(services);
         PokemonFeature.AddServices(services);
         PokedexFeature.AddServices(services);
+        TradesFeature.AddServices(services);
         return services;
     }
 }

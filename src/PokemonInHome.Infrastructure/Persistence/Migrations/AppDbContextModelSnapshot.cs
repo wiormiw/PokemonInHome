@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222055543_OwnedPokemon";
+    public override string LastMigrationId => "20261222060444_Trades";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2497,6 +2497,68 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("PokemonInHome.Domain.Trades.TradeOffer", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("OfferedPokemonId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("offered_pokemon_id");
+
+                b.Property<Guid>("ProposerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("proposer_id");
+
+                b.Property<Guid>("RecipientId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("recipient_id");
+
+                b.Property<Guid>("RequestedPokemonId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("requested_pokemon_id");
+
+                b.Property<uint>("RowVersion")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("state");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_trade_offers");
+
+                b.HasIndex("OfferedPokemonId")
+                    .HasDatabaseName("ix_trade_offers_offered_pokemon_id")
+                    .HasFilter("state = 'Open'");
+
+                b.HasIndex("ProposerId")
+                    .HasDatabaseName("ix_trade_offers_proposer_id");
+
+                b.HasIndex("RecipientId")
+                    .HasDatabaseName("ix_trade_offers_recipient_id");
+
+                b.HasIndex("RequestedPokemonId")
+                    .HasDatabaseName("ix_trade_offers_requested_pokemon_id")
+                    .HasFilter("state = 'Open'");
+
+                b.ToTable("trade_offers");
+            });
+
         modelBuilder.Entity("PokemonInHome.Infrastructure.Identity.AppUser", b =>
             {
                 b.Property<Guid>("Id")
@@ -2713,6 +2775,37 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_owned_pokemon_species_species_id");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Trades.TradeOffer", b =>
+            {
+                b.HasOne("PokemonInHome.Domain.Pokemon.OwnedPokemon", null)
+                    .WithMany()
+                    .HasForeignKey("OfferedPokemonId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_trade_offers_owned_pokemon_offered_pokemon_id");
+
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("ProposerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_trade_offers_players_proposer_id");
+
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("RecipientId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_trade_offers_players_recipient_id");
+
+                b.HasOne("PokemonInHome.Domain.Pokemon.OwnedPokemon", null)
+                    .WithMany()
+                    .HasForeignKey("RequestedPokemonId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_trade_offers_owned_pokemon_requested_pokemon_id");
             });
 #pragma warning restore 612, 618
     }

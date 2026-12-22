@@ -8,5 +8,11 @@ internal sealed class GameNotifier(IHubContext<GameHub, IGameClient> hub) : IGam
 {
     public Task PokedexChanged(PlayerId player, CancellationToken cancellationToken) => To(player).PokedexChanged();
 
+    public Task TradeOffered(PlayerId player, Guid tradeId, CancellationToken cancellationToken) => To(player).TradeOffered(tradeId);
+
+    public Task TradeCompleted(PlayerId player, Guid tradeId, CancellationToken cancellationToken) => To(player).TradeCompleted(tradeId);
+
+    public Task TradeClosed(PlayerId player, Guid tradeId, CancellationToken cancellationToken) => To(player).TradeClosed(tradeId);
+
     private IGameClient To(PlayerId player) => hub.Clients.User(player.ToString());
 }
