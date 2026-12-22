@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
 using Testcontainers.PostgreSql;
 using Testcontainers.Redis;
 
@@ -13,9 +15,12 @@ namespace PokemonInHome.Api.Tests.Integration;
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    private const string StorageKey = "test-storage-key";
+    private const int StoragePort = 9000;
+
     private PostgreSqlContainer? _postgres;
     private RedisContainer? _redis;
-    private readonly string _folder = Path.Combine(Path.GetTempPath(), $"pokemon-in-home-tests-{Guid.NewGuid():N}");
+    private IContainer? _storage;
 
     public string? DockerUnavailableReason { get; private set; }
 
@@ -26,7 +31,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // Keep the tags the same as the AppHost.
             _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
             _redis = new RedisBuilder("redis:8-alpine").Build();
-            await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
+            _storage = new ContainerBuilder("rustfs/rustfs:1.1.0")
+                .WithEnvironment("RUSTFS_ACCESS_KEY", StorageKey).WithEnvironment("RUSTFS_SECRET_KEY", StorageKey)
+                .WithPortBinding(StoragePort, assignRandomHostPort: true)
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(StoragePort).ForPath("/health")))
+                .Build();
+            await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync(), _storage.StartAsync());
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -62,19 +72,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ApiLimits:AuthRequestsPerMinute", "100000");
         builder.UseSetting("Sightings:Importers:0", "*");
         builder.UseSetting("Sightings:PollInterval", "00:00:00.050");
-        builder.UseSetting("Sightings:Folder", Path.Combine(_folder, "shared"));
+        builder.UseSetting("S3:Endpoint", $"http://{_storage!.Hostname}:{_storage.GetMappedPublicPort(StoragePort)}");
+        builder.UseSetting("S3:AccessKey", StorageKey);
+        builder.UseSetting("S3:SecretKey", StorageKey);
+        builder.UseSetting("S3:CreateBucket", "true");
         // The outbox reads often, so the tests see the events quickly.
         builder.UseSetting("Outbox:PollInterval", "00:00:00.050");
     }
 
-    /// <summary>For a host with its own database. Hosts with the same database need the same folder.</summary>
-    public string NewFolder() => Path.Combine(_folder, $"{Guid.NewGuid():N}");
-
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
-        if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
         if (_postgres is not null) await _postgres.DisposeAsync();
         if (_redis is not null) await _redis.DisposeAsync();
+        if (_storage is not null) await _storage.DisposeAsync();
     }
 }

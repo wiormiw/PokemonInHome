@@ -20,8 +20,7 @@ internal static class TestHost
     public static WebApplicationFactory<Program> WithServices(this ApiFactory factory, Action<IServiceCollection> change)
     {
         var own = factory.NewDatabase();
-        return factory.WithWebHostBuilder(builder => builder
-            .UseSetting("ConnectionStrings:appdb", own).UseSetting("Sightings:Folder", factory.NewFolder()).ConfigureTestServices(change));
+        return factory.WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:appdb", own).ConfigureTestServices(change));
     }
 
     /// <summary>The connection string of a database that does not exist yet. The migrations of the host make it.</summary>

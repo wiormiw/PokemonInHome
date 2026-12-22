@@ -1,4 +1,4 @@
-// Local development: Postgres and Redis in persistent containers, the API, and the Aspire dashboard.
+// Local development: Postgres, Redis and object storage in persistent containers, the API, and the Aspire dashboard.
 // The Postgres password is in the user secrets of this project, not in the repository:
 //   dotnet user-secrets set Parameters:postgres-password <password> --project src/PokemonInHome.AppHost
 
@@ -20,11 +20,25 @@ var redis = builder.AddRedis("redis")
     .WithImageTag("8-alpine")
     .WithLifetime(ContainerLifetime.Persistent);
 
+// S3 storage for the uploads. The key is only for this machine.
+const string storageKey = "local-development";
+var storage = builder.AddContainer("storage", "rustfs/rustfs", "1.1.0")
+    .WithEnvironment("RUSTFS_ACCESS_KEY", storageKey)
+    .WithEnvironment("RUSTFS_SECRET_KEY", storageKey)
+    .WithHttpEndpoint(targetPort: 9000, name: "s3")
+    .WithHttpHealthCheck("/health", endpointName: "s3")
+    .WithLifetime(ContainerLifetime.Persistent);
+
 // The path form, not Projects.PokemonInHome_Api: the generated type name changes when `dotnet new -n` adds dots to the name.
 builder.AddProject("api", "../PokemonInHome.Api/PokemonInHome.Api.csproj")
     .WithReference(database)
     .WaitFor(database)
     .WithReference(redis)
-    .WaitFor(redis);
+    .WaitFor(redis)
+    .WithEnvironment("S3__Endpoint", storage.GetEndpoint("s3"))
+    .WithEnvironment("S3__AccessKey", storageKey)
+    .WithEnvironment("S3__SecretKey", storageKey)
+    .WithEnvironment("S3__CreateBucket", "true")
+    .WaitFor(storage);
 
 await builder.Build().RunAsync();

@@ -9,7 +9,7 @@ internal static class SightingReader
     private const int DefaultBufferSize = 1 << 20;
 
     /// <summary>Writes the batches and closes the channel. The receiver disposes each batch. The last one can be empty.
-    /// It starts at the byte <paramref name="from"/>, which must be the start of a line.</summary>
+    /// The stream starts at the byte <paramref name="from"/> of the file, which must be the start of a line.</summary>
     public static async Task ReadAsync(
         Stream file, long from, SightingParser parser, int batchSize, ChannelWriter<SightingBatch> output,
         CancellationToken cancellationToken, int bufferSize = DefaultBufferSize)
@@ -19,7 +19,6 @@ internal static class SightingReader
         Exception? failure = null;
         try
         {
-            file.Position = from;
             var position = from;
             var filled = 0;
             var skipping = false;

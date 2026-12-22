@@ -27,8 +27,12 @@ internal sealed partial class SightingImporter(
         {
             try
             {
-                if (isFirst) await RemoveForgottenFilesAsync(stoppingToken);
-                isFirst = false;
+                if (isFirst)
+                {
+                    // One try for each start: storage that is down must not stop the imports in Postgres.
+                    isFirst = false;
+                    await RemoveForgottenFilesAsync(stoppingToken);
+                }
                 foreach (var id in await RunningAsync(stoppingToken)) await ImportWhenFreeAsync(id, stoppingToken);
             }
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
@@ -82,8 +86,8 @@ internal sealed partial class SightingImporter(
         // Another instance finished it between the list and the lock.
         if (import.State != ImportState.Running) return;
 
-        var path = files.PathOf(import.Hash);
-        if (!File.Exists(path))
+        await using var file = await files.OpenAsync(import.FileKey, import.Position, cancellationToken);
+        if (file is null)
         {
             import.LoseFile();
             await db.SaveChangesAsync(cancellationToken);
@@ -95,27 +99,24 @@ internal sealed partial class SightingImporter(
         var parser = new SightingParser(species.Select(one => KeyValuePair.Create(one.Name, (short)one.Id)));
         var started = Stopwatch.GetTimestamp();
 
-        await using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0, useAsync: true))
+        var channel = Channel.CreateBounded<SightingBatch>(new BoundedChannelOptions(2) { SingleReader = true, SingleWriter = true });
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var reading = Task.Run(() => SightingReader.ReadAsync(file, import.Position, parser, options.Value.BatchSize, channel.Writer, stop.Token), CancellationToken.None);
+        try
         {
-            var channel = Channel.CreateBounded<SightingBatch>(new BoundedChannelOptions(2) { SingleReader = true, SingleWriter = true });
-            using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            var reading = Task.Run(() => SightingReader.ReadAsync(file, import.Position, parser, options.Value.BatchSize, channel.Writer, stop.Token), CancellationToken.None);
-            try
+            await foreach (var batch in channel.Reader.ReadAllAsync(cancellationToken))
             {
-                await foreach (var batch in channel.Reader.ReadAllAsync(cancellationToken))
-                {
-                    using (batch) await SaveAsync(id, batch, cancellationToken);
-                }
-            }
-            finally
-            {
-                // After a failed save the reader can wait for a free place. It must end before the file closes.
-                await stop.CancelAsync();
-                await reading;
-                while (channel.Reader.TryRead(out var left)) left.Dispose();
+                using (batch) await SaveAsync(id, batch, cancellationToken);
             }
         }
-        File.Delete(path);
+        finally
+        {
+            // After a failed save the reader can wait for a free place. It must end before the file closes.
+            await stop.CancelAsync();
+            await reading;
+            while (channel.Reader.TryRead(out var left)) left.Dispose();
+        }
+        await files.DeleteAsync(import.FileKey, cancellationToken);
         var seconds = Stopwatch.GetElapsedTime(started).TotalSeconds;
         Imported(logger, id, seconds);
     }
@@ -174,9 +175,8 @@ internal sealed partial class SightingImporter(
     {
         await using var scope = scopes.CreateAsyncScope();
         var waiting = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<SightingImport>()
-            .Where(import => import.State == ImportState.Running).Select(import => import.Hash).ToListAsync(cancellationToken);
-        var needed = waiting.Select(files.PathOf).ToHashSet();
-        foreach (var path in files.OlderThan(clock.GetUtcNow().UtcDateTime.AddDays(-1)).Where(path => !needed.Contains(path))) File.Delete(path);
+            .Where(import => import.State == ImportState.Running).Select(import => import.FileKey).ToListAsync(cancellationToken);
+        await files.DeleteForgottenAsync(waiting.ToHashSet(), clock.GetUtcNow().UtcDateTime.AddDays(-1), cancellationToken);
     }
 
     [LoggerMessage(EventId = 400, Level = LogLevel.Information, Message = "Import {ImportId} is complete after {Seconds:0.0} s")]

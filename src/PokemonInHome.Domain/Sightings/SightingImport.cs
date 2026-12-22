@@ -20,6 +20,9 @@ public sealed class SightingImport : AggregateRoot<SightingImportId>
     /// <summary>The content of the file. The same content counts one time.</summary>
     public string Hash { get; private init; } = null!;
 
+    /// <summary>The name of the file in the storage.</summary>
+    public Guid FileKey { get; private set; }
+
     public ImportState State { get; private set; }
 
     /// <summary>Bytes.</summary>
@@ -33,8 +36,8 @@ public sealed class SightingImport : AggregateRoot<SightingImportId>
     /// <summary>Lines that are not a sighting. They are skipped.</summary>
     public long Rejected { get; private set; }
 
-    public static SightingImport Start(PlayerId uploader, long size, string hash) =>
-        new() { Id = SightingImportId.New(), UploaderId = uploader, Size = size, Hash = hash, State = ImportState.Running };
+    public static SightingImport Start(PlayerId uploader, long size, string hash, Guid fileKey) =>
+        new() { Id = SightingImportId.New(), UploaderId = uploader, Size = size, Hash = hash, FileKey = fileKey, State = ImportState.Running };
 
     public void Advance(long position, int rows, int rejected)
     {
@@ -53,11 +56,12 @@ public sealed class SightingImport : AggregateRoot<SightingImportId>
 
     public void LoseFile() => State = ImportState.Failed;
 
-    /// <summary>The same file is here again, so the position is still right.</summary>
-    public Result<Success> Continue()
+    /// <summary>The same content is here again, so the position is still right.</summary>
+    public Result<Success> Continue(Guid fileKey)
     {
         if (State != ImportState.Failed) return SightingErrors.AlreadyImported;
         State = ImportState.Running;
+        FileKey = fileKey;
         return Success.Value;
     }
 }

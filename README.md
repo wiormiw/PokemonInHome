@@ -1,8 +1,8 @@
 # Pokémon In Home
 
-Catch random Pokémon, fill your Pokédex, and trade with other players, live.
+Catch random Pokémon, fill your Pokédex, and trade and fight with other players, live.
 
-The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL and Redis: Clean Architecture, aggregates, and two kinds of domain event. The web client (SvelteKit) and the mobile app come later, in `client/`.
+The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client (SvelteKit) and the mobile app come later, in `client/`.
 
 This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
 
@@ -11,11 +11,11 @@ This is a fan project to learn from. Pokémon names and images belong to Nintend
 You need the .NET 11 SDK and Docker.
 
 ```bash
-# Postgres, Redis, the API on http://localhost:5080, and the Aspire dashboard.
+# Postgres, Redis, S3 storage, the API on http://localhost:5080, and the Aspire dashboard.
 dotnet user-secrets set Parameters:postgres-password <password> --project src/PokemonInHome.AppHost
 dotnet run --project src/PokemonInHome.AppHost
 
-# All tests. The integration tests start their own Postgres and Redis.
+# All tests. The integration tests start their own Postgres, Redis and S3 storage.
 dotnet test --solution PokemonInHome.slnx
 ```
 
@@ -29,18 +29,18 @@ Production-like, in containers: `cp deploy/.env.example deploy/.env`, fill it in
 ```text
 src/
   PokemonInHome.Domain/           The rules of the game. Plain C#, no packages.
-    Encounters/ Pokemon/ Pokedex/ Trades/ Sightings/ Players/ Species/
+    Encounters/ Pokemon/ Pokedex/ Trades/ Battles/ Sightings/ Players/ Species/
   PokemonInHome.Application/      The use cases: one folder for each, and the event handlers.
     Pipeline/                     Logging → Validation → SaveChanges, around each command
     Events/                       IInTransactionHandler, IOutboxHandler, and their registration
-  PokemonInHome.Infrastructure/   EF Core mappings and migrations, the event interceptor, the outbox, Identity, the cache
+  PokemonInHome.Infrastructure/   EF Core mappings and migrations, the event interceptor, the outbox, the background services, Identity, the cache
   PokemonInHome.Api/              Endpoints, HTTP contracts, sign-in, the SignalR hub
   PokemonInHome.ServiceDefaults/  OpenTelemetry and health endpoints
   PokemonInHome.AppHost/          Aspire, for development
 tests/
   Domain.Tests                    Rules of the game, without a database
   Architecture.Tests              The rules below
-  Api.Tests                       The real app over HTTP and WebSockets, with Postgres and Redis in containers
+  Api.Tests                       The real app over HTTP and WebSockets, with Postgres, Redis and S3 storage in containers
 tools/FetchSpecies.cs             Made the species data. The game never calls PokeAPI.
 deploy/                           Dockerfile (API and migration bundle) and compose
 ```
@@ -66,14 +66,23 @@ OutboxProcessor  → run the outbox handlers, with retries
 
 One event can have both. `TradeAccepted` swaps the owners, marks both Pokédexes and cancels conflicting offers in the transaction. After the commit it clears two cached Pokédexes and tells both players.
 
-A failed message waits 2, 4, 8 seconds and so on, up to 5 minutes. After 10 attempts, about 13 minutes, it stays in `outbox_messages` with its `last_error`. Events are stored by class name as JSON: add properties, but do not rename or remove them.
+The processor starts right after a commit (`OutboxSignal`), and also looks each second, for messages of the other instances. A failed message waits 2, 4, 8 seconds and so on, up to 5 minutes. After 10 attempts, about 13 minutes, it stays in `outbox_messages` with its `last_error`. Events are stored by class name as JSON: add properties, but do not rename or remove them.
+
+## Battles
+
+A player challenges another one with 1 to 3 Pokémon, and the other one answers with a team. Both choose an action in secret, and the turn runs when both chose: switches first, then attacks by speed. All rules are plain C# in `Battle` and `BattleRules`.
+
+- Everyone fights at level 50, so a Pokémon that was caught at level 2 has a chance. IVs, stats and types decide.
+- **A Pokémon in a battle cannot leave its owner:** a trade, a gift or a release gets `409 pokemon.in_battle`. An open trade offer stays open and works again after the battle.
+- A turn takes at most 60 seconds, and a challenge 5 minutes. `BattleReferee` ends the late ones: the player who chose wins.
+- Both players choose at the same moment, and that is normal, so the turn locks the battle row. With only the row version, one of them would get a 409.
 
 ## Importing sightings
 
 `POST /api/sightings/imports` takes a CSV file of up to 2 GB (`species,latitude,longitude,seen_at`) and answers **202 Accepted** with the address of its progress. `GET /api/sightings` then shows how rare each species is.
 
 ```text
-upload → disk (never in memory) → SightingReader → Channel (2 batches) → COPY into Postgres
+upload → S3 storage, in parts → SightingReader → Channel (2 batches) → COPY into Postgres
 ```
 
 - **One batch is one transaction:** the rows, the counts and the position in the file. After a crash the import continues at that position, so no row is lost or counted two times.
@@ -81,6 +90,7 @@ upload → disk (never in memory) → SightingReader → Channel (2 batches) →
 - **The parser allocates nothing for a line:** it reads the bytes with `Span`, takes its arrays from `ArrayPool`, and finds the species in a `FrozenDictionary`. Use these only in a hot loop like this one, and measure first.
 - **The same file counts one time.** Its SHA-256 is unique.
 - Only the players in `Sightings:Importers` can upload.
+- **The storage is [RustFS](https://github.com/rustfs/rustfs)** (Apache 2.0) in the containers here. The app speaks plain S3, so a different server needs only other `S3` settings. The game works without it, except for uploads.
 
 Measured with 10 million rows (466 MB) on one PC, with Postgres on the same machine: about 340,000 rows each second, and 50 MB more memory than an idle server. The server was killed in the middle, and the counts were still exact.
 
@@ -115,6 +125,7 @@ dotnet ef migrations add <Name> --project src/PokemonInHome.Infrastructure --sta
 
 - [ ] Put HTTPS in front. The session cookie is `Secure`.
 - [ ] Set `ApiLimits:KnownProxies` to your reverse proxy. Without it, all players share one IP address and one sign-in limit.
+- [ ] Set `S3:CreateBucket` to false, and use a storage key that can only read and write that bucket.
 - [ ] Encrypt the Data Protection keys. They are in Postgres as plain XML, and they protect all sign-ins.
 - [ ] Add email confirmation and password reset. There is none yet.
 - [ ] Run the migration bundle (`--target migrate`) before the new version starts.

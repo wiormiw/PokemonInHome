@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PokemonInHome.Application.Events;
 using PokemonInHome.Domain.Sightings;
+using PokemonInHome.Infrastructure.Sightings;
 
 namespace PokemonInHome.Api.Tests.Integration;
 
@@ -56,19 +57,22 @@ public sealed class SightingTests(ApiFactory factory)
         (await host.QueryAsync(db => db.Database.SqlQuery<long>($"SELECT count(*) AS \"Value\" FROM sightings").SingleAsync(Ct))).ShouldBe(96);
     }
 
-    [Fact]
-    public async Task A_crash_in_the_last_batch_continues_there_and_counts_nothing_two_times()
+    [Theory]
+    [InlineData(95)]
+    // The last batch is empty, so the import continues at the end of the file.
+    [InlineData(90)]
+    public async Task A_crash_in_the_last_batch_continues_there_and_counts_nothing_two_times(int rows)
     {
         var crash = new CrashOnce();
         await using var host = SmallBatches(services => services.AddSingleton(crash).AddInTransactionHandler<SightingsImported, CrashesAtTheEnd>());
         using var player = await host.CreatePlayerAsync();
 
-        var import = await Accepted(player, string.Join('\n', Enumerable.Range(0, 95).Select(i => Row("Pidgey", i))));
+        var import = await Accepted(player, string.Concat(Enumerable.Range(0, rows).Select(i => Row("Pidgey", i) + '\n')));
 
-        (await Finished(player, import)).GetProperty("rows").GetInt64().ShouldBe(95);
+        (await Finished(player, import)).GetProperty("rows").GetInt64().ShouldBe(rows);
         crash.Happened.ShouldBeTrue();
-        (await host.QueryAsync(db => db.Database.SqlQuery<long>($"SELECT count(*) AS \"Value\" FROM sightings").SingleAsync(Ct))).ShouldBe(95);
-        (await host.QueryAsync(db => db.Database.SqlQuery<long>($"SELECT sum(count)::bigint AS \"Value\" FROM sighting_counts").SingleAsync(Ct))).ShouldBe(95);
+        (await host.QueryAsync(db => db.Database.SqlQuery<long>($"SELECT count(*) AS \"Value\" FROM sightings").SingleAsync(Ct))).ShouldBe(rows);
+        (await host.QueryAsync(db => db.Database.SqlQuery<long>($"SELECT sum(count)::bigint AS \"Value\" FROM sighting_counts").SingleAsync(Ct))).ShouldBe(rows);
     }
 
     [Fact]
@@ -90,9 +94,9 @@ public sealed class SightingTests(ApiFactory factory)
         await using var host = SmallBatches();
         using var player = await host.CreatePlayerAsync();
         var csv = string.Join('\n', Enumerable.Range(0, 30).Select(i => Row("Pidgey", i)));
-        // The state after a disk was lost in the middle: 10 rows are in, and there is no file.
+        // The state after the storage was lost in the middle: 10 rows are in, and there is no file.
         var hash = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(csv)));
-        var lost = SightingImport.Start(new(player.Id), csv.Length, hash);
+        var lost = SightingImport.Start(new(player.Id), csv.Length, hash, fileKey: Guid.NewGuid());
         lost.Advance(10 * (Row("Pidgey").Length + 1), 10, 0);
         await host.QueryAsync(async db => { db.Add(lost); return await db.SaveChangesAsync(Ct); });
         var import = new Uri($"/api/sightings/imports/{lost.Id}", UriKind.Relative);
@@ -102,6 +106,23 @@ public sealed class SightingTests(ApiFactory factory)
 
         (await Finished(player, import)).GetProperty("rows").GetInt64().ShouldBe(30);
         (await host.QueryAsync(db => db.Database.SqlQuery<long>($"SELECT count(*) AS \"Value\" FROM sightings").SingleAsync(Ct))).ShouldBe(20, "the test did not write the first 10");
+    }
+
+    [Fact]
+    public async Task Forgotten_files_are_removed_and_needed_ones_stay()
+    {
+        await using var host = factory.WithWebHostBuilder(builder => builder.UseSetting("S3:Bucket", $"test-{Guid.NewGuid():N}"));
+        var files = host.Services.GetRequiredService<SightingFiles>();
+        await using var forgotten = await files.ReceiveAsync(new MemoryStream([1]), Ct);
+        await using var needed = await files.ReceiveAsync(new MemoryStream([2]), Ct);
+        (forgotten.Size, forgotten.Hash).ShouldBe((1, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData([1]))));
+
+        await files.DeleteForgottenAsync(new HashSet<Guid>(), DateTime.UtcNow.AddDays(-1), Ct);
+        (await files.OpenAsync(forgotten.Key, 0, Ct)).ShouldNotBeNull("it is new, so its import can still come");
+        await files.DeleteForgottenAsync(new HashSet<Guid> { needed.Key }, DateTime.UtcNow.AddDays(1), Ct);
+
+        (await files.OpenAsync(forgotten.Key, 0, Ct)).ShouldBeNull();
+        (await files.OpenAsync(needed.Key, 0, Ct)).ShouldNotBeNull();
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using PokemonInHome.Application.Sightings;
 using PokemonInHome.Infrastructure.Battles;
 using PokemonInHome.Infrastructure.Sightings;
+using PokemonInHome.Infrastructure.Storage;
 using PokemonInHome.Infrastructure.Caching;
 using PokemonInHome.Infrastructure.Identity;
 using PokemonInHome.Infrastructure.Persistence;
@@ -19,8 +20,9 @@ public static class DependencyInjection
         builder.AddPersistence();
         builder.AddAccounts();
         builder.AddCaching();
+        builder.AddStorage();
 
-        // The sightings import: uploads wait in a folder, and a background service reads them.
+        // The sightings import: uploads wait in object storage, and a background service reads them.
         builder.Services.AddOptions<SightingOptions>().BindConfiguration(SightingOptions.Section).ValidateDataAnnotations().ValidateOnStart();
         builder.Services.AddSingleton<SightingFiles>();
         builder.Services.AddSingleton<ISightingFiles>(provider => provider.GetRequiredService<SightingFiles>());

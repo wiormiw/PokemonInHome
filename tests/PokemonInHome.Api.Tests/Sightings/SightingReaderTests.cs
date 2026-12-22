@@ -12,7 +12,7 @@ public sealed class SightingReaderTests
     private static async Task<(int Rows, int Rejected, long End)> Read(string text, long from = 0, int buffer = 64)
     {
         var channel = Channel.CreateUnbounded<SightingBatch>();
-        await SightingReader.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(text)), from, Parser, 3, channel.Writer, TestContext.Current.CancellationToken, buffer);
+        await SightingReader.ReadAsync(new MemoryStream(Encoding.UTF8.GetBytes(text)) { Position = from }, from, Parser, 3, channel.Writer, TestContext.Current.CancellationToken, buffer);
         var (rows, rejected, end) = (0, 0, 0L);
         await foreach (var batch in channel.Reader.ReadAllAsync(TestContext.Current.CancellationToken))
         {
