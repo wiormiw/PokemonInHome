@@ -74,7 +74,7 @@ details > div { position: absolute; left: 0; top: 50px; width: 232px; background
 label { display: grid; gap: 4px; font-size: .9375rem; }
 select { font: 400 1rem var(--body); min-height: 44px; background: var(--panel-2); color: var(--panel-ink); border: 0; padding: 0 10px; }
 .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; pointer-events: auto; }
-.tabs .quiet { padding: 0 8px; }
+.tabs .quiet { padding: 0 4px; font-size: 1rem; } #nav { grid-auto-columns: auto; } .tabs:not(:has(> :not([hidden]))) { display: none; }
 .tabs [aria-pressed=true] { background: var(--panel-ink); color: var(--panel); }
 #dex .tabs { margin-bottom: 14px; }
 .mine, .rival { position: absolute; image-rendering: pixelated; transform-origin: 50% 100%; translate: -50% -100%; pointer-events: none; visibility: hidden; }
@@ -103,6 +103,15 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; }
 .rows canvas { width: 36px; height: 36px; image-rendering: pixelated; } .rows small { display: block; color: var(--panel-muted); font-size: .9375rem; }
 .rows .quiet { background: var(--panel); min-height: 44px; } .rows .here { color: #a9e28f; } .rows .pics { display: flex; } .rows img { width: 48px; height: 48px; object-fit: none; image-rendering: pixelated; margin-left: -6px; }
 .fight { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; pointer-events: auto; } .fight .go { font-size: 1.375rem; padding: 6px; min-height: 64px; } .fight small { display: block; font: 400 .875rem var(--body); margin-top: 2px; }
+.yard { list-style: none; padding: 14px 10px 18px; margin: 0 -20px 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; image-rendering: pixelated; background-size: 192px 192px; }
+.yard li:nth-child(3n + 2) { translate: 0 14px; } .yard li:nth-child(4n) { translate: 4px 5px; }
+.yard button { width: 100%; padding: 0 0 6px; border: 0; background: none; cursor: pointer; display: grid; justify-items: center; color: var(--panel-ink); }
+.yard .stand { height: 92px; width: 100%; display: grid; place-items: end center; } .yard .stand img { max-width: 112%; max-height: 92px; image-rendering: pixelated; }
+.yard .sign { max-width: 100%; padding: 5px 10px 6px; background: var(--panel); clip-path: var(--notch); font-weight: 400; font-size: .9375rem; line-height: 1.2; overflow-wrap: anywhere; } .yard .sign small { display: block; color: var(--panel-muted); font-size: .875rem; }
+@media (hover: hover) { .yard button:hover .sign { background: var(--panel-2); } }
+#box .sticky { margin-inline: -20px; padding-inline: 20px; }
+.portrait { display: grid; place-items: end center; height: 208px; margin: 14px -20px 18px; padding-bottom: 28px; background-size: 192px 192px; image-rendering: pixelated; } .portrait img { height: 150px; image-rendering: pixelated; }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 14px; } input { font: 400 1.0625rem var(--body); min-height: 44px; min-width: 0; padding: 0 12px; border: 0; background: var(--panel-ink); color: var(--panel); }
 @media (max-height: 620px) { #talk { padding-top: 10px; } h1 { font-size: 2.5rem; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } button { transition: none !important; } }
 </style>
@@ -131,13 +140,13 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; }
             <select id="jump"><option value="">Stay here</option><option value="meadow">Meadow</option><option value="forest">Forest</option><option value="shore">Shore</option><option value="sea">Deep water</option><option value="mountain">Mountain</option><option value="cave">Cave</option><option value="town">Town</option></select>
           </label>
           <label>Skip ahead
-            <select id="skip"><option value="">Choose</option><option value="half">Catch half of this region</option><option value="legend">A legend comes near</option><option value="shiny">The next one is shiny</option></select>
+            <select id="skip"><option value="">Choose</option><option value="half">Catch half of this region</option><option value="legend">A legend comes near</option><option value="shiny">The next one is shiny</option><option value="over">Start over</option></select>
           </label>
         </div>
       </details>
     </header>
     <div id="talk" aria-live="polite"><h1 id="head"></h1><p id="line"></p></div>
-    <div class="act"><div class="fight" id="fight" hidden></div><button class="go" id="go"></button><button class="quiet" id="back2" hidden></button><nav class="tabs" id="nav" aria-label="Menu" hidden><button class="quiet" id="openPass">Passport</button><button class="quiet" id="openDex">Pokédex</button><button class="quiet" id="openFriends">Friends</button></nav></div>
+    <div class="act"><div class="fight" id="fight" hidden></div><button class="go" id="go"></button><div class="tabs"><button class="quiet" id="back2" hidden></button><button class="quiet" id="out" hidden>Way out</button></div><nav class="tabs" id="nav" aria-label="Menu" hidden><button class="quiet" id="openPass">Passport</button><button class="quiet" id="openBox">Box</button><button class="quiet" id="openDex">Pokédex</button><button class="quiet" id="openFriends">Friends</button></nav></div>
   </div>
 </main>
 <dialog id="card" aria-labelledby="cardName">
@@ -150,6 +159,7 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; }
   <div class="sticky"><button class="go" id="closeDex">Back to the map</button></div>
 </dialog>
 
+<dialog id="box" aria-labelledby="boxName"><h2 id="boxName" tabindex="-1"></h2><p id="boxText"></p><div id="boxBody"></div><div class="sticky"><button class="go" id="closeBox"></button></div></dialog>
 <dialog id="home" aria-labelledby="homeName"><h2 id="homeName">Where is home?</h2><p>You start there. The other regions need a stamp in your passport</p><div class="homes" id="homes"></div></dialog>
 <dialog id="passport" aria-labelledby="passName"><h2 id="passName">Passport</h2>
   <div class="page"><canvas id="face" width="16" height="20" role="img" aria-label="Your portrait"></canvas><dl><dt>Name</dt><dd id="passWho"></dd><dt>Trainer ID</dt><dd id="passId"></dd><dt>Hometown</dt><dd id="passHome"></dd></dl></div>
@@ -382,7 +392,7 @@ function makeCave(of) {
     const door = y === rows - 2 && Math.abs(x - 24) < 2, open = door || !edge && (way || n < .75), stone = open && !way && !door && hash(x + seed, y) > .94;
     list.push({ where: 'cave', kind: door ? 'door' : !open ? 'wall' : stone ? 'stone' : 'floor', solid: !open || stone });
   }
-  return { of, dark: true, cols, rows, tiles: list, houses: [], spots: [], many: { cave: 9 }, start: [24, 39] };
+  return { of, dark: true, cols, rows, tiles: list, houses: [], spots: [], many: { cave: 9 }, start: [24, 39], exit: [24, rows - 2] };
 }
 const landOf = {}, caveOf = {};
 function load(next, [x, y] = next.start) {
@@ -419,6 +429,12 @@ function paintLand() {
   land = g.canvas; tops = t.canvas;
 }
 const shade = new OffscreenCanvas(1, 1).getContext('2d');
+// Daylight falls in at the way out, so it can be seen before the lamp reaches it.
+function daylight(cx, cy) {
+  const X = Math.round((map.exit[0] + .5) * TILE - cx), Y = (map.exit[1] + 1) * TILE - cy, dim = name === 'night' ? .5 : 1, color = { night: '#9fc0ea', dusk: '#ffb98a' }[name] ?? '#fff3c4'; ground.fillStyle = color;
+  for (const [wide, tall, a] of [[62, 92, .1], [48, 70, .12], [34, 48, .16], [24, 24, .3]]) { ground.globalAlpha = a * dim; for (let j = 0; j < tall; j += 2) { const w = Math.round(wide * (.45 + .55 * j / tall)); ground.fillRect(X - (w >> 1), Y - j - 2, w, 2); } }
+  ground.globalAlpha = 1;
+}
 // In the cave there is only the light of a lamp. The eyes in the dark are drawn after it.
 function lamp(w, h, x, y) {
   if (shade.canvas.width !== w || shade.canvas.height !== h) { shade.canvas.width = w; shade.canvas.height = h; }
@@ -464,7 +480,7 @@ function drawLand() {
   for (const s of shown) if (s.y <= me.y) spotAt(s, s.x - cx, s.y - cy);
   trainer(me.x - cx, me.y - cy); for (const s of shown) if (s.y > me.y) spotAt(s, s.x - cx, s.y - cy);
   ground.drawImage(tops, cx, cy, w, h, 0, 0, w, h);
-  if (map.dark) { lamp(w, h, me.x - cx, me.y - cy); for (const s of shown) if (s.where === 'cave' && (clock + s.seed) % 2.6 > .2) { ground.fillStyle = '#ffe98a'; const x = Math.round(s.x - cx), y = Math.round(s.y - cy); ground.fillRect(x - 3, y - 4, 2, 2); ground.fillRect(x + 2, y - 4, 2, 2); } }
+  if (map.dark) { lamp(w, h, me.x - cx, me.y - cy); daylight(cx, cy); for (const s of shown) if (s.where === 'cave' && (clock + s.seed) % 2.6 > .2) { ground.fillStyle = '#ffe98a'; const x = Math.round(s.x - cx), y = Math.round(s.y - cy); ground.fillRect(x - 3, y - 4, 2, 2); ground.fillRect(x + 2, y - 4, 2, 2); } }
   if (omen) drawOmen(cx, cy, w, h);
   if (path.length && !held) { const [x, y] = path.at(-1); ground.fillStyle = '#ffd23f'; const r = 4 + Math.round(Math.sin(clock * 6)); for (const [a, b] of [[-r, 0], [r, 0], [0, -r], [0, r]]) ground.fillRect(x - cx + a - 1, y - cy + b - 1, 2, 2); }
   for (const b of bits) { ground.fillStyle = b.color; ground.fillRect(Math.round(b.x), Math.round(b.y), b.size, b.size); }
@@ -571,20 +587,23 @@ const thrown = rate => server(() => Math.random() < .1 + .8 * rate / 255 ? 'Caug
 // ---------- The game ----------
 const AWAY = 'The light is gone. It comes near again in an hour';
 const shinies = new Set(), seen = new Set(), caught = new Set();
+// Each catch is one more in the box, also of a species that is there already.
+let box = [], last1 = 0;
+const keep = (id, level, shiny) => { caught.add(id); seen.add(id); if (shiny) shinies.add(id); const one = { key: ++last1, id, level, shiny: !!shiny, at: Date.now() }; box.unshift(one); return one; };
 let mode = 'start', foe, trip = 0, throws = 0, busy = false;
 const wild = $('wild'), ball = $('ball');
 function say(head, line = '') { if (head !== null) $('head').textContent = head; $('line').textContent = line; }
-function show(go, second) { $('nav').hidden = mode !== 'walk'; $('fight').hidden = mode !== 'turn'; $('go').textContent = go ?? ''; $('go').hidden = !go; $('back2').hidden = !second; $('back2').textContent = second ?? ''; }
+function show(go, second) { $('nav').hidden = mode !== 'walk'; $('fight').hidden = mode !== 'turn'; $('go').textContent = go ?? ''; $('go').hidden = !go; $('back2').hidden = !second; $('back2').textContent = second ?? ''; $('out').hidden = mode !== 'walk' || !map?.dark; }
 function fit() { wild.style.top = `${feet() * cell}px`; if (wild.naturalWidth) wild.style.width = `${wild.naturalWidth * cell}px`; ball.firstElementChild.style.width = `${14 * cell}px`; }
 const move = (el, frames, options) => el.animate(frames, { fill: 'forwards', ...options, duration: calm ? 1 : options.duration }).finished;
 
 function trail(line) {
   if (aura || place === 'room') { aura = false; place = 'meadow'; setTime(); }
   mode = 'walk'; rustle = 0; ball.hidden = true; wild.style.visibility = 'hidden'; $('map').hidden = false; document.body.classList.remove('indoors'); document.body.classList.add('walking'); bits.length = 0; pokes.length = 0; held = false; keys.clear(); path = [];
-  here = tiles[at(Math.floor(me.x / TILE), Math.floor(me.y / TILE))].where; say(PLACES[here][0], line ?? 'Touch the place where you want to go'); waitHint = 3.5; show(null, omen ? 'Follow the lights' : 'Follow the nearest sound');
+  here = tiles[at(Math.floor(me.x / TILE), Math.floor(me.y / TILE))].where; say(PLACES[here][0], line ?? 'Touch the place where you want to go'); waitHint = 3.5; show(null, omen ? 'Follow the lights' : 'Follow the nearest sound'); save();
   if (!omen && !map.dark && legendsNear().length) setTimeout(() => { if (mode === 'walk' && !omen && !map.dark) startOmen(); }, 2500);
 }
-function enter() { $('home').showModal(); }
+function enter() { if (home) trail('You are right where you stopped'); else $('home').showModal(); }
 
 const STORY = [[1800, 'It has not noticed you yet'], [4500, 'It is moving around in there'], [8000, 'Stay very still'], [11500, 'Your connection is slow, but it is still there']];
 async function bump(s) {
@@ -643,10 +662,10 @@ async function toss() {
   ready();
 }
 async function got() {
-  navigator.vibrate?.([20, 40, 60]); const fresh = !caught.has(foe.id); caught.add(foe.id); if (foe.shiny) shinies.add(foe.id); if (foe.legend || foe.shiny) post({ kind: foe.legend ? 'legend' : 'shiny', who: WHO, a: foe.id, shiny: foe.shiny }); mode = 'still';
+  navigator.vibrate?.([20, 40, 60]); const fresh = !caught.has(foe.id); keep(foe.id, foe.level, foe.shiny); const same = box.filter(one => one.id === foe.id).length; save(); if (foe.legend || foe.shiny) post({ kind: foe.legend ? 'legend' : 'shiny', who: WHO, a: foe.id, shiny: foe.shiny }); mode = 'still';
   say('Got it', ''); seeds(W / 2, feet() - 4, 50, null); await sleep(calm ? 200 : 750);
   $('cardName').textContent = `${foe.shiny ? 'Shiny ' : ''}${foe.called} is yours`;
-  $('cardText').textContent = `${foe.legend ? 'A legend, and it chose you. ' : ''}Level ${foe.level}, ${throws === 1 ? 'with the first ball' : `after ${throws} balls`}. ${fresh ? `Number ${caught.size} in your Pokédex` : 'You had one already, so this one can be a gift or a trade'}`;
+  $('cardText').textContent = `${foe.legend ? 'A legend, and it chose you. ' : ''}Level ${foe.level}, ${throws === 1 ? 'with the first ball' : `after ${throws} balls`}. ${fresh ? `Number ${caught.size} in your Pokédex` : same > 1 ? `That makes ${same} of them in your box` : 'You know this one from before'}`;
   await photo(); ball.hidden = true; $('card').showModal();
 }
 // A small pixel star, the mark of a shiny one.
@@ -677,8 +696,52 @@ function openShelf() {
 function button(text, act, { pressed, name = 'quiet' } = {}) { const one = Object.assign(document.createElement('button'), { className: name, textContent: text, onclick: act }); if (pressed !== undefined) one.setAttribute('aria-pressed', pressed); return one; }
 const el = (tag, name, ...inside) => { const one = document.createElement(tag); if (name) one.className = name; one.append(...inside); return one; };
 
+// ---------- The box: a small garden where all of them live ----------
+const called = one => one.nick || DEX[one.id - 1][1], dated = at => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+function lawn() {
+  const c = new OffscreenCanvas(64, 64), g = c.getContext('2d'), base = BASE.meadow; g.fillStyle = lit(base); g.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 46; i++) { const x = hash(i, 3) * 62 | 0, y = 4 + hash(i, 8) * 58 | 0; g.fillStyle = lit(mix(base, i % 3 ? '#123d1e' : '#ffffff', .2)); g.fillRect(x, y - 2, 1, 3); g.fillRect(x + 2, y - 1, 1, 2); }
+  for (const [x, y, color] of [[12, 20, '#ffffff'], [47, 9, '#ffd23f'], [33, 51, '#f08a7a']]) { g.fillStyle = lit(color); g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); }
+  const out = document.createElement('canvas'); out.width = out.height = 64; out.getContext('2d').drawImage(c, 0, 0); return `url(${out.toDataURL()})`;
+}
+let shownInBox = 24;
+const boxHead = (head, text, leave, act) => { $('boxName').textContent = head; $('boxText').textContent = text; $('closeBox').textContent = leave; $('closeBox').onclick = act; };
+function openBox(back) {
+  const kinds = new Set(box.map(one => one.id)).size; boxHead('Your box', box.length ? `${box.length} Pokémon live here, of ${kinds} different species. There is always room for one more` : 'Nobody lives here yet. Go and catch the first one', 'Back to the map', () => $('box').close());
+  const yard = el('ul', 'yard', ...box.slice(0, shownInBox).map(one => { const b = button('', () => openOne(one)); b.className = ''; b.dataset.key = one.key; b.append(el('span', 'stand', Object.assign(new Image(), { loading: 'lazy', src: sprite(one.id, one.shiny, true), alt: '' })), el('span', 'sign', called(one), el('small', '', `${one.shiny ? 'Shiny, level' : 'Level'} ${one.level}`))); return el('li', '', b); })); yard.style.backgroundImage = lawn();
+  $('boxBody').replaceChildren(...box.length ? [yard] : [], ...box.length > shownInBox ? [button(`Show more, ${box.length - shownInBox} are further back`, () => { const from = shownInBox; shownInBox += 24; openBox(); $('boxBody').querySelectorAll('.yard button')[from].focus(); })] : []);
+  if (!$('box').open) $('box').showModal(); if (back) $('boxBody').querySelector(`[data-key="${back}"]`)?.focus();
+}
+function openOne(one, line) {
+  const same = box.filter(other => other.id === one.id).length, kind = DEX[one.id - 1][1];
+  boxHead(called(one), line ?? `${one.nick || one.shiny ? `${one.shiny ? 'Shiny ' : ''}${kind}, level` : 'Level'} ${one.level}. With you since ${dated(one.at)}${same > 1 ? `. One of ${same}` : ''}`, 'Back to the box', () => openBox(one.key));
+  const stage = el('div', 'portrait', Object.assign(new Image(), { src: sprite(one.id, one.shiny, true), alt: `${one.shiny ? 'Shiny ' : ''}${kind}` })); stage.style.backgroundImage = lawn();
+  const input = Object.assign(document.createElement('input'), { value: one.nick ?? '', maxLength: 20, placeholder: kind, autocomplete: 'off' }), form = el('form', 'field', el('label', '', 'Nickname', input), button('Save name', null)); form.onsubmit = e => { e.preventDefault(); one.nick = input.value.trim(); save(); openOne(one, one.nick ? `It listens to ${one.nick} now` : `It is only ${kind} again`); };
+  const leave = (verb, done) => { box.splice(box.indexOf(one), 1); done?.(); save(); openBox(); $('boxText').textContent = verb; $('boxName').focus(); };
+  const ask = (text, ...choices) => { $('boxText').textContent = text; acts.replaceChildren(...choices, button('Keep it', () => openOne(one))); acts.firstChild.focus(); };
+  const acts = el('div', 'act', ...box.length < 2 ? [] : [
+    button('Give it to a friend', () => ask(`Who gets ${called(one)}? It keeps its name and its colors`, ...Object.keys(PEOPLE).map(who => button(who, () => leave(`${called(one)} lives with ${who} now`, () => post({ kind: 'gift', who: WHO, other: who, a: one.id, shiny: one.shiny })))))),
+    button('Let it go', () => ask(`${called(one)} goes back to the wild, for ever. You cannot undo this`, button(`Let ${called(one)} go`, () => leave(`${called(one)} looked back once, and then it was gone`))))]);
+  $('boxBody').replaceChildren(stage, form, acts, ...box.length < 2 ? [el('p', '', 'It is your only one, so it stays with you')] : []); $('box').scrollTop = 0; $('boxName').focus();
+}
+$('openBox').onclick = () => { shownInBox = 24; openBox(); };
+
+// ---------- What stays after the tab is closed ----------
+// The real client keeps only the spot on the map on the device. Everything else comes from the server.
+const KEPT = 'pokemon-in-home-prototype'; let wiped = false;
+function save() {
+  if (!home || wiped) return; const spot = { dark: !!map.dark, x: Math.floor(me.x / TILE), y: Math.floor(me.y / TILE) };
+  try { localStorage.setItem(KEPT, JSON.stringify({ home, region, ID, spot, box, last1, lastLegend: Number.isFinite(lastLegend) ? lastLegend : 0, open: [...open], seen: [...seen], caught: [...caught], shinies: [...shinies], news: NEWS, people: PEOPLE, asks })); } catch { /* A private window can refuse. Then nothing is kept. */ }
+}
+function wake() {
+  let kept; try { kept = JSON.parse(localStorage.getItem(KEPT)); } catch { return false; } if (!kept?.home) return false;
+  ({ home, region, ID, box, last1, lastLegend, asks } = kept); for (const [set, list] of [[open, kept.open], [seen, kept.seen], [caught, kept.caught], [shinies, kept.shinies]]) for (const one of list) set.add(one); NEWS.splice(0, NEWS.length, ...kept.news); Object.assign(PEOPLE, kept.people);
+  const { dark, x, y } = kept.spot, above = landOf[region] ??= makeLand(region), next = dark ? caveOf[region] ??= makeCave(region) : above, tile = next.tiles[y * next.cols + x]; load(next, tile && !tile.solid && tile.kind !== 'door' ? [x, y] : next.start); return true;
+}
+addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
 // ---------- Hometown and passport ----------
-const WHO = 'Wren', ID = String(10_000_000 + Math.floor(Math.random() * 90_000_000)), open = new Set(); let home;
+const WHO = 'Wren', open = new Set(); let home, ID = String(10_000_000 + Math.floor(Math.random() * 90_000_000));
 const done = of => { const list = speciesOf(of); return list.filter(d => caught.has(d[0])).length * 2 > list.length; };
 $('homes').append(...Object.entries(REGIONS).map(([name, [first, , text]]) => { const one = button('', () => { home = region = name; open.add(name); $('home').close(); load(landOf[name] ??= makeLand(name)); trail(`Welcome home to ${name}. Touch the place where you want to go`); });
   one.append(el('span', '', el('b', '', name), text), el('span', '', el('span', '', ...[0, 3, 6].map(i => Object.assign(new Image(), { src: `${SPRITES}${first + i}.png`, alt: '' }))))); return one; }));
@@ -715,16 +778,16 @@ $('openFriends').onclick = openFriends; $('closeFriends').onclick = () => $('fri
 let fight;
 const fighter = id => { const d = DEX[id - 1], stat = v => v + 20; return { id, called: d[1], types: [d[4], d[5]].filter(Boolean), max: d[6] + 75, hp: d[6] + 75, atk: stat(d[7]), def: stat(d[8]), speed: stat(d[9]) }; };
 async function challenge(who) {
-  if (!caught.size) { $('friends').close(); return trail('Catch a Pokémon first, then you can fight'); }
+  if (!box.length) { $('friends').close(); return trail('Catch a Pokémon first, then you can fight'); }
   $('friends').close(); mode = 'still'; show(null); say(`Calling ${who}`, 'The battle room is getting ready'); drawLand();
   try { await Promise.all([server(() => 1), sleep(calm ? 0 : 700)]); } catch { return trail('Your connection dropped. Nobody was called'); }
   say(`${who} said yes`, ''); await wipe(true); $('map').hidden = true; document.body.classList.replace('walking', 'indoors'); place = 'room'; guest = who; arrived = clock + .25; setTime(); bits.length = 0; await wipe(false); await sleep(calm ? 0 : 700); navigator.vibrate?.(40);
-  const best = [...caught].sort((a, b) => DEX[b - 1][6] + DEX[b - 1][7] - DEX[a - 1][6] - DEX[a - 1][7]).slice(0, 3); fight = { who, me: best.map(fighter), it: PEOPLE[who].team.slice(0, best.length).map(fighter) };
+  const strong = one => DEX[one.id - 1][6] + DEX[one.id - 1][7], best = [...box].sort((a, b) => strong(b) - strong(a)).slice(0, 3); fight = { who, me: best.map(one => ({ ...fighter(one.id), called: called(one), shiny: one.shiny })), it: PEOPLE[who].team.slice(0, best.length).map(id => fighter(id)) };
   say(`You and ${who}`, 'Everybody fights at level 50'); await sleep(calm ? 200 : 900); await Promise.all([send('mine'), send('rival')]); turn();
 }
 async function send(side) {
   const one = side === 'mine' ? fight.me[0] : fight.it[0], img = $(side), [x, y] = SPOTS2()[side === 'mine' ? 0 : 1]; img.style.visibility = 'hidden';
-  img.src = sprite(one.id, side === 'mine' && shinies.has(one.id), true, side === 'mine'); img.alt = one.called; await img.decode().catch(() => {}); if (place !== 'room') return; img.style.left = `${x * cell + (side === 'mine' ? 30 : -24)}px`; img.style.top = `${y * cell + 8}px`; img.style.width = `${img.naturalWidth * cell * (side === 'mine' ? .95 : .8)}px`; bars(); img.style.visibility = 'visible';
+  img.src = sprite(one.id, one.shiny, true, side === 'mine'); img.alt = one.called; await img.decode().catch(() => {}); if (place !== 'room') return; img.style.left = `${x * cell + (side === 'mine' ? 30 : -24)}px`; img.style.top = `${y * cell + 8}px`; img.style.width = `${img.naturalWidth * cell * (side === 'mine' ? .95 : .8)}px`; bars(); img.style.visibility = 'visible';
   await move(img, [{ transform: 'scale(0)', filter: 'brightness(6)' }, { transform: 'scale(1.08)', filter: 'brightness(1)', offset: .7 }, { transform: 'none', filter: 'none' }], { duration: 340, easing: 'ease-out' });
 }
 function bars() { for (const [side, team] of [['mine', fight.me], ['rival', fight.it]]) { const box = $(`${side}Hp`), one = team[0], left = one.hp / one.max; box.hidden = false; box.replaceChildren(el('b', '', one.called), `${one.hp} of ${one.max} HP`, el('i', '')); box.style.setProperty('--left', left); box.classList.toggle('low', left < .3);
@@ -753,6 +816,7 @@ async function over(won) { post({ kind: 'battle', who: won ? WHO : fight.who, ot
 async function leaveRoom(line) { mode = 'still'; show(null); await wipe(true); for (const id of ['mine', 'rival']) { for (const a of $(id).getAnimations()) a.cancel(); $(id).style.visibility = 'hidden'; $(`${id}Hp`).hidden = true; } trail(line); drawLand(); await wipe(false); }
 
 $('closeDex').onclick = () => $('dex').close();
+$('out').onclick = () => { if (mode === 'walk' && map.dark) walkTo((map.exit[0] + .5) * TILE, (map.exit[1] + .5) * TILE); };
 $('go').onclick = () => ({ start: enter, lost: () => retry(), meet: toss, over: () => leaveRoom(`${guest} waves and goes home too`) })[mode]?.();
 $('back2').onclick = () => mode === 'turn' ? leaveRoom('You left the battle, so it counts as lost') : mode === 'walk' && omen ? walkTo(...omen.lights[omen.i]) : mode === 'walk' ? follow() : mode === 'meet' ? (trip++, trail(foe.legend ? AWAY : `${foe.called} watches you go`)) : stepBack();
 let grab; ball.addEventListener('pointerdown', e => { grab = e.clientY; ball.setPointerCapture(e.pointerId); e.stopPropagation(); });
@@ -765,13 +829,13 @@ $('jump').onchange = async () => {
   if (map.dark) load(landOf[region], landOf[region].mouth);
   const { line } = reach(), all = line.filter(i => tiles[i].where === to && !tiles[i].solid), mid = all.reduce((sum, i) => [sum[0] + i % COLS / all.length, sum[1] + (i / COLS | 0) / all.length], [0, 0]), far = i => Math.hypot(i % COLS - mid[0], (i / COLS | 0) - mid[1]), goal = all.reduce((a, b) => far(b) < far(a) ? b : a); me.x = (goal % COLS + .5) * TILE; me.y = ((goal / COLS | 0) + .5) * TILE; path = []; held = false; here = '';
 };
-$('skip').onchange = () => { const to = $('skip').value; $('skip').value = ''; if (mode !== 'walk') return; if (to === 'half') { const list = speciesOf(region).filter(d => d[3] !== 'legend'); for (const [id] of list.slice(0, Math.floor(speciesOf(region).length / 2) + 1)) { seen.add(id); caught.add(id); } lastLegend = Date.now(); trail('Your passport is ready for a new stamp'); } if (to === 'shiny') { nextShiny = true; trail('Something glitters out there'); } if (to === 'legend') { forced = true; if (map.dark) load(landOf[region], landOf[region].mouth); startOmen(); } };
+$('skip').onchange = () => { const to = $('skip').value; $('skip').value = ''; if (to === 'over') { wiped = true; localStorage.removeItem(KEPT); return location.reload(); } if (mode !== 'walk') return; if (to === 'half') { const list = speciesOf(region).filter(d => d[3] !== 'legend'); for (const [id] of list.slice(0, Math.floor(speciesOf(region).length / 2) + 1)) if (!caught.has(id)) keep(id, 5 + id % 30); lastLegend = Date.now(); trail('Your passport is ready for a new stamp'); } if (to === 'shiny') { nextShiny = true; trail('Something glitters out there'); } if (to === 'legend') { forced = true; if (map.dark) load(landOf[region], landOf[region].mouth); startOmen(); } };
 addEventListener('resize', resize);
 
 const b = ball.firstElementChild.getContext('2d');
 for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) { const d = Math.hypot(x - 6.5, y - 6.5), m = Math.hypot(x - 6.5, y - 6.5); if (d > 7) continue;
   b.fillStyle = d > 5.9 ? '#1b1d22' : m < 1.3 ? '#ffffff' : m < 2.6 || y === 6 || y === 7 ? '#1b1d22' : y < 7 ? (x < 5 && y < 5 ? '#ff7b6b' : '#e2372f') : (x > 8 && y > 9 ? '#c3cdd1' : '#f7fafa'); b.fillRect(x, y, 1, 1); }
-setTime(); resize(); load(landOf.Kanto = makeLand('Kanto')); say('Ready for an adventure?', 'Three regions, 386 Pokémon, and a few that nobody can look for'); show("Let's go");
+setTime(); resize(); if (wake()) { say(`Good to see you, ${WHO}`, `You stopped in ${region}, ${{ sea: 'out on the deep water', cave: 'down in the cave', shore: 'at the shore', mountain: 'up in the mountain', forest: 'in the forest', town: 'in town' }[tiles[at(Math.floor(me.x / TILE), Math.floor(me.y / TILE))].where] ?? 'in the meadow'}`); show('Go on'); } else { load(landOf.Kanto = makeLand('Kanto')); say('Ready for an adventure?', 'Three regions, 386 Pokémon, and a few that nobody can look for'); show("Let's go"); }
 if (calm) { draw(); setInterval(() => { if ($('map').hidden) draw(); }, 1000); let was = performance.now(); setInterval(() => { const t = performance.now(), dt = Math.min(.1, (t - was) / 1000); was = t; if (!$('map').hidden) { stepLand(dt); drawLand(); } }, 40); } else requestAnimationFrame(frame);
 </script>
 </body>

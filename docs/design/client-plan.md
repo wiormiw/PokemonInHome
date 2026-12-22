@@ -35,7 +35,7 @@ A trainer chooses a hometown: Kanto, Johto or Hoenn. Each region has its own map
 | Deep water | Big shadows and fins | 25 to 50 |
 
 - **Deep water:** walk on from the shallow water and you sit in a little boat. No item is needed. The levels are the danger.
-- **Cave:** a dark mouth in the mountain. You go in, and it is a map of its own with only the light of your lamp.
+- **Cave:** a dark mouth in the mountain. You go in, and it is a map of its own with only the light of your lamp. Daylight falls in at the way out, and a **Way out** button walks there.
 - **Passport:** trainer ID, name, hometown and one stamp for each region. When more than half of each open region is caught, one more can be opened. The way back is free.
 - **Pokédex:** one for each region, and "World" for all 386.
 
@@ -65,6 +65,10 @@ No other players walk on the map. That would need positions many times a second 
 - **Maps:** the client builds them from a fixed seed. A region of 96 x 64 tiles takes 1 to 10 ms in plain JavaScript. A test map of 1216 x 1024 tiles took about 250 ms. So no WebAssembly. If maps get that big, a Web Worker is the first step.
 - **Spots:** the client places them and grows them again. The server gets only the place, chooses the species, and allows one search in 3 seconds. Somebody who cheats saves steps, not luck.
 
+## Coming back
+
+The device keeps the spot on the map (`localStorage`), so a closed tab opens again at the same place. The server knows the region, and a meeting for 5 minutes. On a new device the walk starts at home. A kept spot that is not free any more, after a new version of a map, also starts at home.
+
 ## The look
 
 - One pixel world. It has four lights: dawn, day, dusk and night, by the clock of the player.
@@ -74,15 +78,16 @@ No other players walk on the map. That would need positions many times a second 
 
 ## Screens
 
-The map is the first screen. **Passport**, **Pokédex** and **Friends** open over it from the bottom.
+The map is the first screen. **Passport**, **Box**, **Pokédex** and **Friends** open over it from the bottom.
 
 1. **Map:** walk, bump, throw, catch. Each place has its own scene for the encounter.
 2. **Catch card:** the Pokémon in the light in which it was caught. "Save picture" gives a square image to share.
 3. **Passport:** who I am, my stamps, and the way to another region.
-4. **Pokédex:** number, shadow when seen, color when caught. One Pokémon has its nickname, gift, trade and release. Release asks first, because it is final.
-5. **Friends:** known trainers, questions, news. A gift, trade or challenge that arrives live shows up on any screen.
-6. **Battle room:** both trainers and one Pokémon on each side, two or three attacks and a switch. The turn plays back step by step from `lastTurn`.
-7. **Sign in:** a small panel over the living scene, after "Let's go". Then the hometown.
+4. **Box:** a small garden where every caught Pokémon lives, newest first, also many of one species. One of them has its nickname, gift, trade and release. Release asks first, because it is final. The last one cannot leave.
+5. **Pokédex:** one place for each species: number, shadow when seen, color when caught.
+6. **Friends:** known trainers, questions, news. A gift, trade or challenge that arrives live shows up on any screen.
+7. **Battle room:** both trainers and one Pokémon on each side, two or three attacks and a switch. The turn plays back step by step from `lastTurn`.
+8. **Sign in:** a small panel over the living scene, after "Let's go". Then the hometown.
 
 On a desktop the world fills the window and the controls stay in one narrow column.
 
@@ -98,7 +103,7 @@ On a desktop the world fills the window and the controls stay in one narrow colu
 ## Order
 
 1. Map, encounter, catch card, sign in and hometown. Playable on the web.
-2. Passport, Pokédex, collection, live messages.
+2. Passport, box, Pokédex, live messages.
 3. Friends, news, gifts and trades.
 4. Battle room.
 5. Mobile app from the same code.
