@@ -3,6 +3,7 @@ using PokemonInHome.Application.Pipeline;
 using PokemonInHome.Application.Pokedex.GetPokedex;
 using PokemonInHome.Application.Pokedex.OnPokedexChanged;
 using PokemonInHome.Domain.Encounters;
+using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Trades;
 
 namespace PokemonInHome.Application.Pokedex;
@@ -21,5 +22,7 @@ internal static class PokedexFeature
         services.AddOutboxHandler<PokemonCaught, NotifyPokedexChangedHandler>();
         services.AddOutboxHandler<TradeAccepted, InvalidatePokedexHandler>();
         services.AddOutboxHandler<TradeAccepted, NotifyPokedexChangedHandler>();
+        services.AddOutboxHandler<PokemonGifted, InvalidatePokedexHandler>();
+        services.AddOutboxHandler<PokemonGifted, NotifyPokedexChangedHandler>();
     }
 }

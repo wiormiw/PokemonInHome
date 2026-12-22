@@ -13,4 +13,6 @@ public interface IGameNotifier
 
     /// <summary>The trade was rejected or cancelled.</summary>
     Task TradeClosed(PlayerId player, Guid tradeId, CancellationToken cancellationToken);
+
+    Task GiftReceived(PlayerId player, Guid pokemonId, CancellationToken cancellationToken);
 }

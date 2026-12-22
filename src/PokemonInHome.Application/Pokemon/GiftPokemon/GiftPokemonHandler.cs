@@ -1,0 +1,22 @@
+using Microsoft.EntityFrameworkCore;
+using PokemonInHome.Application.Abstractions.Identity;
+using PokemonInHome.Application.Abstractions.Messaging;
+using PokemonInHome.Application.Abstractions.Persistence;
+using PokemonInHome.Application.Accounts;
+using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Pokemon;
+using PokemonInHome.Domain.Results;
+
+namespace PokemonInHome.Application.Pokemon.GiftPokemon;
+
+internal sealed class GiftPokemonHandler(DbContext db, ICurrentUser user, IRowLocks locks) : ICommandHandler<GiftPokemonCommand, Success>
+{
+    public async Task<Result<Success>> Handle(GiftPokemonCommand command, CancellationToken cancellationToken)
+    {
+        var id = new OwnedPokemonId(command.PokemonId);
+        var (pokemon, isLast) = await db.LockToGiveAwayAsync(locks, user.Id, id, cancellationToken);
+        if (pokemon is null) return OwnedPokemonErrors.NotFound(id);
+        if (await db.FindPlayerAsync(command.TrainerName, cancellationToken) is not { } recipient) return PlayerErrors.NotFound(command.TrainerName);
+        return pokemon.GiftTo(recipient.Id, isLast);
+    }
+}

@@ -31,6 +31,8 @@ internal static class ApiEndpoints
         var pokemon = api.MapGroup("/pokemon").WithTags("Pokemon");
         ListMyPokemonEndpoint.Map(pokemon);
         RenamePokemonEndpoint.Map(pokemon);
+        ReleasePokemonEndpoint.Map(pokemon);
+        GiftPokemonEndpoint.Map(pokemon);
         ListPlayerPokemonEndpoint.Map(api);
         GetPokedexEndpoint.Map(api);
 

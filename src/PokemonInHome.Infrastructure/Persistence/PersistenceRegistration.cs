@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Hybrid;
 using PokemonInHome.Application.Species;
-using PokemonInHome.Application.Trades;
+using PokemonInHome.Application.Abstractions.Persistence;
 using PokemonInHome.Infrastructure.Health;
 using PokemonInHome.Infrastructure.Outbox;
 using PokemonInHome.Infrastructure.Persistence.Interceptors;
@@ -41,7 +41,7 @@ public static class PersistenceRegistration
         // The use cases take the plain DbContext: it is the unit of work and the repository.
         builder.Services.AddScoped<DbContext>(provider => provider.GetRequiredService<AppDbContext>());
 
-        builder.Services.AddScoped<ITradeLock, TradeLock>();
+        builder.Services.AddScoped<IRowLocks, RowLocks>();
 
         // The outbox: events go out after the commit, at least once.
         builder.Services.AddOptions<OutboxOptions>().BindConfiguration(OutboxOptions.Section).ValidateDataAnnotations().ValidateOnStart();

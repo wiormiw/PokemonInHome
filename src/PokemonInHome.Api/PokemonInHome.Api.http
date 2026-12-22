@@ -51,3 +51,14 @@ Content-Type: application/json
 ### My trades. Answer with POST /api/trades/{id}/accept, /reject or /cancel.
 GET {{baseUrl}}/api/trades
 Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Give a Pokémon to another trainer
+POST {{baseUrl}}/api/pokemon/00000000-0000-0000-0000-000000000000/gift
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "trainerName": "Misty" }
+
+### Set a Pokémon free
+DELETE {{baseUrl}}/api/pokemon/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{login.response.body.$.accessToken}}

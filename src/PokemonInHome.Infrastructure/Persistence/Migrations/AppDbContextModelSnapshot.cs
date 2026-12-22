@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222063310_TradeRulesAndRetries";
+    public override string LastMigrationId => "20261222071056_ReleasedPokemon";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -346,7 +346,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("original_trainer_id");
 
-                b.Property<Guid>("OwnerId")
+                b.Property<Guid?>("OwnerId")
                     .HasColumnType("uuid")
                     .HasColumnName("owner_id");
 
@@ -2771,7 +2771,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("OwnerId")
                     .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired()
                     .HasConstraintName("fk_owned_pokemon_players_owner_id");
 
                 b.HasOne("PokemonInHome.Domain.Species.PokemonSpecies", null)

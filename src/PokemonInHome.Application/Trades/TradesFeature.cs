@@ -5,9 +5,11 @@ using PokemonInHome.Application.Trades.AcceptTrade;
 using PokemonInHome.Application.Trades.CancelTrade;
 using PokemonInHome.Application.Trades.ListTrades;
 using PokemonInHome.Application.Trades.OfferTrade;
+using PokemonInHome.Application.Trades.OnPokemonMoved;
 using PokemonInHome.Application.Trades.OnTradeAccepted;
 using PokemonInHome.Application.Trades.OnTradeChanged;
 using PokemonInHome.Application.Trades.RejectTrade;
+using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Results;
 using PokemonInHome.Domain.Trades;
 
@@ -27,6 +29,8 @@ internal static class TradesFeature
         services.AddInTransactionHandler<TradeAccepted, SwapOwnersHandler>();
         services.AddInTransactionHandler<TradeAccepted, MarkTradedSpeciesCaughtHandler>();
         services.AddInTransactionHandler<TradeAccepted, CancelConflictingOffersHandler>();
+        services.AddInTransactionHandler<PokemonGifted, CancelConflictingOffersHandler>();
+        services.AddInTransactionHandler<PokemonReleased, CancelConflictingOffersHandler>();
 
         services.AddOutboxHandler<TradeOffered, NotifyTradeHandler>();
         services.AddOutboxHandler<TradeAccepted, NotifyTradeHandler>();

@@ -30,7 +30,8 @@ internal static class TestHost
     {
         factory.CreateApiClient().Dispose();
         var host = factory.WithWebHostBuilder(_ => { });
-        host.UseKestrel(0);
+        // A free port for each host. UseKestrel(0) takes the default port 5000, and two tests cannot share that.
+        host.UseKestrel(kestrel => kestrel.Listen(IPAddress.Loopback, 0));
         host.StartServer();
         return host;
     }

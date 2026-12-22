@@ -45,8 +45,8 @@ public sealed class TradeTests(ApiFactory factory)
         await (await Act(misty, trade, "accept")).ShouldBe(HttpStatusCode.NoContent);
 
         var (gotPikachu, gotStaryu) = (await Pokemon(factory, pikachu), await Pokemon(factory, staryu));
-        (gotPikachu.OwnerId.Value, gotPikachu.OriginalTrainerId.Value).ShouldBe((misty.Id, ash.Id));
-        (gotStaryu.OwnerId.Value, gotStaryu.OriginalTrainerId.Value).ShouldBe((ash.Id, misty.Id));
+        (gotPikachu.OwnerId!.Value.Value, gotPikachu.OriginalTrainerId.Value).ShouldBe((misty.Id, ash.Id));
+        (gotStaryu.OwnerId!.Value.Value, gotStaryu.OriginalTrainerId.Value).ShouldBe((ash.Id, misty.Id));
         (await CaughtTwo(ash)).Entries.Select(entry => entry.SpeciesId).ShouldBe([25, 120]);
         (await CaughtTwo(misty)).Entries.Select(entry => entry.SpeciesId).ShouldBe([25, 120]);
     }
@@ -103,9 +103,9 @@ public sealed class TradeTests(ApiFactory factory)
 
         responses.Select(response => response.StatusCode).ShouldBe([HttpStatusCode.NoContent, HttpStatusCode.Conflict], ignoreOrder: true);
         var mistyWon = responses[0].StatusCode == HttpStatusCode.NoContent;
-        (await Pokemon(factory, pikachu)).OwnerId.Value.ShouldBe(mistyWon ? misty.Id : brock.Id);
-        (await Pokemon(factory, staryu)).OwnerId.Value.ShouldBe(mistyWon ? ash.Id : misty.Id);
-        (await Pokemon(factory, onix)).OwnerId.Value.ShouldBe(mistyWon ? brock.Id : ash.Id);
+        (await Pokemon(factory, pikachu)).OwnerId!.Value.Value.ShouldBe(mistyWon ? misty.Id : brock.Id);
+        (await Pokemon(factory, staryu)).OwnerId!.Value.Value.ShouldBe(mistyWon ? ash.Id : misty.Id);
+        (await Pokemon(factory, onix)).OwnerId!.Value.Value.ShouldBe(mistyWon ? brock.Id : ash.Id);
     }
 
     [Fact]
@@ -167,8 +167,8 @@ public sealed class TradeTests(ApiFactory factory)
 
         await (await Act(misty, trade, "accept")).ShouldBe(HttpStatusCode.InternalServerError);
 
-        (await Pokemon(host, pikachu)).OwnerId.Value.ShouldBe(ash.Id);
-        (await Pokemon(host, staryu)).OwnerId.Value.ShouldBe(misty.Id);
+        (await Pokemon(host, pikachu)).OwnerId!.Value.Value.ShouldBe(ash.Id);
+        (await Pokemon(host, staryu)).OwnerId!.Value.Value.ShouldBe(misty.Id);
         (await Trades(ash)).Open.ShouldHaveSingleItem();
     }
 
@@ -184,7 +184,7 @@ public sealed class TradeTests(ApiFactory factory)
 
         await (await Act(misty, trade, "accept")).ShouldBe(HttpStatusCode.NoContent);
 
-        (await Pokemon(host, pikachu)).OwnerId.Value.ShouldBe(misty.Id);
+        (await Pokemon(host, pikachu)).OwnerId!.Value.Value.ShouldBe(misty.Id);
         await TestHost.EventuallyAsync(() => Task.FromResult(notifier.Completed.Distinct().Count()), players => players == 2);
         notifier.Failed.ShouldBeTrue();
     }
@@ -206,7 +206,7 @@ public sealed class TradeTests(ApiFactory factory)
 
         (await (await Act(misty, trade, "accept")).ShouldBe(HttpStatusCode.Conflict)).Code().ShouldBe("trade.pokemon_moved");
 
-        (await Pokemon(factory, staryu)).OwnerId.Value.ShouldBe(misty.Id);
+        (await Pokemon(factory, staryu)).OwnerId!.Value.Value.ShouldBe(misty.Id);
     }
 
     [Fact]
@@ -293,6 +293,8 @@ public sealed class TradeTests(ApiFactory factory)
         public Task TradeOffered(PlayerId player, Guid tradeId, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task TradeClosed(PlayerId player, Guid tradeId, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task GiftReceived(PlayerId player, Guid pokemonId, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task TradeCompleted(PlayerId player, Guid tradeId, CancellationToken cancellationToken)
         {

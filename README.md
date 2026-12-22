@@ -76,7 +76,7 @@ The architecture tests check most of these.
 - **The `DbContext` is the unit of work and the repository.** Handlers use it directly. There is no wrapper.
 - **Only the pipeline saves,** one time, after a success. A handler that refuses changes nothing.
 - **A command changes one aggregate.** Only in-transaction handlers change others.
-- **Concurrency:** each aggregate has a `uint RowVersion` (`IsRowVersion()`, Postgres `xmin`). Two changes at the same time give one success and one 409. Trades also lock their two Pokémon rows (`ITradeLock`), so an offer cannot appear while the trade commits.
+- **Concurrency:** each aggregate has a `uint RowVersion` (`IsRowVersion()`, Postgres `xmin`). Two changes at the same time give one success and one 409. A rule about more than one aggregate locks the rows first (`IRowLocks`): an offer cannot appear while a trade commits, and two requests cannot give away the last two Pokémon.
 - **Refusals are values:** `Result<T>` with an `Error`. Exceptions are for bugs and conflicts.
 - **The player is part of each lookup.** The encounter, Pokémon or trade of somebody else is a 404.
 - **The cache holds only what can be old for a moment:** the species and the Pokédex. Never ownership or trades. The game works without Redis, except for live messages.

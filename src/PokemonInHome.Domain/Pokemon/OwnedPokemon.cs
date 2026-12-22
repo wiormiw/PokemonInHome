@@ -1,6 +1,7 @@
 using PokemonInHome.Domain.Abstractions;
 using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Results;
 using PokemonInHome.Domain.Species;
 
 namespace PokemonInHome.Domain.Pokemon;
@@ -10,7 +11,8 @@ public sealed class OwnedPokemon : AggregateRoot<OwnedPokemonId>
 {
     private OwnedPokemon() { }
 
-    public PlayerId OwnerId { get; private set; }
+    /// <summary>Null after a release. The row stays, because old trades show it.</summary>
+    public PlayerId? OwnerId { get; private set; }
 
     /// <summary>The player who caught it. It stays the same after a trade.</summary>
     public PlayerId OriginalTrainerId { get; private init; }
@@ -41,4 +43,26 @@ public sealed class OwnedPokemon : AggregateRoot<OwnedPokemonId>
 
     /// <summary>Only an accepted trade calls this.</summary>
     public void TransferTo(PlayerId newOwner) => OwnerId = newOwner;
+
+    /// <summary>The owner sets it free. A player always keeps one Pokémon.</summary>
+    public Result<Success> Release(bool isLast)
+    {
+        if (OwnerId is not { } owner) return OwnedPokemonErrors.NotFound(Id);
+        if (isLast) return OwnedPokemonErrors.LastOne;
+
+        OwnerId = null;
+        Raise(new PokemonReleased(Id.Value, owner.Value));
+        return Success.Value;
+    }
+
+    public Result<Success> GiftTo(PlayerId recipient, bool isLast)
+    {
+        if (OwnerId is not { } owner) return OwnedPokemonErrors.NotFound(Id);
+        if (recipient == owner) return ValidationError.For("trainerName", "This Pokémon is yours already.");
+        if (isLast) return OwnedPokemonErrors.LastOne;
+
+        OwnerId = recipient;
+        Raise(new PokemonGifted(Id.Value, SpeciesId.Value, owner.Value, recipient.Value));
+        return Success.Value;
+    }
 }

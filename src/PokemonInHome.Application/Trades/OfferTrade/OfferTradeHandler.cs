@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PokemonInHome.Application.Abstractions.Identity;
 using PokemonInHome.Application.Abstractions.Messaging;
+using PokemonInHome.Application.Abstractions.Persistence;
 using PokemonInHome.Application.Common;
 using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Results;
@@ -8,7 +9,7 @@ using PokemonInHome.Domain.Trades;
 
 namespace PokemonInHome.Application.Trades.OfferTrade;
 
-internal sealed class OfferTradeHandler(DbContext db, ICurrentUser user, ITradeLock locks) : ICommandHandler<OfferTradeCommand, IdResponse>
+internal sealed class OfferTradeHandler(DbContext db, ICurrentUser user, IRowLocks locks) : ICommandHandler<OfferTradeCommand, IdResponse>
 {
     public async Task<Result<IdResponse>> Handle(OfferTradeCommand command, CancellationToken cancellationToken)
     {
@@ -21,7 +22,7 @@ internal sealed class OfferTradeHandler(DbContext db, ICurrentUser user, ITradeL
         // shortcut: parallel requests can pass this limit by a few, add a lock on the player if that ever matters
         if (open.Count >= TradeOffer.MaxOpen) return TradeErrors.TooManyOpen;
 
-        await locks.KeepOwnersAsync(offeredId, requestedId, cancellationToken);
+        await locks.KeepOwnersAsync([offeredId, requestedId], cancellationToken);
         if (await db.FindAsync<OwnedPokemon>([offeredId], cancellationToken) is not { } offered) return OwnedPokemonErrors.NotFound(offeredId);
         if (await db.FindAsync<OwnedPokemon>([requestedId], cancellationToken) is not { } requested) return OwnedPokemonErrors.NotFound(requestedId);
 

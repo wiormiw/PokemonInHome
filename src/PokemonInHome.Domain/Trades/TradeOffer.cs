@@ -27,13 +27,14 @@ public sealed class TradeOffer : AggregateRoot<TradeOfferId>
     public static Result<TradeOffer> Create(PlayerId proposer, OwnedPokemon offered, OwnedPokemon requested)
     {
         if (offered.OwnerId != proposer) return OwnedPokemonErrors.NotFound(offered.Id);
-        if (requested.OwnerId == proposer) return ValidationError.For("requestedPokemonId", "This Pokémon is yours already.");
+        if (requested.OwnerId is not { } recipient) return OwnedPokemonErrors.NotFound(requested.Id);
+        if (recipient == proposer) return ValidationError.For("requestedPokemonId", "This Pokémon is yours already.");
 
         var offer = new TradeOffer
         {
             Id = TradeOfferId.New(),
             ProposerId = proposer,
-            RecipientId = requested.OwnerId,
+            RecipientId = recipient,
             OfferedPokemonId = offered.Id,
             RequestedPokemonId = requested.Id,
             State = TradeState.Open,
