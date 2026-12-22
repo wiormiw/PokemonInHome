@@ -4,6 +4,7 @@ using PokemonInHome.Application.Abstractions.Messaging;
 using PokemonInHome.Application.Species;
 using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Results;
 using PokemonInHome.Domain.Species;
 
@@ -28,7 +29,7 @@ internal sealed class StartEncounterHandler(DbContext db, ICurrentUser user, Spe
 
         var species = SpeciesPicker.Pick(candidates, command.Place is null ? 0 : await PatienceAsync(candidates, now, cancellationToken), random);
         var level = command.Place is { } home && PlaceLevels.Of(home) is var (min, max) ? random.Next(min, max + 1) : EncounterRules.LegendLevel;
-        var encounter = Encounter.Start(user.Id, new SpeciesId(species.Id), level, Ivs.Roll(random), now, random.NextDouble() < EncounterRules.ShinyChance);
+        var encounter = Encounter.Start(user.Id, new SpeciesId(species.Id), level, Ivs.Roll(random), now, random.NextDouble() < EncounterRules.ShinyChance, NatureRules.Roll(random));
         db.Add(encounter);
         return new EncounterResponse(encounter.Id.Value, species.Id, level, encounter.ExpiresAt, encounter.IsShiny);
     }

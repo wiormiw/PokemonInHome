@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
-	import { api, ApiError, type Battle, type BattleAction, type BattleSide, explain, post, type TurnEvent } from '#lib/api.ts';
-	import { activeOf, apply, hasNewTurn, movesOf, sidesOf } from '#lib/battles.ts';
+	import { api, ApiError, type Attack, type Battle, type BattleAction, type BattleSide, explain, type Fighter, post, type TurnEvent } from '#lib/api.ts';
+	import { activeOf, apply, attackOf, hasNewTurn, movesOf, sidesOf } from '#lib/battles.ts';
 	import { lookOf } from '#lib/game/trainer.ts';
 	import type { Game } from '#lib/game/game.svelte.ts';
 	import { calm, move, sleep } from '#lib/game/pixels.ts';
@@ -177,6 +177,17 @@
 			await move(image(side), [{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.8)', opacity: 0 }], 420, 'ease-in');
 			return sleep(calm ? 400 : 500);
 		}
+		if (event.kind === 'Heal') {
+			shown = apply(shown!, event);
+			say(`${name} rests`, `${event.healed} HP are back`);
+			room.burst(mine ? 0 : 1, 18, '#a8e08f');
+			return sleep(calm ? 700 : 900);
+		}
+		if (event.kind === 'Slowed') {
+			shown = apply(shown!, event);
+			say(`${name} is slow now`, 'Until it goes out');
+			return sleep(calm ? 700 : 800);
+		}
 		const way = mine ? 1 : -1;
 		say(`${name} attacks`, `${event.type}, with all it has`);
 		await move(image(side), [{ transform: 'none' }, { transform: `translate(${-8 * way}px, 4px)`, offset: 0.3 }, { transform: `translate(${34 * way}px, ${-14 * way}px)`, offset: 0.6 }, { transform: 'none' }], 420, 'ease-in-out');
@@ -225,7 +236,10 @@
 		void update();
 	}
 
-	const label = (move: ReturnType<typeof movesOf>[number]) => (move.action === 'Quick' ? ['Quick', 'Goes first'] : [move.type!, 'Strong']);
+	const label = (action: BattleAction, { speciesId, healsLeft }: Fighter) => {
+		const [name, hint] = attackOf(action as Attack, game.species.get(speciesId)!);
+		return [name, action === 'Heal' ? `Heals half, ${healsLeft} left` : hint];
+	};
 </script>
 
 <svelte:window bind:innerHeight={height} onresize={() => room?.resize(innerWidth, innerHeight)} />
@@ -233,7 +247,7 @@
 {#snippet health(side: BattleSide, where: Side)}
 	{const one = $derived(activeOf(side))}
 	<div class={['hp', where, one.hp / one.maxHp < 0.3 && 'low']} style:--left={one.hp / one.maxHp}>
-		<b>{nameOf(one.speciesId)}</b>{one.hp} of {one.maxHp} HP<i></i>
+		<b>{nameOf(one.speciesId)}</b>{one.hp} of {one.maxHp} HP{one.isSlowed ? ', slow' : ''}<i></i>
 		<span role="img" aria-label={`${side.team.filter((each) => each.hp > 0).length} of ${side.team.length} can fight`}>{#each side.team as each (each.slot)}<u class={{ out: !each.hp }}></u>{/each}</span>
 	</div>
 {/snippet}
@@ -262,7 +276,7 @@
 						{const moves = $derived(movesOf(sides.mine))}
 						<div class="pair">
 							{#each moves.filter((one) => !one.slot) as one (one.action)}
-								{const [name, hint] = $derived(label(one))}
+								{const [name, hint] = $derived(label(one.action, activeOf(sides.mine)))}
 								<button class="go" onclick={() => choose(one.action)}>{name}<small>{hint}</small></button>
 							{/each}
 						</div>

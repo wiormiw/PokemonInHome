@@ -27,5 +27,5 @@ public static class BattleErrors
 
     public static ConflictError TooLate => new("battle.too_late", "The time for this turn is over.");
 
-    public static ConflictError MoveNotPossible => new("battle.move_not_possible", "This Pokémon has no second type, or you cannot switch to that one.");
+    public static ConflictError MoveNotPossible => new("battle.move_not_possible", "This Pokémon cannot do that now.");
 }

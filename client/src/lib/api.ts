@@ -4,11 +4,16 @@ import type { Place, Region } from '#lib/game/land.ts';
 /** Places in the lists of game/tailor.ts. Without one the trainer did not choose yet. */
 export type TrainerLook = { body: number; skin: number; eyes: number; hair: number; hairColor: number; hat: number; shirt: number; shirtColor: number; pants: number; pantsColor: number; shoes: number };
 export type Passport = { trainerId: number; trainerName: string; hometown: Region; region: Region; openRegions: Region[]; canOpenRegion: boolean; look?: TrainerLook };
+/** Cover is the type of the attack against what beats this species. */
+export type Types = { type1: string; type2?: string; cover: string };
 /** A legend has no place. */
-export type Species = { id: number; name: string; captureRate: number; region: Region; place?: Place };
+export type Species = { id: number; name: string; captureRate: number; region: Region; place?: Place } & Types;
 export type Pokedex = { entries: { speciesId: number; caughtAt?: string; hasShiny: boolean }[] };
 export type Encounter = { id: string; speciesId: number; level: number; expiresAt: string; isShiny: boolean };
-export type Owned = { id: string; speciesId: number; level: number; caughtAt: string; isShiny: boolean; nickname?: string; originalTrainer: string };
+/** 10% more of one stat and 10% less of another, or neither. */
+export type Nature = { name: string; more?: string; less?: string };
+/** Moves are only there for my own, and only after I chose. */
+export type Owned = { id: string; speciesId: number; level: number; caughtAt: string; isShiny: boolean; nickname?: string; originalTrainer: string; nature: Nature; moves?: Attack[] };
 export type Card = {
 	code: string; speciesId: number; speciesName: string; level: number; isShiny: boolean; isLegend: boolean; isRare: boolean;
 	caughtBy: string; trainerId: number; caughtAt: string; state: 'WithTrainer' | 'WithSomebodyElse' | 'Free';
@@ -27,12 +32,14 @@ export type BattleSummary = { id: string; state: BattleState; challenger: string
 type TeamMember = { speciesId: number; isShiny: boolean; hasFainted: boolean };
 export type FinishedBattle = { id: string; challenger: string; opponent: string; winner?: string; createdAt: string; challengerTeam: TeamMember[]; opponentTeam: TeamMember[] };
 export type BattleRecord = { won: number; lost: number; drawn: number; open: BattleSummary[]; finished: FinishedBattle[]; lastTeam: string[] };
-export type Fighter = { slot: number; pokemonId: string; speciesId: number; type1: string; type2?: string; hp: number; maxHp: number; isShiny: boolean };
+/** Moves and healsLeft are only there for my own. */
+export type Fighter = { slot: number; pokemonId: string; speciesId: number; type1: string; type2?: string; hp: number; maxHp: number; isShiny: boolean; isSlowed: boolean; moves?: Attack[]; healsLeft?: number };
 export type BattleSide = { trainer: string; ready: boolean; activeSlot: number; team: Fighter[] };
-export type TurnEvent = { kind: 'Attack' | 'Faint' | 'Switch'; byChallenger: boolean; slot: number; type?: string; damage?: number; effectiveness?: number; missed?: boolean };
+export type TurnEvent = { kind: 'Attack' | 'Faint' | 'Switch' | 'Heal' | 'Slowed'; byChallenger: boolean; slot: number; type?: string; damage?: number; effectiveness?: number; missed?: boolean; healed?: number };
 /** Without a winner at the end it is a draw. */
 export type Battle = { id: string; state: BattleState; turn: number; deadline: string; challenger: BattleSide; opponent: BattleSide; winner?: string; lastTurn: TurnEvent[] };
-export type BattleAction = 'Quick' | 'Primary' | 'Secondary' | 'SwitchTo1' | 'SwitchTo2' | 'SwitchTo3' | 'Auto';
+export type Attack = 'Quick' | 'Primary' | 'Secondary' | 'Heavy' | 'Cover' | 'Slow' | 'Heal';
+export type BattleAction = Attack | 'SwitchTo1' | 'SwitchTo2' | 'SwitchTo3' | 'Auto';
 
 /** Longer than the 10 seconds that the server gives itself, so a late answer is still heard. */
 const PATIENCE = 20_000;

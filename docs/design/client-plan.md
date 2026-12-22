@@ -99,11 +99,11 @@ Nothing covers the trainer. The place and its count are a small sign in the corn
 1. **Map:** walk, bump, throw, catch. Each place has its own scene for the encounter.
 2. **Catch card:** the Pokémon in the light in which it was caught. The frame tells the kind: green for a common one, silver for a rare one, gold for a legend, five colors for a shiny one. Trainer name, trainer ID and a code are on it. "Save picture" gives an image of 1080 x 1350 to share. **The proof is not the picture but the code:** `/card/{code}` in the client opens without an account and shows what the server knows. A wrong code says "Not from this game".
 3. **Passport:** who I am, my stamps, and the way to another region.
-4. **Box:** a small garden where every caught Pokémon lives, newest first, also many of one species. One of them has its nickname, gift, trade and release. Release and gift ask first, because they are final. A gift that arrives is wrapped, with the name of the friend on it, and comes before the box, so the box does not tell what is in it. The last one cannot leave.
+4. **Box:** a small garden where every caught Pokémon lives, newest first, also many of one species. One of them has its nature, its three attacks, nickname, gift, trade and release. Release and gift ask first, because they are final. A gift that arrives is wrapped, with the name of the friend on it, and comes before the box, so the box does not tell what is in it. The last one cannot leave.
 5. **Pokédex:** one place for each species: number, shadow when seen, color when caught.
 6. **Friends:** known trainers, questions, news. A gift, trade or challenge that arrives live shows up on any screen.
 7. **Trades:** from a friend, also when they are not online: first one of theirs, then one of mine, then both side by side. An offer for me shows the same two cards before the yes, because a trade is final. What is new for the Pokédex says so.
-8. **Battle room:** both trainers and one Pokémon on each side, two or three attacks and a switch. The turn plays back step by step from `lastTurn`. **Auto** plays on by itself until I take over.
+8. **Battle room:** both trainers and one Pokémon on each side, the three attacks that I chose in the box and a switch. Slow shows beside the HP. The turn plays back step by step from `lastTurn`. **Auto** plays on by itself until I take over.
 9. **Sign in:** a small panel over the living scene, after "Let's go". Then the hometown.
 
 On a desktop the world fills the window and the controls stay in one narrow column.

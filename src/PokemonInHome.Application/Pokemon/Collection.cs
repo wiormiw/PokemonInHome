@@ -24,7 +24,7 @@ internal static class Collection
                 new IvsResponse(pokemon.Ivs.Hp, pokemon.Ivs.Attack, pokemon.Ivs.Defense, pokemon.Ivs.SpecialAttack, pokemon.Ivs.SpecialDefense, pokemon.Ivs.Speed),
                 // Only for the rows of the page: a late page of a large collection does not look up the names before it.
                 db.Set<Player>().Where(player => player.Id == pokemon.OriginalTrainerId).Select(player => player.Name.Value).First(),
-                pokemon.CaughtAt, pokemon.IsShiny))
+                pokemon.CaughtAt, pokemon.IsShiny, NatureResponse.Of(pokemon.Nature), pokemon.Moves))
             .ToListAsync(cancellationToken);
         return new PagedResponse<PokemonResponse>(items, page, pageSize, await owned.CountAsync(cancellationToken));
     }

@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { api, type Owned, post } from '#lib/api.ts';
+	import { api, type Attack, type Owned, post } from '#lib/api.ts';
+	import { attackOf, KNOWN, poolOf } from '#lib/battles.ts';
 	import { give, moreOf, release } from '#lib/collection.ts';
 	import { called as calledBy, type Game } from '#lib/game/game.svelte.ts';
 	import { lawn } from '#lib/game/ground.ts';
@@ -24,6 +25,8 @@
 	/** Choosing a friend for a gift, and then their name. */
 	let giving = $state(false);
 	let friend = $state('');
+	/** The attacks that I am choosing, or nothing when I am not. */
+	let picked = $state.raw<Attack[]>();
 	let busy = $state(false);
 	let head: HTMLHeadingElement;
 
@@ -32,9 +35,13 @@
 	const level = (of: Owned) => `${of.isShiny ? 'Shiny, level' : 'Level'} ${of.level}`;
 	const friends = $derived(game.friends.filter((one) => one.state === 'Friend'));
 	const gift = $derived(friend ? `It goes to ${friend} for ever, and you get nothing back` : friends.length ? 'Who gets it?' : 'You need a friend first. Ask somebody with their name');
+	const typesOf = (of: Owned) => game.species.get(of.speciesId)!;
+	const attacks = (of: Owned) => of.moves ?? poolOf(typesOf(of)).slice(0, KNOWN);
+	const stat = (name: string) => name.replace(/(?<=.)[A-Z]/g, ' $&').toLowerCase();
+	const nature = ({ nature: { name, more, less } }: Owned) => (more ? `${name}: more ${stat(more)}, less ${stat(less!)}` : `${name}: balanced`);
 	const count = $derived(total === undefined ? 'Calling everybody' : total ? `${total} Pokémon live here. There is always room for one more` : 'Nobody lives here yet. Go and catch the first one');
 	const about = (of: Owned) =>
-		`${of.nickname ? `${kind(of)}. ` : ''}${level(of)}. ${of.originalTrainer === game.passport!.trainerName ? 'You caught it' : `${of.originalTrainer} caught it`} on ${longDate(of.caughtAt)}`;
+		`${of.nickname ? `${kind(of)}. ` : ''}${level(of)}. ${of.originalTrainer === game.passport!.trainerName ? 'You caught it' : `${of.originalTrainer} caught it`} on ${longDate(of.caughtAt)}. ${nature(of)}`;
 
 	/** Runs one question to the server. The words say what went wrong, and nothing on the screen gets lost. */
 	async function ask(what: () => Promise<void>) {
@@ -65,6 +72,7 @@
 		one = next;
 		line = code = '';
 		asking = giving = false;
+		picked = undefined;
 		friend = '';
 		nickname = next?.nickname ?? '';
 		await tick();
@@ -82,6 +90,23 @@
 			list = list.map((other) => (other.id === before.id ? after : other));
 			one = after;
 			line = name ? `It listens to ${name} now` : `It is only ${kind(after)} again`;
+		});
+	};
+
+	async function pick(next?: Attack[]) {
+		[picked, line] = [next, ''];
+		await tick();
+		head.focus();
+	}
+	const learn = () => {
+		const before = one!;
+		const moves = picked!;
+		return ask(async () => {
+			await api(`/pokemon/${before.id}/moves`, { moves }, 'PUT');
+			one = { ...before, moves };
+			list = list.map((other) => (other.id === before.id ? one! : other));
+			await pick();
+			line = `${called(before)} is ready for the next battle`;
 		});
 	};
 
@@ -115,13 +140,25 @@
 
 <Sheet labelledby="boxName" onclose={() => game.closeDialog('box')}>
 	<h2 id="boxName" tabindex="-1" bind:this={head}>{one ? called(one) : 'Your box'}</h2>
-	<p class="soft" aria-live="polite">{line || (one ? (asking ? `${called(one)} goes back to the wild, for ever. You cannot undo this` : giving ? gift : about(one)) : count)}</p>
+	<p class="soft" aria-live="polite">{line || (one ? (asking ? `${called(one)} goes back to the wild, for ever. You cannot undo this` : giving ? gift : picked ? `Choose ${KNOWN} attacks for its battles. ${picked.length} of ${KNOWN}` : about(one)) : count)}</p>
 	{#if one}
 		<div class="portrait" style:background-image={grass}><img src={sprite(one.speciesId, { shiny: one.isShiny, moving: true })} alt={`${one.isShiny ? 'Shiny ' : ''}${kind(one)}`} /></div>
 		{#if asking}
 			<div class="act">
 				<button class="quiet" disabled={busy} onclick={letGo}>Let {called(one)} go</button>
 				<button class="go" disabled={busy} onclick={() => (asking = false)}>Keep it</button>
+			</div>
+		{:else if picked}
+			<div class="act attacks">
+				{#each poolOf(typesOf(one)) as attack (attack)}
+					{const [name, hint] = $derived(attackOf(attack, typesOf(one)))}
+					{const on = $derived(picked.includes(attack))}
+					<button class="quiet" aria-pressed={on} disabled={!on && picked.length === KNOWN} onclick={() => (picked = on ? picked!.filter((other) => other !== attack) : [...picked!, attack])}>{name}<small>{hint}</small></button>
+				{/each}
+			</div>
+			<div class="act">
+				<button class="go" disabled={busy || picked.length < KNOWN} onclick={learn}>Learn these</button>
+				<button class="quiet" disabled={busy} onclick={() => pick()}>Leave it as it is</button>
 			</div>
 		{:else if friend}
 			<div class="act">
@@ -144,6 +181,7 @@
 				<button class="quiet" disabled={busy}>Save name</button>
 			</form>
 			<div class="act">
+				<button class="quiet" onclick={() => pick(attacks(one!))}>Change its attacks<small>{attacks(one).map((each) => attackOf(each, typesOf(one!))[0]).join(', ')}</small></button>
 				{#if code}
 					<a class="quiet" href={resolve('/card/[[code]]', { code })} target="_blank">Open the card {spacedCode(code)}</a>
 				{:else}
@@ -175,7 +213,7 @@
 		{/if}
 	{/if}
 	<div class="sticky">
-		{#if one}{#if !asking && !giving}<button class="go" onclick={() => show()}>Back to the box</button>{/if}{:else}<button class="go" onclick={() => game.closeDialog('box')}>Back to the map</button>{/if}
+		{#if one}{#if !asking && !giving && !picked}<button class="go" onclick={() => show()}>Back to the box</button>{/if}{:else}<button class="go" onclick={() => game.closeDialog('box')}>Back to the map</button>{/if}
 	</div>
 </Sheet>
 
@@ -198,6 +236,11 @@
 	.act { margin-bottom: 14px; }
 	.who { grid-template-columns: 40px auto; justify-content: start; gap: 12px; min-height: 56px; overflow-wrap: anywhere; text-align: left; }
 	.who canvas { width: 40px; image-rendering: pixelated; }
+	.attacks { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+	.act small { display: block; font-size: .875rem; line-height: 1.25; }
+	.act button:has(small) { align-content: center; gap: 2px; padding: 8px 10px; }
+	.attacks [aria-pressed='true'] { background: var(--panel-ink); color: var(--panel); }
 	.act p { color: var(--panel-muted); }
+	.go:disabled { background: var(--panel-2); color: var(--panel-muted); cursor: default; }
 	.quiet:disabled { color: var(--panel-muted); cursor: default; }
 </style>

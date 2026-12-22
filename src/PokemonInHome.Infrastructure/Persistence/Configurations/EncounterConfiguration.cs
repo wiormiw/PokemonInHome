@@ -14,6 +14,7 @@ internal sealed class EncounterConfiguration : IEntityTypeConfiguration<Encounte
         builder.Property(encounter => encounter.Id).ValueGeneratedNever();
         builder.Property(encounter => encounter.State).HasConversion<string>().HasMaxLength(10);
         builder.ComplexProperty(encounter => encounter.Ivs);
+        builder.Property(encounter => encounter.Nature).HasConversion<string>().HasMaxLength(10);
         builder.HasOne<Player>().WithMany().HasForeignKey(encounter => encounter.PlayerId);
         builder.HasOne<PokemonSpecies>().WithMany().HasForeignKey(encounter => encounter.SpeciesId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(encounter => new { encounter.PlayerId, encounter.StartedAt });

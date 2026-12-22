@@ -16,7 +16,7 @@ public sealed class SpeciesTests(ApiFactory factory)
         var species = (await player.Client.GetFromJsonAsync<SpeciesResponse[]>("/api/species", Ct)).ShouldNotBeNull();
 
         species.Select(one => one.Id).ShouldBe(Enumerable.Range(1, 386));
-        species[0].ShouldBe(new SpeciesResponse(1, "Bulbasaur", "Grass", "Poison", 45, 49, 49, 65, 65, 45, 45, Region.Kanto, Place.Meadow));
+        species[0].ShouldBe(new SpeciesResponse(1, "Bulbasaur", "Grass", "Poison", 45, 49, 49, 65, 65, 45, 45, Region.Kanto, Place.Meadow, "Rock"));
         species[121].Name.ShouldBe("Mr. Mime");
         species[149].ShouldSatisfyAllConditions(mewtwo => mewtwo.Name.ShouldBe("Mewtwo"), mewtwo => mewtwo.Type2.ShouldBeNull(), mewtwo => mewtwo.CaptureRate.ShouldBe(3));
         species[150].ShouldSatisfyAllConditions(mew => mew.Name.ShouldBe("Mew"), mew => mew.CaptureRate.ShouldBe(45));

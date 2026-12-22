@@ -14,6 +14,7 @@ internal sealed class FighterConfiguration : IEntityTypeConfiguration<Fighter>
         builder.Property(one => one.Slot).ValueGeneratedNever();
         builder.Property(one => one.Type1).HasConversion<string>().HasMaxLength(10);
         builder.Property(one => one.Type2).HasConversion<string>().HasMaxLength(10);
+        builder.PrimitiveCollection(one => one.Moves).ElementType(move => move.HasConversion<string>());
         builder.HasOne<OwnedPokemon>().WithMany().HasForeignKey(one => one.PokemonId);
     }
 }

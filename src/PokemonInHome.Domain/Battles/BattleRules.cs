@@ -13,10 +13,6 @@ public static class BattleRules
     /// <summary>After this the battle is a draw. Two players who only switch cannot keep their Pokémon in it forever.</summary>
     public const int MaxTurns = 100;
 
-    public const int QuickPower = 40;
-    public const int StrongPower = 80;
-    public const double StrongAccuracy = 0.9;
-
     /// <summary>An attack of its own type does more damage.</summary>
     private const double SameTypeBonus = 1.5;
 

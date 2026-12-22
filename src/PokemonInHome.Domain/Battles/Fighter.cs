@@ -39,11 +39,21 @@ public sealed class Fighter
 
     public int Hp { get; private set; }
 
+    /// <summary>The attacks that it can use here. A change in the box counts for the next battle.</summary>
+    public IReadOnlyList<BattleAction> Moves { get; private init; } = [];
+
+    public int HealsLeft { get; private set; }
+
+    public bool IsSlowed { get; private set; }
+
+    public int SpeedNow => IsSlowed ? Speed / 2 : Speed;
+
     public bool HasFainted => Hp == 0;
 
     public static Fighter From(OwnedPokemon pokemon, PokemonSpecies species)
     {
         var hp = BattleRules.HpOf(species.Hp, pokemon.Ivs.Hp);
+        var nature = pokemon.Nature;
         return new Fighter
         {
             PokemonId = pokemon.Id,
@@ -53,15 +63,30 @@ public sealed class Fighter
             Type2 = species.Type2,
             MaxHp = hp,
             Hp = hp,
-            Attack = BattleRules.StatOf(species.Attack, pokemon.Ivs.Attack),
-            Defense = BattleRules.StatOf(species.Defense, pokemon.Ivs.Defense),
-            SpecialAttack = BattleRules.StatOf(species.SpecialAttack, pokemon.Ivs.SpecialAttack),
-            SpecialDefense = BattleRules.StatOf(species.SpecialDefense, pokemon.Ivs.SpecialDefense),
-            Speed = BattleRules.StatOf(species.Speed, pokemon.Ivs.Speed),
+            Moves = pokemon.Moves ?? MoveRules.FirstOf(species.Type2),
+            HealsLeft = MoveRules.MaxHeals,
+            Attack = nature.On(Stat.Attack, BattleRules.StatOf(species.Attack, pokemon.Ivs.Attack)),
+            Defense = nature.On(Stat.Defense, BattleRules.StatOf(species.Defense, pokemon.Ivs.Defense)),
+            SpecialAttack = nature.On(Stat.SpecialAttack, BattleRules.StatOf(species.SpecialAttack, pokemon.Ivs.SpecialAttack)),
+            SpecialDefense = nature.On(Stat.SpecialDefense, BattleRules.StatOf(species.SpecialDefense, pokemon.Ivs.SpecialDefense)),
+            Speed = nature.On(Stat.Speed, BattleRules.StatOf(species.Speed, pokemon.Ivs.Speed)),
         };
     }
 
     internal void Join(BattleId battle, bool isChallenger, int slot) => (BattleId, IsChallenger, Slot) = (battle, isChallenger, slot);
 
     internal void Take(int damage) => Hp = Math.Max(0, Hp - damage);
+
+    /// <summary>The HP that came back.</summary>
+    internal int Rest()
+    {
+        HealsLeft--;
+        var healed = Math.Min(MaxHp / 2, MaxHp - Hp);
+        Hp += healed;
+        return healed;
+    }
+
+    internal void SlowDown() => IsSlowed = true;
+
+    internal void GoOut() => IsSlowed = false;
 }

@@ -16,6 +16,18 @@ public enum BattleAction
     SwitchTo2,
     SwitchTo3,
 
-    /// <summary>The server takes the attack that does the most to the Pokémon on the other side. It never switches.</summary>
+    /// <summary>The server takes the attack that does the most to the Pokémon on the other side, or a rest when it is low. It never switches.</summary>
     Auto,
+
+    /// <summary>The strongest attack, of the first type. It misses often.</summary>
+    Heavy,
+
+    /// <summary>Always hits, and beats the types that beat this Pokémon.</summary>
+    Cover,
+
+    /// <summary>A weak attack of the first type that always hits and makes the other one slow until it goes out.</summary>
+    Slow,
+
+    /// <summary>A rest that gives half of the HP back.</summary>
+    Heal,
 }

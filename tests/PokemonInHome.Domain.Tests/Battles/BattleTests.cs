@@ -18,17 +18,21 @@ public sealed class BattleTests
     private static readonly PokemonSpecies Gyarados = new(new(130), "Gyarados", PokemonType.Water, PokemonType.Flying, 20, 125, 79, 60, 100, 81, 45, Place.Meadow);
     private static readonly PokemonSpecies Onix = new(new(95), "Onix", PokemonType.Rock, PokemonType.Ground, 35, 45, 160, 30, 45, 70, 45, Place.Meadow);
 
-    private static Fighter Of(PlayerId owner, PokemonSpecies species)
+    private static Fighter Of(PlayerId owner, PokemonSpecies species, Nature nature = Nature.Hardy, params BattleAction[] moves)
     {
-        var encounter = Encounter.Start(owner, species.Id, 5, new Ivs(0, 0, 0, 0, 0, 0), Now);
+        var encounter = Encounter.Start(owner, species.Id, 5, new Ivs(0, 0, 0, 0, 0, 0), Now, nature: nature);
         encounter.Throw(255, new Rolls(0), Now);
-        return Fighter.From(OwnedPokemon.FromEncounter(encounter, Now), species);
+        var pokemon = OwnedPokemon.FromEncounter(encounter, Now);
+        if (moves.Length > 0) pokemon.Learn(moves, species).Value.ShouldBeOfType<Success>();
+        return Fighter.From(pokemon, species);
     }
 
-    private static Battle Active(PokemonSpecies[] ash, PokemonSpecies[] misty)
+    private static Battle Active(PokemonSpecies[] ash, PokemonSpecies[] misty) => Active([.. ash.Select(one => Of(Ash, one))], [.. misty.Select(one => Of(Misty, one))]);
+
+    private static Battle Active(Fighter[] ash, Fighter[] misty)
     {
-        var battle = Battle.Challenge(Ash, Misty, [.. ash.Select(one => Of(Ash, one))], Now).Value.ShouldBeOfType<Battle>();
-        battle.Accept(Misty, [.. misty.Select(one => Of(Misty, one))], Now).Value.ShouldBeOfType<Success>();
+        var battle = Battle.Challenge(Ash, Misty, ash, Now).Value.ShouldBeOfType<Battle>();
+        battle.Accept(Misty, misty, Now).Value.ShouldBeOfType<Success>();
         return battle;
     }
 
@@ -79,6 +83,109 @@ public sealed class BattleTests
 
         battle.LastTurn[0].Type.ShouldBe(PokemonType.Normal);
         battle.WinnerId.ShouldBe(Ash);
+    }
+
+    [Fact]
+    public void A_nature_gives_a_tenth_of_one_stat_and_takes_it_from_another()
+    {
+        var (plain, timid) = (Of(Ash, Pikachu), Of(Ash, Pikachu, Nature.Timid));
+
+        (timid.Speed, timid.Attack).ShouldBe((plain.Speed * 110 / 100, plain.Attack * 90 / 100));
+        (timid.Defense, timid.SpecialAttack, timid.SpecialDefense, timid.MaxHp).ShouldBe((plain.Defense, plain.SpecialAttack, plain.SpecialDefense, plain.MaxHp));
+        var bashful = Of(Ash, Pikachu, Nature.Bashful);
+        (bashful.Attack, bashful.Speed, bashful.SpecialAttack).ShouldBe((plain.Attack, plain.Speed, plain.SpecialAttack), "it gives and takes the same one");
+    }
+
+    [Fact]
+    public void Only_the_three_attacks_that_it_knows_are_possible()
+    {
+        var battle = Active([Of(Ash, Gyarados, moves: [BattleAction.Heavy, BattleAction.Cover, BattleAction.Slow])], [Of(Misty, Onix)]);
+
+        Code(battle.Choose(Ash, 1, BattleAction.Quick, new Rolls(0), Now)).ShouldBe("battle.move_not_possible");
+        Code(battle.Choose(Ash, 1, BattleAction.Heavy, new Rolls(0), Now)).ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_heavy_attack_does_more_than_a_strong_one_and_misses_more_often()
+    {
+        int HitOf(BattleAction action, double roll)
+        {
+            var battle = Active([Pikachu], [Pikachu]);
+            Turn(battle, action, BattleAction.Quick, roll);
+            var hit = battle.LastTurn.First(one => one.ByChallenger);
+            return hit.Missed ? 0 : hit.Damage;
+        }
+
+        HitOf(BattleAction.Heavy, 0).ShouldBeGreaterThan(HitOf(BattleAction.Primary, 0));
+        HitOf(BattleAction.Heavy, 0.75).ShouldBe(0);
+        HitOf(BattleAction.Primary, 0.75).ShouldBeGreaterThan(0);
+    }
+
+    [Fact]
+    public void A_rest_heals_half_two_times()
+    {
+        var battle = Active([Of(Ash, Onix, moves: [BattleAction.Heal, BattleAction.Quick, BattleAction.Primary])], [Of(Misty, Gyarados)]);
+        var onix = First(battle, Ash);
+        Turn(battle, BattleAction.Heal, BattleAction.Quick);
+        // Gyarados is faster, so the first rest heals only what the quick attack did.
+        battle.LastTurn[^1].ShouldSatisfyAllConditions(
+            rest => (rest.Kind, rest.ByChallenger).ShouldBe((TurnEventKind.Heal, true)), rest => rest.Healed.ShouldBe(battle.LastTurn[0].Damage));
+        (onix.Hp, onix.HealsLeft).ShouldBe((onix.MaxHp, 1));
+
+        Turn(battle, BattleAction.Heal, BattleAction.Quick);
+        Code(battle.Choose(Ash, battle.Turn, BattleAction.Heal, new Rolls(0), Now)).ShouldBe("battle.move_not_possible");
+    }
+
+    [Fact]
+    public void A_slowed_one_attacks_later_until_it_goes_out()
+    {
+        BattleAction[] slow = [BattleAction.Slow, BattleAction.Quick, BattleAction.Primary];
+        var battle = Active([Of(Ash, Onix, moves: slow)], [Of(Misty, Pikachu), Of(Misty, Onix)]);
+        Turn(battle, BattleAction.Slow, BattleAction.Primary);
+        battle.LastTurn.Select(one => (one.Kind, one.ByChallenger)).ShouldBe([(TurnEventKind.Attack, false), (TurnEventKind.Attack, true), (TurnEventKind.Slowed, false)]);
+        First(battle, Misty).IsSlowed.ShouldBeTrue();
+
+        Turn(battle, BattleAction.Primary, BattleAction.Primary, roll: 0.95);
+        battle.LastTurn.Select(one => one.ByChallenger).ShouldBe([true, false], "now it is the slower one");
+
+        Turn(battle, BattleAction.Primary, BattleAction.SwitchTo2, roll: 0.95);
+        First(battle, Misty).IsSlowed.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void Auto_rests_when_it_is_low()
+    {
+        var battle = Active([Of(Ash, Pikachu, moves: [BattleAction.Heal, BattleAction.Quick, BattleAction.Cover])], [Of(Misty, Onix)]);
+        var pikachu = First(battle, Ash);
+        while (pikachu.Hp * 3 >= pikachu.MaxHp) Turn(battle, BattleAction.Quick, BattleAction.Quick);
+
+        Turn(battle, BattleAction.Auto, BattleAction.Quick);
+
+        battle.LastTurn.ShouldContain(one => one.Kind == TurnEventKind.Heal);
+    }
+
+    [Theory]
+    [InlineData(PokemonType.Grass, null, PokemonType.Rock)]
+    [InlineData(PokemonType.Electric, null, PokemonType.Water)]
+    public void The_cover_attack_beats_what_beats_it(PokemonType first, PokemonType? second, PokemonType cover) =>
+        MoveRules.TypeOf(BattleAction.Cover, first, second).ShouldBe(cover);
+
+    [Fact]
+    public void A_pokemon_learns_three_different_attacks_of_its_list()
+    {
+        var encounter = Encounter.Start(Ash, Pikachu.Id, 5, new Ivs(0, 0, 0, 0, 0, 0), Now);
+        encounter.Throw(255, new Rolls(0), Now);
+        var pokemon = OwnedPokemon.FromEncounter(encounter, Now);
+
+        foreach (BattleAction[] wrong in new BattleAction[][]
+        {
+            [BattleAction.Quick, BattleAction.Primary], [BattleAction.Quick, BattleAction.Quick, BattleAction.Primary],
+            [BattleAction.Quick, BattleAction.Primary, BattleAction.Secondary], [BattleAction.Quick, BattleAction.Primary, BattleAction.SwitchTo1],
+        })
+            pokemon.Learn(wrong, Pikachu).Value.ShouldBeOfType<ValidationError>();
+        pokemon.Moves.ShouldBeNull();
+        pokemon.Learn([BattleAction.Heal, BattleAction.Cover, BattleAction.Slow], Pikachu).Value.ShouldBeOfType<Success>();
+        pokemon.Moves.ShouldBe([BattleAction.Heal, BattleAction.Cover, BattleAction.Slow]);
     }
 
     [Fact]

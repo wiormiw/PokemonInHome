@@ -1,7 +1,6 @@
 using PokemonInHome.Domain.Abstractions;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Results;
-using PokemonInHome.Domain.Species;
 
 namespace PokemonInHome.Domain.Battles;
 
@@ -91,7 +90,7 @@ public sealed class Battle : AggregateRoot<BattleId>
         if (now >= Deadline) return BattleErrors.TooLate;
         var isChallenger = by == ChallengerId;
         if ((isChallenger ? ChallengerAction : OpponentAction) is not null) return BattleErrors.AlreadyChosen;
-        if (action == BattleAction.Auto) action = BestAttack(isChallenger);
+        if (action == BattleAction.Auto) action = BestMove(isChallenger);
         if (!IsPossible(isChallenger, action)) return BattleErrors.MoveNotPossible;
 
         if (isChallenger) ChallengerAction = action;
@@ -136,7 +135,7 @@ public sealed class Battle : AggregateRoot<BattleId>
         var attacks = new[] { (IsChallenger: true, Action: challenger), (IsChallenger: false, Action: opponent) }
             .Where(one => SlotOf(one.Action) is null)
             .Select(one => (one.Action, Attacker: ActiveFighter(one.IsChallenger), Tie: random.NextDouble()))
-            .OrderByDescending(one => one.Action == BattleAction.Quick).ThenByDescending(one => one.Attacker.Speed).ThenBy(one => one.Tie)
+            .OrderByDescending(one => one.Action == BattleAction.Quick).ThenByDescending(one => one.Attacker.SpeedNow).ThenBy(one => one.Tie)
             .ToList();
         foreach (var (action, attacker, _) in attacks)
         {
@@ -156,46 +155,51 @@ public sealed class Battle : AggregateRoot<BattleId>
         Changed();
     }
 
-    /// <summary>The quick attack when it surely ends it, because it comes first and always hits. Else the one with the most damage on average.</summary>
-    private BattleAction BestAttack(bool isChallenger)
+    /// <summary>
+    /// The quick attack when it surely ends it, because it comes first and always hits. A rest when it is low. Else the attack with the most damage on average.
+    /// </summary>
+    private BattleAction BestMove(bool isChallenger)
     {
         var (attacker, target) = (ActiveFighter(isChallenger), ActiveFighter(!isChallenger));
-        if (DamageOf(BattleAction.Quick, roll: 0) >= target.Hp) return BattleAction.Quick;
-        return new[] { BattleAction.Primary, BattleAction.Secondary, BattleAction.Quick }
-            .Where(action => IsPossible(isChallenger, action))
-            .MaxBy(action => DamageOf(action, roll: 0.5) * (action == BattleAction.Quick ? 1 : BattleRules.StrongAccuracy));
+        var possible = attacker.Moves.Where(move => IsPossible(isChallenger, move)).ToList();
+        if (possible.Contains(BattleAction.Quick) && DamageOf(BattleAction.Quick, roll: 0) >= target.Hp) return BattleAction.Quick;
+        if (possible.Contains(BattleAction.Heal) && attacker.Hp * 3 < attacker.MaxHp) return BattleAction.Heal;
+        return possible.Where(move => move != BattleAction.Heal).MaxBy(move => DamageOf(move, roll: 0.5) * MoveRules.AccuracyOf(move));
 
-        int DamageOf(BattleAction action, double roll)
+        int DamageOf(BattleAction move, double roll)
         {
-            var type = TypeOf(attacker, action);
-            return BattleRules.Damage(attacker, target, type, PowerOf(action), TypeChart.Effectiveness(type, target.Type1, target.Type2), roll);
+            var type = MoveRules.TypeOf(move, attacker.Type1, attacker.Type2);
+            return BattleRules.Damage(attacker, target, type, MoveRules.PowerOf(move), TypeChart.Effectiveness(type, target.Type1, target.Type2), roll);
         }
     }
 
-    private static PokemonType TypeOf(Fighter attacker, BattleAction action) => action switch
-    {
-        BattleAction.Primary => attacker.Type1,
-        BattleAction.Secondary => attacker.Type2!.Value,
-        _ => PokemonType.Normal,
-    };
-
-    private static int PowerOf(BattleAction action) => action == BattleAction.Quick ? BattleRules.QuickPower : BattleRules.StrongPower;
-
     private void Attack(Fighter attacker, BattleAction action, Random random, List<TurnEvent> events)
     {
+        if (action == BattleAction.Heal)
+        {
+            events.Add(new TurnEvent(TurnEventKind.Heal, attacker.IsChallenger, attacker.Slot, Healed: attacker.Rest()));
+            return;
+        }
+
         var target = ActiveFighter(!attacker.IsChallenger);
-        var type = TypeOf(attacker, action);
-        if (action != BattleAction.Quick && random.NextDouble() >= BattleRules.StrongAccuracy)
+        var type = MoveRules.TypeOf(action, attacker.Type1, attacker.Type2);
+        if (MoveRules.AccuracyOf(action) is < 1 and var accuracy && random.NextDouble() >= accuracy)
         {
             events.Add(new TurnEvent(TurnEventKind.Attack, attacker.IsChallenger, attacker.Slot, type, Missed: true));
             return;
         }
 
         var effectiveness = TypeChart.Effectiveness(type, target.Type1, target.Type2);
-        var damage = BattleRules.Damage(attacker, target, type, PowerOf(action), effectiveness, random.NextDouble());
+        var damage = BattleRules.Damage(attacker, target, type, MoveRules.PowerOf(action), effectiveness, random.NextDouble());
         target.Take(damage);
         events.Add(new TurnEvent(TurnEventKind.Attack, attacker.IsChallenger, attacker.Slot, type, damage, effectiveness));
-        if (!target.HasFainted) return;
+        if (!target.HasFainted)
+        {
+            if (action != BattleAction.Slow || effectiveness == 0 || target.IsSlowed) return;
+            target.SlowDown();
+            events.Add(new TurnEvent(TurnEventKind.Slowed, target.IsChallenger, target.Slot));
+            return;
+        }
 
         events.Add(new TurnEvent(TurnEventKind.Faint, target.IsChallenger, target.Slot));
         if (Team(target.IsChallenger).FirstOrDefault(one => !one.HasFainted) is { } next) Enter(target.IsChallenger, next.Slot, events);
@@ -204,6 +208,7 @@ public sealed class Battle : AggregateRoot<BattleId>
 
     private void Enter(bool isChallenger, int slot, List<TurnEvent> events)
     {
+        ActiveFighter(isChallenger).GoOut();
         if (isChallenger) ChallengerSlot = slot;
         else OpponentSlot = slot;
         events.Add(new TurnEvent(TurnEventKind.Switch, isChallenger, slot));
@@ -211,9 +216,9 @@ public sealed class Battle : AggregateRoot<BattleId>
 
     private bool IsPossible(bool isChallenger, BattleAction action) => action switch
     {
-        BattleAction.Secondary => ActiveFighter(isChallenger).Type2 is not null,
         _ when SlotOf(action) is { } slot => ActiveFighter(isChallenger).Slot != slot && Team(isChallenger).Any(one => one.Slot == slot && !one.HasFainted),
-        _ => true,
+        BattleAction.Heal when ActiveFighter(isChallenger).HealsLeft == 0 => false,
+        _ => ActiveFighter(isChallenger).Moves.Contains(action),
     };
 
     private void Finish(PlayerId? winner)

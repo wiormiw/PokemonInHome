@@ -9,7 +9,7 @@ const HOME = { email: 'rival@example.com', password: 'only on this computer' };
 if (!['localhost', '127.0.0.1'].includes(new URL(GAME).hostname)) throw new Error('The rival plays only on this computer');
 
 type Battle = { id: string; state: string; turn: number; winner?: string; challenger: Side; opponent: Side };
-type Side = { trainer: string; ready: boolean; activeSlot: number; team: { slot: number; type2?: string }[] };
+type Side = { trainer: string; ready: boolean; activeSlot: number; team: { slot: number; moves?: string[]; healsLeft?: number }[] };
 type Friend = { trainerName: string; state: string; isOnline: boolean };
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -108,10 +108,11 @@ async function fight(id: string) {
 	const battle = await get<Battle>(`/battles/${id}`);
 	const me = battle.challenger.trainer === NAME ? battle.challenger : battle.opponent;
 	if (battle.state !== 'Active' || me.ready) return;
-	const { type2 } = me.team.find((one) => one.slot === me.activeSlot)!;
+	const { moves = [], healsLeft } = me.team.find((one) => one.slot === me.activeSlot)!;
+	const possible = moves.filter((one) => one !== 'Heal' || healsLeft);
 	const luck = Math.random();
 	await sleep(1000 + luck * 1500);
-	await call(`/battles/${id}/actions`, { turn: battle.turn, action: luck < 0.2 ? 'Quick' : type2 && luck > 0.6 ? 'Secondary' : 'Primary' });
+	await call(`/battles/${id}/actions`, { turn: battle.turn, action: luck < 0.6 ? 'Auto' : possible[Math.floor(Math.random() * possible.length)] });
 }
 
 /** It asks once after each battle that it lost and that the other one started, so it does not go on for ever. */

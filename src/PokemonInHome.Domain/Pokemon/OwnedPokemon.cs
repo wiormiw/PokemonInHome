@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using PokemonInHome.Domain.Abstractions;
+using PokemonInHome.Domain.Battles;
 using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Results;
@@ -28,6 +29,11 @@ public sealed class OwnedPokemon : AggregateRoot<OwnedPokemonId>
 
     public bool IsShiny { get; private init; }
 
+    public Nature Nature { get; private init; }
+
+    /// <summary>Null: the owner did not choose, so it knows the first ones of its list.</summary>
+    public IReadOnlyList<BattleAction>? Moves { get; private set; }
+
     public Nickname? Nickname { get; private set; }
 
     public DateTimeOffset CaughtAt { get; private init; }
@@ -44,6 +50,7 @@ public sealed class OwnedPokemon : AggregateRoot<OwnedPokemonId>
         Level = encounter.Level,
         Ivs = encounter.Ivs,
         IsShiny = encounter.IsShiny,
+        Nature = encounter.Nature,
         CaughtAt = now,
     };
 
@@ -52,6 +59,15 @@ public sealed class OwnedPokemon : AggregateRoot<OwnedPokemonId>
 
     /// <summary>Null removes the nickname.</summary>
     public void Rename(Nickname? nickname) => Nickname = nickname;
+
+    /// <summary>The attacks for the next battles. A new owner gets them too, and can choose others.</summary>
+    public Result<Success> Learn(IReadOnlyList<BattleAction> moves, PokemonSpecies species)
+    {
+        if (moves.Count != MoveRules.Known || moves.Distinct().Count() != moves.Count || moves.Except(MoveRules.PoolOf(species.Type2)).Any())
+            return ValidationError.For("moves", $"Choose {MoveRules.Known} different attacks of its list.");
+        Moves = moves;
+        return Success.Value;
+    }
 
     /// <summary>Only an accepted trade calls this.</summary>
     public void TransferTo(PlayerId newOwner) => OwnerId = newOwner;

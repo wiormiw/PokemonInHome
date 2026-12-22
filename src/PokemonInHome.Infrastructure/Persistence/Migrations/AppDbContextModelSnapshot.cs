@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222132210_TrainerLook";
+    public override string LastMigrationId => "20261222144657_NaturesAndMoves";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -244,6 +244,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("defense");
 
+                b.Property<int>("HealsLeft")
+                    .HasColumnType("integer")
+                    .HasColumnName("heals_left");
+
                 b.Property<int>("Hp")
                     .HasColumnType("integer")
                     .HasColumnName("hp");
@@ -252,9 +256,18 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("is_shiny");
 
+                b.Property<bool>("IsSlowed")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_slowed");
+
                 b.Property<int>("MaxHp")
                     .HasColumnType("integer")
                     .HasColumnName("max_hp");
+
+                b.PrimitiveCollection<string[]>("Moves")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("moves");
 
                 b.Property<Guid>("PokemonId")
                     .HasColumnType("uuid")
@@ -458,6 +471,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Level")
                     .HasColumnType("integer")
                     .HasColumnName("level");
+
+                b.Property<string>("Nature")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("nature");
 
                 b.Property<Guid>("PlayerId")
                     .HasColumnType("uuid")
@@ -842,6 +861,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("Level")
                     .HasColumnType("integer")
                     .HasColumnName("level");
+
+                b.PrimitiveCollection<string[]>("Moves")
+                    .HasColumnType("text[]")
+                    .HasColumnName("moves");
+
+                b.Property<string>("Nature")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("nature");
 
                 b.Property<string>("Nickname")
                     .HasMaxLength(20)

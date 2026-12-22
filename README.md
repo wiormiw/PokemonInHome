@@ -120,7 +120,20 @@ Anybody can draw a picture, so a picture proves nothing. `POST /api/pokemon/{id}
 A player challenges a friend who is online with 1 to 3 Pokémon, and the other one answers with a team. Both choose an action in secret, and the turn runs when both chose: switches first, then attacks by speed. All rules are plain C# in `Battle` and `BattleRules`.
 
 - Everyone fights at level 50, so a Pokémon that was caught at level 2 has a chance. IVs, stats and types decide.
-- **`Auto`** lets the server choose: the attack that does the most to the one on the other side, or the quick attack when that surely ends it. It never switches.
+- **A nature** comes with the wild Pokémon and stays: 10% more of one stat and 10% less of another. HP never changes. Natures that give and take the same stat change nothing.
+- **Three attacks** go into a battle. The owner chooses them in the box from six (seven with a second type), and everything follows from the types, so there is no list for each species (`MoveRules`):
+
+  | Attack | Type | Power | Hits | |
+  | --- | --- | --- | --- | --- |
+  | `Quick` | Normal | 40 | always | goes first |
+  | `Primary`, `Secondary` | its own | 80 | 90% | |
+  | `Heavy` | its first | 120 | 70% | |
+  | `Cover` | the one that beats most of what beats this Pokémon | 70 | always | |
+  | `Slow` | its first | 50 | always | half the speed for the other one, until it goes out |
+  | `Heal` | | | always | half of the HP, two times in a battle |
+
+  The opponent never gets the list. A change in the box counts for the next battle.
+- **`Auto`** lets the server choose: the quick attack when that surely ends it, a rest below a third of the HP, else the attack that does the most to the one on the other side. It never switches.
 - **A Pokémon in a battle cannot leave its owner:** a trade, a gift or a release gets `409 pokemon.in_battle`. An open trade offer stays open and works again after the battle.
 - A turn takes at most 60 seconds, and a challenge 5 minutes. `BattleReferee` ends the late ones: the player who chose wins.
 - Both players choose at the same moment, and that is normal, so the turn locks the battle row. With only the row version, one of them would get a 409.
