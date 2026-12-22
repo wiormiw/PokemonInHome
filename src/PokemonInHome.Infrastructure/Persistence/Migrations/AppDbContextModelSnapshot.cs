@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222081542_Regions";
+    public override string LastMigrationId => "20261222082323_FriendsAndFeed";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -388,6 +388,114 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("encounters");
             });
 
+        modelBuilder.Entity("PokemonInHome.Domain.Feed.FeedPost", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("kind");
+
+                b.Property<Guid?>("OtherPlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("other_player_id");
+
+                b.Property<int?>("OtherSpeciesId")
+                    .HasColumnType("integer")
+                    .HasColumnName("other_species_id");
+
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<string>("Region")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("region");
+
+                b.Property<uint>("RowVersion")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<int?>("SpeciesId")
+                    .HasColumnType("integer")
+                    .HasColumnName("species_id");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_feed_posts");
+
+                b.HasIndex("OtherPlayerId", "CreatedAt")
+                    .HasDatabaseName("ix_feed_posts_other_player_id_created_at");
+
+                b.HasIndex("PlayerId", "CreatedAt")
+                    .HasDatabaseName("ix_feed_posts_player_id_created_at");
+
+                b.ToTable("feed_posts");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Players.Friendship", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("AcceptedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("accepted_at");
+
+                b.Property<Guid>("AskedById")
+                    .HasColumnType("uuid")
+                    .HasColumnName("asked_by_id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid>("FirstId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("first_id");
+
+                b.Property<uint>("RowVersion")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<Guid>("SecondId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("second_id");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_friendships");
+
+                b.HasIndex("SecondId")
+                    .HasDatabaseName("ix_friendships_second_id");
+
+                b.HasIndex("FirstId", "SecondId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_friendships_first_id_second_id");
+
+                b.ToTable("friendships");
+            });
+
         modelBuilder.Entity("PokemonInHome.Domain.Players.Player", b =>
             {
                 b.Property<Guid>("Id")
@@ -453,6 +561,30 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_players_trainer_id");
 
                 b.ToTable("players");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Players.PlayerConnection", b =>
+            {
+                b.Property<string>("Id")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<DateTimeOffset>("SeenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("seen_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_player_connections");
+
+                b.HasIndex("PlayerId")
+                    .HasDatabaseName("ix_player_connections_player_id");
+
+                b.ToTable("player_connections");
             });
 
         modelBuilder.Entity("PokemonInHome.Domain.Pokedex.PokedexEntry", b =>
@@ -6619,6 +6751,48 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_encounters_species_species_id");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Feed.FeedPost", b =>
+            {
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("OtherPlayerId")
+                    .HasConstraintName("fk_feed_posts_players_other_player_id");
+
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_feed_posts_players_player_id");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Players.Friendship", b =>
+            {
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("FirstId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_friendships_players_first_id");
+
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("SecondId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_friendships_players_second_id");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Players.PlayerConnection", b =>
+            {
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_player_connections_players_player_id");
             });
 
         modelBuilder.Entity("PokemonInHome.Domain.Pokedex.PokedexEntry", b =>

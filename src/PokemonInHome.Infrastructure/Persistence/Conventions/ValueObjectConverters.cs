@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PokemonInHome.Domain.Battles;
 using PokemonInHome.Domain.Encounters;
+using PokemonInHome.Domain.Feed;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokedex;
 using PokemonInHome.Domain.Pokemon;
@@ -22,6 +23,8 @@ internal static class ValueObjectConverters
     {
         builder.Properties<PlayerId>().HaveConversion<PlayerIdConverter>();
         builder.Properties<TrainerId>().HaveConversion<TrainerIdConverter>();
+        builder.Properties<FriendshipId>().HaveConversion<FriendshipIdConverter>();
+        builder.Properties<FeedPostId>().HaveConversion<FeedPostIdConverter>();
         builder.Properties<EncounterId>().HaveConversion<EncounterIdConverter>();
         builder.Properties<OwnedPokemonId>().HaveConversion<OwnedPokemonIdConverter>();
         builder.Properties<Nickname>().HaveConversion<NicknameConverter>().HaveMaxLength(Nickname.MaxLength);
@@ -56,6 +59,10 @@ internal static class ValueObjectConverters
     private sealed class PlayerIdConverter() : ValueConverter<PlayerId, Guid>(id => id.Value, value => new PlayerId(value));
 
     private sealed class TrainerIdConverter() : ValueConverter<TrainerId, int>(id => id.Value, value => new TrainerId(value));
+
+    private sealed class FriendshipIdConverter() : ValueConverter<FriendshipId, Guid>(id => id.Value, value => new FriendshipId(value));
+
+    private sealed class FeedPostIdConverter() : ValueConverter<FeedPostId, Guid>(id => id.Value, value => new FeedPostId(value));
 
     private sealed class EncounterIdConverter() : ValueConverter<EncounterId, Guid>(id => id.Value, value => new EncounterId(value));
 

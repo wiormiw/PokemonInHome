@@ -5,6 +5,10 @@ public interface IGameClient
 {
     Task PokedexChanged();
 
+    Task FriendsChanged();
+
+    Task FeedChanged();
+
     Task TradeOffered(Guid tradeId);
 
     Task TradeCompleted(Guid tradeId);

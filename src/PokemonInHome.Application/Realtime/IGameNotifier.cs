@@ -7,6 +7,12 @@ public interface IGameNotifier
 {
     Task PokedexChanged(PlayerId player, CancellationToken cancellationToken);
 
+    /// <summary>A question, an answer or an end.</summary>
+    Task FriendsChanged(PlayerId player, CancellationToken cancellationToken);
+
+    /// <summary>One message for all these players.</summary>
+    Task FeedChanged(IReadOnlyCollection<PlayerId> players, CancellationToken cancellationToken);
+
     Task TradeOffered(PlayerId player, Guid tradeId, CancellationToken cancellationToken);
 
     Task TradeCompleted(PlayerId player, Guid tradeId, CancellationToken cancellationToken);

@@ -25,6 +25,7 @@ public sealed class GiveAwayTests(ApiFactory factory)
     {
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
         var (pikachu, pidgey, staryu) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(ash, 16), await factory.CatchAsync(misty, 120));
         await Offer(ash, pikachu, staryu);
         await Offer(misty, staryu, pikachu);
@@ -46,6 +47,7 @@ public sealed class GiveAwayTests(ApiFactory factory)
         await using var host = factory.OnKestrel();
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
         var (pikachu, pidgey) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(ash, 16));
         await using var device = await HubProbe.ConnectAsync(host, misty);
 
@@ -63,6 +65,7 @@ public sealed class GiveAwayTests(ApiFactory factory)
     {
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
         for (var round = 0; round < 5; round++)
         {
             while ((await Collection(ash)).Length < 2) await factory.CatchAsync(ash, 25);
@@ -81,6 +84,7 @@ public sealed class GiveAwayTests(ApiFactory factory)
     {
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
         var pikachu = await factory.CatchAsync(ash, 25);
         await factory.CatchAsync(ash, 16);
 

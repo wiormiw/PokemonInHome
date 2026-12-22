@@ -42,6 +42,7 @@ public sealed class Player : AggregateRoot<PlayerId>
         {
             if (!hasPassport) return PlayerErrors.PassportNeeded;
             OpenRegions = [.. OpenRegions, region];
+            Raise(new RegionOpened(Id.Value, region));
         }
         Region = region;
         return Success.Value;

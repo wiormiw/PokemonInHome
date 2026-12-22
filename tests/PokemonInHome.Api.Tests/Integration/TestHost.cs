@@ -92,6 +92,34 @@ internal static class TestHost
         await db.SaveChangesAsync();
     }
 
+    /// <summary>Makes all these trainers friends of each other.</summary>
+    public static async Task MeetAsync(this WebApplicationFactory<Program> host, params TestPlayer[] players)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        for (var i = 0; i < players.Length; i++)
+        {
+            for (var j = i + 1; j < players.Length; j++)
+            {
+                var friendship = (Friendship)Friendship.Ask(new PlayerId(players[i].Id), new PlayerId(players[j].Id)).Value!;
+                friendship.Accept(new PlayerId(players[j].Id), DateTimeOffset.UtcNow);
+                // Without the messages: a test waits only for its own.
+                friendship.ClearDomainEvents();
+                db.Add(friendship);
+            }
+        }
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>The trainers have the game open for the whole test.</summary>
+    public static async Task GoOnlineAsync(this WebApplicationFactory<Program> host, params TestPlayer[] players)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.AddRange(players.Select(player => new PlayerConnection($"{Guid.NewGuid():N}", new PlayerId(player.Id), DateTimeOffset.UtcNow.AddDays(1))));
+        await db.SaveChangesAsync();
+    }
+
     /// <summary>Looks for a wild Pokémon in a place.</summary>
     public static Task<HttpResponseMessage> LookAsync(this TestPlayer player, string place = "Meadow") =>
         player.Client.PostAsJsonAsync("/api/encounters", new { place });

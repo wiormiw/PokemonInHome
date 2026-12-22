@@ -39,6 +39,7 @@ public sealed class TradeTests(ApiFactory factory)
     {
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
         var (pikachu, staryu) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 120));
         var trade = await Offered(ash, pikachu, staryu);
 
@@ -56,6 +57,7 @@ public sealed class TradeTests(ApiFactory factory)
     {
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
         var trade = await Offered(ash, await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 120));
 
         foreach (var player in new[] { ash, misty })
@@ -77,6 +79,7 @@ public sealed class TradeTests(ApiFactory factory)
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
         using var brock = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty, brock);
         var (pikachu, staryu, onix) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 120), await factory.CatchAsync(brock, 95));
         var trade = await Offered(ash, pikachu, staryu);
         await Offered(brock, onix, pikachu);
@@ -96,6 +99,7 @@ public sealed class TradeTests(ApiFactory factory)
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
         using var brock = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty, brock);
         var (pikachu, staryu, onix) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 120), await factory.CatchAsync(brock, 95));
         var (toMisty, toBrock) = (await Offered(ash, pikachu, staryu), await Offered(ash, pikachu, onix));
 
@@ -116,6 +120,7 @@ public sealed class TradeTests(ApiFactory factory)
         using var ash = await host.CreatePlayerAsync();
         using var misty = await host.CreatePlayerAsync();
         using var brock = await host.CreatePlayerAsync();
+        await host.MeetAsync(ash, misty, brock);
         var (pikachu, staryu, onix) = (await host.CatchAsync(ash, 25), await host.CatchAsync(misty, 120), await host.CatchAsync(brock, 95));
         var trade = await Offered(ash, pikachu, staryu);
         // The accepted trade cancelled its conflicts already, and did not commit yet. Now Brock asks for the Pikachu.
@@ -133,6 +138,7 @@ public sealed class TradeTests(ApiFactory factory)
     {
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
         var (pikachu, staryu) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 120));
 
         var responses = await Task.WhenAll(Offer(ash, pikachu, staryu), Offer(ash, pikachu, staryu));
@@ -148,6 +154,7 @@ public sealed class TradeTests(ApiFactory factory)
     {
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
         var pikachu = await factory.CatchAsync(ash, 25);
         for (var i = 1; i <= 20; i++) await Offered(ash, pikachu, await factory.CatchAsync(misty, i));
 
@@ -162,6 +169,7 @@ public sealed class TradeTests(ApiFactory factory)
         await using var host = factory.WithServices(services => services.AddInTransactionHandler<TradeAccepted, Refuses>());
         using var ash = await host.CreatePlayerAsync();
         using var misty = await host.CreatePlayerAsync();
+        await host.MeetAsync(ash, misty);
         var (pikachu, staryu) = (await host.CatchAsync(ash, 25), await host.CatchAsync(misty, 120));
         var trade = await Offered(ash, pikachu, staryu);
 
@@ -179,6 +187,7 @@ public sealed class TradeTests(ApiFactory factory)
         await using var host = factory.WithServices(services => services.AddSingleton<IGameNotifier>(notifier));
         using var ash = await host.CreatePlayerAsync();
         using var misty = await host.CreatePlayerAsync();
+        await host.MeetAsync(ash, misty);
         var (pikachu, staryu) = (await host.CatchAsync(ash, 25), await host.CatchAsync(misty, 120));
         var trade = await Offered(ash, pikachu, staryu);
 
@@ -195,6 +204,7 @@ public sealed class TradeTests(ApiFactory factory)
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
         using var brock = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty, brock);
         var (pikachu, staryu) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 120));
         var trade = await Offered(ash, pikachu, staryu);
         // An offer that is made while a different trade commits is not cancelled by it. Make that state directly.
@@ -215,6 +225,7 @@ public sealed class TradeTests(ApiFactory factory)
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
         using var stranger = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
         var trade = await Offered(ash, await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 120));
 
         (await Trades(stranger)).Open.ShouldBeEmpty();
@@ -241,6 +252,7 @@ public sealed class TradeTests(ApiFactory factory)
         await using var host = factory.OnKestrel();
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
         var (pikachu, staryu) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 120));
         await using var ashes = await HubProbe.ConnectAsync(host, ash);
         await using var mistys = await HubProbe.ConnectAsync(host, misty);
@@ -289,6 +301,10 @@ public sealed class TradeTests(ApiFactory factory)
         public ConcurrentQueue<PlayerId> Completed { get; } = [];
 
         public Task PokedexChanged(PlayerId player, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task FriendsChanged(PlayerId player, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        public Task FeedChanged(IReadOnlyCollection<PlayerId> players, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task TradeOffered(PlayerId player, Guid tradeId, CancellationToken cancellationToken) => Task.CompletedTask;
 

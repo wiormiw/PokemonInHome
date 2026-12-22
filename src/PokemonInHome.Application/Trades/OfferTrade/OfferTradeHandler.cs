@@ -3,6 +3,8 @@ using PokemonInHome.Application.Abstractions.Identity;
 using PokemonInHome.Application.Abstractions.Messaging;
 using PokemonInHome.Application.Abstractions.Persistence;
 using PokemonInHome.Application.Common;
+using PokemonInHome.Application.Friends;
+using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Results;
 using PokemonInHome.Domain.Trades;
@@ -25,6 +27,7 @@ internal sealed class OfferTradeHandler(DbContext db, ICurrentUser user, IRowLoc
         await locks.KeepOwnersAsync([offeredId, requestedId], cancellationToken);
         if (await db.FindAsync<OwnedPokemon>([offeredId], cancellationToken) is not { } offered) return OwnedPokemonErrors.NotFound(offeredId);
         if (await db.FindAsync<OwnedPokemon>([requestedId], cancellationToken) is not { } requested) return OwnedPokemonErrors.NotFound(requestedId);
+        if (requested.OwnerId is { } owner && !await db.AreFriendsAsync(user.Id, owner, cancellationToken)) return FriendErrors.Needed;
 
         switch (TradeOffer.Create(user.Id, offered, requested))
         {

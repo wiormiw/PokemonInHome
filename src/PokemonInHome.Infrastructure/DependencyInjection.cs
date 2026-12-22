@@ -1,10 +1,12 @@
+using PokemonInHome.Application.Realtime;
 using PokemonInHome.Application.Sightings;
 using PokemonInHome.Infrastructure.Battles;
-using PokemonInHome.Infrastructure.Sightings;
-using PokemonInHome.Infrastructure.Storage;
 using PokemonInHome.Infrastructure.Caching;
 using PokemonInHome.Infrastructure.Identity;
 using PokemonInHome.Infrastructure.Persistence;
+using PokemonInHome.Infrastructure.Realtime;
+using PokemonInHome.Infrastructure.Sightings;
+using PokemonInHome.Infrastructure.Storage;
 
 namespace PokemonInHome.Infrastructure;
 
@@ -28,6 +30,9 @@ public static class DependencyInjection
         builder.Services.AddSingleton<ISightingFiles>(provider => provider.GetRequiredService<SightingFiles>());
         builder.Services.AddHostedService<SightingImporter>();
         builder.Services.AddHostedService<BattleReferee>();
+        builder.Services.AddSingleton<Presence>();
+        builder.Services.AddSingleton<IPresence>(provider => provider.GetRequiredService<Presence>());
+        builder.Services.AddHostedService(provider => provider.GetRequiredService<Presence>());
         return builder;
     }
 }

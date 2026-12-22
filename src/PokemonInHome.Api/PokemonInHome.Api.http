@@ -4,7 +4,7 @@
 POST {{baseUrl}}/api/auth/register
 Content-Type: application/json
 
-{ "email": "ash@example.com", "password": "correct horse battery", "trainerName": "Ash" }
+{ "email": "ash@example.com", "password": "correct horse battery", "trainerName": "Ash", "hometown": "Kanto" }
 
 ### Sign in with bearer tokens
 # @name login
@@ -17,8 +17,19 @@ Content-Type: application/json
 GET {{baseUrl}}/api/species
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### Find a Pokémon
+### Find a Pokémon. Places: Meadow, Forest, Shore, Sea, Mountain, Cave, Town.
 POST {{baseUrl}}/api/encounters
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "place": "Meadow" }
+
+### Is a legendary Pokémon near?
+GET {{baseUrl}}/api/encounters/legend
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Meet the legendary Pokémon
+POST {{baseUrl}}/api/encounters/legend
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ### The Pokémon in front of me
@@ -35,6 +46,32 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ### My Pokédex
 GET {{baseUrl}}/api/pokedex
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### My passport
+GET {{baseUrl}}/api/passport
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Go to another region
+POST {{baseUrl}}/api/passport/travel
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "region": "Johto" }
+
+### Ask a trainer to be friends, or say yes. DELETE /api/friends/{trainerName} is the no.
+POST {{baseUrl}}/api/friends
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "trainerName": "Misty" }
+
+### My friends, and who is online
+GET {{baseUrl}}/api/friends
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### News of my friends
+GET {{baseUrl}}/api/feed
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ### The collection of another player

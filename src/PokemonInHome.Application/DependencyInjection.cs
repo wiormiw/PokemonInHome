@@ -3,6 +3,8 @@ using PokemonInHome.Application.Battles;
 using PokemonInHome.Application.Common.Telemetry;
 using PokemonInHome.Application.Encounters;
 using PokemonInHome.Application.Events;
+using PokemonInHome.Application.Feed;
+using PokemonInHome.Application.Friends;
 using PokemonInHome.Application.Passport;
 using PokemonInHome.Application.Pokedex;
 using PokemonInHome.Application.Pokemon;
@@ -27,6 +29,8 @@ public static class DependencyInjection
         PokemonFeature.AddServices(services);
         PokedexFeature.AddServices(services);
         PassportFeature.AddServices(services);
+        FriendsFeature.AddServices(services);
+        FeedFeature.AddServices(services);
         TradesFeature.AddServices(services);
         SightingsFeature.AddServices(services);
         BattlesFeature.AddServices(services);

@@ -15,6 +15,8 @@ public static class BattleErrors
 
     public static ConflictError AlreadyChallenged => new("battle.already_challenged", "You have an open challenge. Cancel it first.");
 
+    public static ConflictError OpponentOffline => new("battle.opponent_offline", "This trainer is not online now.");
+
     public static ConflictError AlreadyFighting => new("battle.already_fighting", "One of the players is in a battle.");
 
     public static ConflictError TeamChanged => new("battle.team_changed", "The challenger does not have all Pokémon of the team any more.");

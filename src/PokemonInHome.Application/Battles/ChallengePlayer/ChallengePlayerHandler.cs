@@ -3,6 +3,7 @@ using PokemonInHome.Application.Abstractions.Identity;
 using PokemonInHome.Application.Abstractions.Messaging;
 using PokemonInHome.Application.Accounts;
 using PokemonInHome.Application.Common;
+using PokemonInHome.Application.Friends;
 using PokemonInHome.Domain.Battles;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Results;
@@ -14,6 +15,9 @@ internal sealed class ChallengePlayerHandler(DbContext db, ICurrentUser user, Ti
     public async Task<Result<IdResponse>> Handle(ChallengePlayerCommand command, CancellationToken cancellationToken)
     {
         if (await db.FindPlayerAsync(command.Opponent, cancellationToken) is not { } opponent) return PlayerErrors.NotFound(command.Opponent);
+        if (!await db.AreFriendsAsync(user.Id, opponent.Id, cancellationToken)) return FriendErrors.Needed;
+        if (opponent.Id != user.Id && !await db.LiveConnections(clock.GetUtcNow()).AnyAsync(connection => connection.PlayerId == opponent.Id, cancellationToken))
+            return BattleErrors.OpponentOffline;
         // A unique index guards this too, for two requests at the same time.
         if (await db.Set<Battle>().AnyAsync(battle => battle.ChallengerId == user.Id && battle.State == BattleState.Pending, cancellationToken))
             return BattleErrors.AlreadyChallenged;

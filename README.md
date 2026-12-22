@@ -1,6 +1,6 @@
 # Pokémon In Home
 
-Catch random Pokémon, fill your Pokédex, and trade and fight with other players, live.
+Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and trade and fight with trainers that you know, live.
 
 The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client (SvelteKit) and the mobile app come later, in `client/`.
 
@@ -29,7 +29,7 @@ Production-like, in containers: `cp deploy/.env.example deploy/.env`, fill it in
 ```text
 src/
   PokemonInHome.Domain/           The rules of the game. Plain C#, no packages.
-    Encounters/ Pokemon/ Pokedex/ Trades/ Battles/ Sightings/ Players/ Species/
+    Encounters/ Pokemon/ Pokedex/ Trades/ Battles/ Feed/ Sightings/ Players/ Species/
   PokemonInHome.Application/      The use cases: one folder for each, and the event handlers.
     Pipeline/                     Logging → Validation → SaveChanges, around each command
     Events/                       IInTransactionHandler, IOutboxHandler, and their registration
@@ -68,9 +68,22 @@ One event can have both. `TradeAccepted` swaps the owners, marks both Pokédexes
 
 The processor starts right after a commit (`OutboxSignal`), and also looks each second, for messages of the other instances. A failed message waits 2, 4, 8 seconds and so on, up to 5 minutes. After 10 attempts, about 13 minutes, it stays in `outbox_messages` with its `last_error`. Events are stored by class name as JSON: add properties, but do not rename or remove them.
 
+## Regions, places and legends
+
+- A trainer chooses a **hometown** (Kanto, Johto or Hoenn). `POST /api/encounters` takes a place, and gives only species of the current region that live there. Strong Pokémon are in the `Sea`, the deep water.
+- `GET /api/passport` has the trainer ID and the open regions. When **more than half of the species of each open region** is caught, `POST /api/passport/travel` can open one more. The way back is always free.
+- `GET /api/pokedex` has the numbers for all 386 species and for each region.
+- **Legends have no place.** They come near when a trainer caught enough different species of the region (Kanto: one for each 25). `GET /api/encounters/legend` says if one is near, and not which one. `POST /api/encounters/legend` meets it. One that gets away comes back after an hour.
+
+## Friends, feed and who is online
+
+- `POST /api/friends` asks a trainer. When they asked first, it is the yes. Trades, gifts and battles work **only between friends** (`409 friend.needed`).
+- `GET /api/feed` has the news of a trainer and their friends: trades, gifts, battles, caught legends and new regions. The handlers write it in the transaction of the change.
+- **A battle needs an opponent who is online.** Online means that the app has an open SignalR connection. `Presence` keeps one row for each connection in Postgres and refreshes it every 30 seconds, so the rows of a crashed server end after 90 seconds. There are no positions and no avatars: the server knows only online or not.
+
 ## Battles
 
-A player challenges another one with 1 to 3 Pokémon, and the other one answers with a team. Both choose an action in secret, and the turn runs when both chose: switches first, then attacks by speed. All rules are plain C# in `Battle` and `BattleRules`.
+A player challenges a friend who is online with 1 to 3 Pokémon, and the other one answers with a team. Both choose an action in secret, and the turn runs when both chose: switches first, then attacks by speed. All rules are plain C# in `Battle` and `BattleRules`.
 
 - Everyone fights at level 50, so a Pokémon that was caught at level 2 has a chance. IVs, stats and types decide.
 - **A Pokémon in a battle cannot leave its owner:** a trade, a gift or a release gets `409 pokemon.in_battle`. An open trade offer stays open and works again after the battle.

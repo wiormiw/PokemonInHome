@@ -35,6 +35,8 @@ public sealed class BattleTests(ApiFactory factory)
         await using var host = factory.OnKestrel();
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
+        await factory.GoOnlineAsync(ash, misty);
         var (mewtwo, magikarp) = (await factory.CatchAsync(ash, 150), await factory.CatchAsync(misty, 129));
         await using var mistys = await HubProbe.ConnectAsync(host, misty);
 
@@ -61,6 +63,8 @@ public sealed class BattleTests(ApiFactory factory)
     {
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
+        await factory.GoOnlineAsync(ash, misty);
         var (pikachu, pidgey) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(ash, 16));
         var (staryu, onix) = (await factory.CatchAsync(misty, 120), await factory.CatchAsync(misty, 95));
         var trade = (await (await ash.Client.PostAsJsonAsync("/api/trades", new { offeredPokemonId = pikachu, requestedPokemonId = staryu }, Ct))
@@ -86,6 +90,8 @@ public sealed class BattleTests(ApiFactory factory)
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
         using var brock = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty, brock);
+        await factory.GoOnlineAsync(ash, misty, brock);
         for (var round = 0; round < 10; round++)
         {
             var (pikachu, staryu, onix) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 120), await factory.CatchAsync(brock, 95));
@@ -108,6 +114,8 @@ public sealed class BattleTests(ApiFactory factory)
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
         using var brock = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty, brock);
+        await factory.GoOnlineAsync(ash, misty, brock);
         var (pikachu, staryu, onix) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 120), await factory.CatchAsync(brock, 95));
         // Ash challenges Misty, and Brock challenges Ash. Both are accepted at the same moment.
         var (first, second) = (await Challenged(ash, misty, pikachu), await Challenged(brock, ash, onix));
@@ -126,6 +134,8 @@ public sealed class BattleTests(ApiFactory factory)
         await using var host = factory.WithServices(services => services.AddSingleton<TimeProvider>(clock));
         using var ash = await host.CreatePlayerAsync();
         using var misty = await host.CreatePlayerAsync();
+        await host.MeetAsync(ash, misty);
+        await host.GoOnlineAsync(ash, misty);
         var (pikachu, onix) = (await host.CatchAsync(ash, 25), await host.CatchAsync(misty, 95));
         await host.CatchAsync(misty, 120);
         var battle = await Started(ash, [pikachu], misty, [onix]);
@@ -147,6 +157,8 @@ public sealed class BattleTests(ApiFactory factory)
         using var ash = await factory.CreatePlayerAsync();
         using var misty = await factory.CreatePlayerAsync();
         using var stranger = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
+        await factory.GoOnlineAsync(ash, misty);
         var (pikachu, onix) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(misty, 95));
         await (await Challenge(ash, misty, onix)).ShouldBe(HttpStatusCode.NotFound);
         var battle = await Started(ash, [pikachu], misty, [onix]);

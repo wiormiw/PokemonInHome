@@ -17,7 +17,8 @@ internal sealed class HubProbe : IAsyncDisposable
     private HubProbe(HubConnection connection)
     {
         _connection = connection;
-        connection.On("PokedexChanged", () => _messages.Enqueue("PokedexChanged"));
+        foreach (var message in new[] { "PokedexChanged", "FriendsChanged", "FeedChanged" })
+            connection.On(message, () => _messages.Enqueue(message));
         foreach (var message in new[] { "TradeOffered", "TradeCompleted", "TradeClosed", "GiftReceived", "SightingsImported", "BattleChallenged", "BattleChanged" })
             connection.On<Guid>(message, id => _messages.Enqueue($"{message} {id}"));
     }

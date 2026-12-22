@@ -1,6 +1,8 @@
 using PokemonInHome.Api.Endpoints.Auth;
 using PokemonInHome.Api.Endpoints.Battles;
 using PokemonInHome.Api.Endpoints.Encounters;
+using PokemonInHome.Api.Endpoints.Feed;
+using PokemonInHome.Api.Endpoints.Friends;
 using PokemonInHome.Api.Endpoints.Passport;
 using PokemonInHome.Api.Endpoints.Pokedex;
 using PokemonInHome.Api.Endpoints.Pokemon;
@@ -44,6 +46,12 @@ internal static class ApiEndpoints
         var passport = api.MapGroup("/passport").WithTags("Passport");
         GetPassportEndpoint.Map(passport);
         TravelEndpoint.Map(passport);
+
+        var friends = api.MapGroup("/friends").WithTags("Friends");
+        ListFriendsEndpoint.Map(friends);
+        AskFriendEndpoint.Map(friends);
+        RemoveFriendEndpoint.Map(friends);
+        GetFeedEndpoint.Map(api);
 
         var trades = api.MapGroup("/trades").WithTags("Trades");
         ListTradesEndpoint.Map(trades);
