@@ -14,7 +14,7 @@ public sealed class SpeciesPickerTests
     [InlineData(3, 2)]
     [InlineData(257, 2)]
     public void The_capture_rate_is_the_weight(int roll, int expectedId) =>
-        SpeciesPicker.Pick([Species(1, 3), Species(2, 255)], new FixedRoll(roll)).Id.ShouldBe(expectedId);
+        SpeciesPicker.Pick([Species(1, 3), Species(2, 255)], 0, new FixedRoll(roll)).Id.ShouldBe(expectedId);
 
     private sealed class FixedRoll(int roll) : Random
     {

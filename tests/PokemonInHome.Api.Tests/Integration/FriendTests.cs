@@ -70,6 +70,21 @@ public sealed class FriendTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_trainer_can_be_asked_by_the_number_in_the_passport()
+    {
+        using var ash = await factory.CreatePlayerAsync();
+        using var misty = await factory.CreatePlayerAsync();
+        var number = (await (await misty.Client.GetAsync("/api/passport", Ct)).ShouldBe(HttpStatusCode.OK)).GetProperty("trainerId").GetRawText();
+        // Somebody takes the number of Misty as a name, to get the questions for Misty.
+        using var liar = await factory.CreatePlayerAsync(number);
+
+        await (await Ask(ash, $" {number[..4]} {number[4..]} ")).ShouldBe(HttpStatusCode.NoContent);
+
+        (await States(ash)).ShouldBe([(misty.TrainerName, "Asked")]);
+        (await (await Ask(ash, "10000000")).ShouldBe(HttpStatusCode.NotFound)).Code().ShouldBe("player.not_found");
+    }
+
+    [Fact]
     public async Task Two_simultaneous_questions_make_one_friendship()
     {
         using var ash = await factory.CreatePlayerAsync();

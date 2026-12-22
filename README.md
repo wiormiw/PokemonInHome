@@ -75,13 +75,17 @@ The processor starts right after a commit (`OutboxSignal`), and also looks each 
 - `GET /api/pokedex` has the numbers for all 386 species and for each region.
 - **Legends have no place.** They come near when a trainer caught enough different species of the region (Kanto: one for each 25). `GET /api/encounters/legend` says if one is near, and not which one. `POST /api/encounters/legend` meets it. One that gets away comes back after an hour.
 
+## Rare Pokémon
+
+The capture rate is the weight in the draw, so species that are hard to catch are also hard to meet. A species with a rate of 45 or less is rare. Each meeting in a row **in the same place** makes the rare ones there heavier, up to six times after five meetings. A rare one, another place or 30 minutes away starts it again. The last meetings of the player give the number, so nothing extra is saved.
+
 ## Shiny Pokémon
 
 The server rolls it at the start of an encounter, 1 in 256 (`EncounterRules.ShinyChance`). A shiny has other colors and no other advantage. It stays shiny after a gift or a trade, each owner gets a mark in the Pokédex (`hasShiny`), and friends read about it in the feed.
 
 ## Friends, feed and who is online
 
-- `POST /api/friends` asks a trainer. When they asked first, it is the yes. Trades, gifts and battles work **only between friends** (`409 friend.needed`).
+- `POST /api/friends` asks a trainer, by name or by the 8-digit trainer ID. When they asked first, it is the yes. Trades, gifts and battles work **only between friends** (`409 friend.needed`).
 - `GET /api/feed` has the news of a trainer and their friends: trades, gifts, battles, caught legends and new regions. The handlers write it in the transaction of the change.
 - **A battle needs an opponent who is online.** Online means that the app has an open SignalR connection. `Presence` keeps one row for each connection in Postgres and refreshes it every 30 seconds, so the rows of a crashed server end after 90 seconds. There are no positions and no avatars: the server knows only online or not.
 

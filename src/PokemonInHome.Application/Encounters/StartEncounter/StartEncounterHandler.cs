@@ -20,15 +20,29 @@ internal sealed class StartEncounterHandler(DbContext db, ICurrentUser user, Spe
             return EncounterErrors.TooSoon;
 
         var region = await db.Set<Player>().Where(player => player.Id == user.Id).Select(player => player.Region).SingleAsync(cancellationToken);
+        var all = await catalog.ListAsync(cancellationToken);
         var candidates = command.Place is { } place
-            ? (await catalog.ListAsync(cancellationToken)).Where(one => one.Region == region && one.Place == place).ToArray()
+            ? all.Where(one => one.Region == region && one.Place == place).ToArray()
             : await legends.NearAsync(user.Id, region, cancellationToken);
         if (candidates is []) return EncounterErrors.NoLegend;
 
-        var species = SpeciesPicker.Pick(candidates, random);
+        var species = SpeciesPicker.Pick(candidates, command.Place is null ? 0 : await PatienceAsync(candidates, now, cancellationToken), random);
         var level = command.Place is { } home && PlaceLevels.Of(home) is var (min, max) ? random.Next(min, max + 1) : EncounterRules.LegendLevel;
         var encounter = Encounter.Start(user.Id, new SpeciesId(species.Id), level, Ivs.Roll(random), now, random.NextDouble() < EncounterRules.ShinyChance);
         db.Add(encounter);
         return new EncounterResponse(encounter.Id.Value, species.Id, level, encounter.ExpiresAt, encounter.IsShiny);
+    }
+
+    /// <summary>How many meetings in a row were in this place, since the last rare one. Nothing is saved for it.</summary>
+    private async Task<int> PatienceAsync(SpeciesResponse[] here, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var windowStart = now - EncounterRules.PatienceWindow;
+        var last = await db.Set<Encounter>()
+            .Where(encounter => encounter.PlayerId == user.Id && encounter.StartedAt > windowStart)
+            .OrderByDescending(encounter => encounter.StartedAt)
+            .Select(encounter => encounter.SpeciesId)
+            .Take(EncounterRules.MaxPatience)
+            .ToListAsync(cancellationToken);
+        return last.TakeWhile(id => here.Any(one => one.Id == id.Value && one.CaptureRate > EncounterRules.RareCaptureRate)).Count();
     }
 }

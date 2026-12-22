@@ -12,7 +12,7 @@ internal sealed class AskFriendHandler(DbContext db, ICurrentUser user, TimeProv
 {
     public async Task<Result<Success>> Handle(AskFriendCommand command, CancellationToken cancellationToken)
     {
-        if (await db.FindPlayerAsync(command.TrainerName, cancellationToken) is not { } other) return PlayerErrors.NotFound(command.TrainerName);
+        if (await FindAsync(command.Trainer, cancellationToken) is not { } other) return PlayerErrors.NotFound(command.Trainer);
 
         // shortcut: parallel requests can pass this limit by a few, add a lock on the player if that ever matters
         if (await db.Set<Friendship>().CountAsync(
@@ -31,4 +31,10 @@ internal sealed class AskFriendHandler(DbContext db, ICurrentUser user, TimeProv
                 throw new InvalidOperationException("A result is a value or an error.");
         }
     }
+
+    /// <summary>The number goes first: a name can look like the number of somebody else.</summary>
+    private async Task<Player?> FindAsync(string trainer, CancellationToken cancellationToken) =>
+        TrainerId.Read(trainer) is { } number && await db.Set<Player>().AsNoTracking().SingleOrDefaultAsync(player => player.TrainerId == number, cancellationToken) is { } player
+            ? player
+            : await db.FindPlayerAsync(trainer, cancellationToken);
 }

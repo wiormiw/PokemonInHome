@@ -12,6 +12,15 @@ public static class EncounterRules
     /// <summary>The games have 1 in 4096. This game is smaller, so a player should meet one.</summary>
     public const double ShinyChance = 1.0 / 256;
 
+    /// <summary>A species with this capture rate or less is rare.</summary>
+    public const int RareCaptureRate = 45;
+
+    /// <summary>Each meeting without a rare one, in the same place, makes the rare ones there heavier. It stops growing after this many.</summary>
+    public const int MaxPatience = 5;
+
+    /// <summary>A longer walk away starts the wait again.</summary>
+    public static readonly TimeSpan PatienceWindow = TimeSpan.FromMinutes(30);
+
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
     /// <summary>A legend that got away comes back after this time.</summary>
@@ -19,6 +28,9 @@ public static class EncounterRules
 
     /// <summary>The time between two starts, so nobody can reroll quickly for a rare species.</summary>
     public static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(3);
+
+    /// <summary>The weight of a species in the draw. With a patience of 5, a rare one is six times as likely.</summary>
+    public static int Weight(int captureRate, int patience) => captureRate <= RareCaptureRate ? captureRate * (1 + patience) : captureRate;
 
     /// <summary>0.11 for a legendary Pokémon (capture rate 3) to 0.90 for the most common ones (255).</summary>
     public static double CatchChance(int captureRate) => 0.10 + 0.80 * captureRate / 255;

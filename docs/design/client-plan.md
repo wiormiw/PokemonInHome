@@ -47,6 +47,10 @@ They have no place on the map, and no species list tells where to look. The play
 2. At the last light there is a shadow. Then it shows itself, at level 50.
 3. One that gets away comes near again after an hour.
 
+## Rare ones: stay
+
+A species with a capture rate of 45 or less is rare. Each meeting in the same place without a rare one makes the rare ones there likelier, up to six times after five meetings. Then about every second one is rare in most places. A rare one, another place or half an hour away starts the wait again. The panel says "Stay here, the shy ones come closer". So the map has a second reason: move on for new species, or stay for a rare one.
+
 ## Shiny Pokémon
 
 1 in 256, decided by the server at the bump, for legends too. Stars around it, other colors, a star in the Pokédex and on the saved picture, and news for friends. It stays shiny after a gift or a trade.
@@ -55,6 +59,7 @@ They have no place on the map, and no species list tells where to look. The play
 
 No other players walk on the map. That would need positions many times a second for everybody, and the server knows only online or not.
 
+- **Ask** somebody by name or by the trainer ID from the passport.
 - **Friends** has the known trainers, who is online, and open questions. Trades, gifts and battles work only with them.
 - **News** is the feed: who caught a legend, traded, gave, won, or came to a new region.
 - **Battle room:** a battle needs a friend who is online. When they say yes, both land in an old hall, wherever they were. After it, both are back at the same spot.

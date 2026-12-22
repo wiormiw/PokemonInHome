@@ -166,6 +166,7 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; }
   <div id="visas"></div><div class="strip" id="strip" aria-hidden="true"></div><div class="act"><button class="quiet" id="closePass">Close the passport</button></div>
 </dialog>
 <dialog id="friends" aria-labelledby="friendsName"><h2 id="friendsName">Friends</h2><p>You can trade, give and fight only with trainers that you know</p>
+  <form class="field" id="askForm"><label>Name or trainer ID<input id="askWho" maxlength="20" autocomplete="off" required></label><button class="quiet">Ask</button></form><p id="askLine" aria-live="polite" hidden></p>
   <ul class="rows" id="known"></ul><h3>News</h3><ul class="rows" id="news"></ul>
   <div class="sticky"><button class="go" id="closeFriends">Back to the map</button></div>
 </dialog>
@@ -520,7 +521,7 @@ function hint() {
   const s = spots.toSorted((a, b) => (b.where === here) - (a.where === here) || Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0], all = speciesOf(region).filter(d => d[3] === here), have = all.filter(d => caught.has(d[0])).length; let line = 'It is quiet here';
   if (s) { const dx = s.x - me.x, dy = s.y - me.y, seenNow = Math.abs(dx) < ground.canvas.width / 2 && Math.abs(dy) < ground.canvas.height * .4, way = [Math.abs(dy) > Math.abs(dx) * .5 ? dy < 0 ? 'north' : 'south' : '', Math.abs(dx) > Math.abs(dy) * .5 ? dx < 0 ? 'west' : 'east' : ''].join('');
     line = seenNow ? `Something moves in ${PLACES[s.where][1]}` : `A sound to the ${way}`; }
-  const text = `${line}. ${have} of ${all.length} caught`; if ($('line').textContent !== text) $('line').textContent = text;
+  const calmHere = patience(here), text = `${line}. ${calmHere > 3 ? 'The rare ones got used to you' : calmHere > 1 ? 'Stay here, the shy ones come closer' : `${have} of ${all.length} caught`}`; if ($('line').textContent !== text) $('line').textContent = text;
 }
 function grow(where) {
   const good = { meadow: ['tuft'], forest: ['tuft', 'floor'], shore: ['shallow'], sea: ['deep'], mountain: ['floor'], cave: ['floor'], town: ['floor', 'flower'] }[where];
@@ -581,7 +582,10 @@ async function server(answer) { const wait = +$('net').value; if (wait < 0) { aw
 // 1 in 256, the same as on the server.
 let nextShiny = false;
 const rollShiny = () => { const yes = nextShiny || Math.random() < 1 / 256; nextShiny = false; return yes; };
-const lookIn = where => server(() => { const list = speciesOf(region).filter(d => d[3] === where); let roll = Math.random() * list.reduce((sum, d) => sum + d[2], 0); const [id, called, rate] = list.find(d => (roll -= d[2]) < 0) ?? list[0], [low, high] = LEVELS[where]; return { id, called, rate, level: low + Math.floor(Math.random() * (high - low + 1)) }; });
+// Whoever stays in one place meets the rare ones there more often, up to six times. A rare one or another place starts it again.
+const RARE = 45; let stayed = { where: '', times: 0 };
+const patience = where => stayed.where === region + where ? Math.min(5, stayed.times) : 0;
+const lookIn = where => server(() => { const list = speciesOf(region).filter(d => d[3] === where), weight = d => d[2] <= RARE ? d[2] * (1 + patience(where)) : d[2]; let roll = Math.random() * list.reduce((sum, d) => sum + weight(d), 0); const [id, called, rate] = list.find(d => (roll -= weight(d)) < 0) ?? list[0]; stayed = rate <= RARE ? { where: '', times: 0 } : { where: region + where, times: patience(where) + 1 }; const [low, high] = LEVELS[where]; return { id, called, rate, level: low + Math.floor(Math.random() * (high - low + 1)) }; });
 const thrown = rate => server(() => Math.random() < .1 + .8 * rate / 255 ? 'Caught' : Math.random() < .15 ? 'Fled' : 'Missed');
 
 // ---------- The game ----------
@@ -631,7 +635,8 @@ function meet() {
   seeds(W / 2, feet(), 26, wetPlace() ? '#ffffff' : undefined); pokes.push({ x: W / 2, y: feet() + 8, power: 2 });
   move(wild, [{ transform: 'translateY(30%) scale(.7, .5)' }, { transform: 'translateY(-34%) scale(.95, 1.08)', offset: .45 }, { transform: 'translateY(0) scale(1.06, .92)', offset: .8 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
   if (foe.shiny) glitter();
-  say(`A ${foe.shiny ? 'shiny' : 'wild'} ${foe.called}`, foe.shiny ? `Level ${foe.level}. Look at its colors. Only 1 in 256 has them` : `Level ${foe.level}. ${fresh ? 'You have never seen one before' : 'You know this one'}`); ready();
+  if (foe.rate <= RARE) { navigator.vibrate?.([15, 40, 15]); seeds(W / 2, feet() - 10, 26, '#ffe39a'); }
+  say(`A ${foe.shiny ? 'shiny' : foe.rate <= RARE ? 'rare' : 'wild'} ${foe.called}`, foe.shiny ? `Level ${foe.level}. Look at its colors. Only 1 in 256 has them` : foe.rate <= RARE ? `Level ${foe.level}. You do not see this one every day` : `Level ${foe.level}. ${fresh ? 'You have never seen one before' : 'You know this one'}`); ready();
 }
 function ready() { busy = false; for (const a of ball.getAnimations()) a.cancel(); ball.hidden = false; show('Throw', 'Leave it alone'); }
 async function toss() {
@@ -735,7 +740,7 @@ function save() {
 }
 function wake() {
   let kept; try { kept = JSON.parse(localStorage.getItem(KEPT)); } catch { return false; } if (!kept?.home) return false;
-  ({ home, region, ID, box, last1, lastLegend, asks } = kept); for (const [set, list] of [[open, kept.open], [seen, kept.seen], [caught, kept.caught], [shinies, kept.shinies]]) for (const one of list) set.add(one); NEWS.splice(0, NEWS.length, ...kept.news); Object.assign(PEOPLE, kept.people);
+  ({ home, region, ID, box, last1, lastLegend, asks } = kept); for (const [set, list] of [[open, kept.open], [seen, kept.seen], [caught, kept.caught], [shinies, kept.shinies]]) for (const one of list) set.add(one); NEWS.splice(0, NEWS.length, ...kept.news); Object.assign(PEOPLE, kept.people); for (const who of Object.keys(PEOPLE)) delete STRANGERS[who];
   const { dark, x, y } = kept.spot, above = landOf[region] ??= makeLand(region), next = dark ? caveOf[region] ??= makeCave(region) : above, tile = next.tiles[y * next.cols + x]; load(next, tile && !tile.solid && tile.kind !== 'door' ? [x, y] : next.start); return true;
 }
 addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -766,13 +771,23 @@ function post(one) { NEWS.unshift({ ...one, when: Date.now() }); }
 const nameOf = id => DEX[id - 1][1], ago = n => { const m = n.ago ?? Math.floor((Date.now() - n.when) / 60000); return m < 1 ? 'Now' : m < 60 ? `${m} minutes ago` : m < 1440 ? `${Math.round(m / 60)} hours ago` : 'Yesterday'; };
 const you = (who, start) => who === WHO ? start ? 'You' : 'you' : who;
 const TELL = { legend: n => `${you(n.who, true)} caught ${n.shiny ? 'a shiny ' : ''}${nameOf(n.a)}`, shiny: n => `${you(n.who, true)} caught a shiny ${nameOf(n.a)}`, trade: n => `${you(n.who, true)} gave ${nameOf(n.a)} to ${you(n.other)} and got ${nameOf(n.b)}`, battle: n => `${you(n.who, true)} won a battle against ${you(n.other)}`, gift: n => `${you(n.who, true)} gave ${nameOf(n.a)} to ${you(n.other)}`, region: n => `${you(n.who, true)} arrived in ${n.region}` };
-const head2 = who => { const c = Object.assign(document.createElement('canvas'), { width: 12, height: 12 }); c.setAttribute('aria-hidden', 'true'); face(c.getContext('2d'), PEOPLE[who]?.look ?? (who === 'Rowan' ? ROWAN : {})); return c; };
+const head2 = who => { const c = Object.assign(document.createElement('canvas'), { width: 12, height: 12 }); c.setAttribute('aria-hidden', 'true'); face(c.getContext('2d'), PEOPLE[who]?.look ?? STRANGERS[who]?.[1] ?? (who === 'Rowan' ? ROWAN : {})); return c; };
+// Out there, but not known yet. Everybody else is not found.
+const STRANGERS = { Sana: ['48151623', { y: '#d98fb0', o: '#a65c80' }] }; let asked = [];
+$('askForm').onsubmit = async e => {
+  e.preventDefault(); const text = $('askWho').value.trim(), digits = text.replaceAll(' ', ''), tell = line => { $('askLine').hidden = false; $('askLine').textContent = line; }; tell('Looking');
+  try { await server(() => 1); } catch { return tell('Your connection dropped. Nobody was asked'); }
+  const same = who => who.toLowerCase() === text.toLowerCase(), who = Object.keys(STRANGERS).find(one => STRANGERS[one][0] === digits || same(one));
+  if (same(WHO) || digits === ID) return tell('That is you'); if (Object.keys(PEOPLE).some(same)) return tell('You know this trainer already'); if (asks.some(same)) return tell('They asked you first. Say yes below');
+  if (!who) return tell(`Nobody is called ${text}. Try Sana, or 4815 1623`); if (asked.includes(who)) return tell(`${who} did not answer yet`);
+  asked.push(who); $('askWho').value = ''; tell(`${who} got your question`); openFriends(); await sleep(6000); asked = []; PEOPLE[who] = { on: true, look: STRANGERS[who][1], team: [282, 281, 280] }; delete STRANGERS[who]; save(); if ($('friends').open) { tell(`${who} said yes`); openFriends(); }
+};
 function openFriends() {
-  $('known').replaceChildren(...asks.map(who => el('li', '', head2(who), el('div', '', who, el('small', '', 'Wants to know you')), button('Say yes', () => { asks = []; PEOPLE[who] = { on: true, look: ROWAN, team: [94, 131, 68] }; openFriends(); }))),
+  $('known').replaceChildren(...asks.map(who => el('li', '', head2(who), el('div', '', who, el('small', '', 'Wants to know you')), button('Say yes', () => { asks = []; PEOPLE[who] = { on: true, look: ROWAN, team: [94, 131, 68] }; openFriends(); }))), ...asked.map(who => el('li', '', head2(who), el('div', '', who, el('small', '', 'Did not answer yet')))),
     ...Object.entries(PEOPLE).sort((a, b) => b[1].on - a[1].on).map(([who, one]) => el('li', '', head2(who), el('div', '', who, el('small', one.on ? 'here' : '', one.on ? 'Online now' : 'Not online, so no battle')), one.on ? button('Battle', () => challenge(who)) : '')));
   $('news').replaceChildren(...NEWS.slice(0, 20).map(n => el('li', '', head2(n.who), el('div', '', TELL[n.kind](n), el('small', '', ago(n))), el('div', 'pics', ...[n.a, n.b].filter(Boolean).map((id, i) => Object.assign(new Image(), { src: sprite(id, n.shiny && !i), alt: '' })))))); if (!$('friends').open) $('friends').showModal();
 }
-$('openFriends').onclick = openFriends; $('closeFriends').onclick = () => $('friends').close();
+$('openFriends').onclick = () => { $('askLine').hidden = true; openFriends(); }; $('closeFriends').onclick = () => $('friends').close();
 
 // ---------- The battle room ----------
 let fight;

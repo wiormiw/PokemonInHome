@@ -3,4 +3,5 @@ using PokemonInHome.Domain.Results;
 
 namespace PokemonInHome.Application.Friends.AskFriend;
 
-public sealed record AskFriendCommand(string TrainerName) : ICommand<Success>;
+/// <param name="Trainer">A name, or the number in the passport.</param>
+public sealed record AskFriendCommand(string Trainer) : ICommand<Success>;
