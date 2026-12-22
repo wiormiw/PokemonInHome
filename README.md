@@ -92,7 +92,7 @@ upload → S3 storage, in parts → SightingReader → Channel (2 batches) → C
 - Only the players in `Sightings:Importers` can upload.
 - **The storage is [RustFS](https://github.com/rustfs/rustfs)** (Apache 2.0) in the containers here. The app speaks plain S3, so a different server needs only other `S3` settings. The game works without it, except for uploads.
 
-Measured with 10 million rows (466 MB) on one PC, with Postgres on the same machine: about 340,000 rows each second, and 50 MB more memory than an idle server. The server was killed in the middle, and the counts were still exact.
+Measured with 10 million rows (466 MB) in the containers of `deploy/compose.yaml`, all on one PC: 5 seconds for the upload, 39 seconds for the import with a `kill -9` at 40%, about 150 MB of memory for the API, and exact counts.
 
 ## Rules
 
