@@ -1,4 +1,5 @@
-import { Radio } from './radio.ts';
+import { type Effect, stepOn } from './effects.ts';
+import { keepVolume, Radio, readVolume, type Volume } from './radio.ts';
 import { tuneOf } from './song.ts';
 import type { Craft } from './voyage.ts';
 import { api, ApiError, type BattleRecord, type BattleSummary, type Card, type Chats, type Encounter, explain, type Friend, type Gift, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
@@ -61,8 +62,10 @@ export class Game {
 	go = $state("Let's go");
 	second = $state('');
 	onMap = $state(false);
-	private readonly radio = new Radio(() => tuneOf({ place: this.voyage ? 'Sea' : this.here, isInCave: this.inCave, isInBattle: !!this.fight, foe: this.mode === 'meet' || this.mode === 'still' ? this.foe : undefined }));
-	music = $state(this.radio.wanted);
+	private readonly radio = new Radio(() => tuneOf({ place: this.voyage ? 'Sea' : this.here, isInCave: this.inCave, isInBattle: !!this.fight, isBumping: this.mode === 'bump', isOmen: this.drama === 'omen' || (this.onMap && this.lights), foe: this.drama === 'omen' ? undefined : this.drama }));
+	/** What the music is about, more than the place: a legend that comes, or the Pokémon that stands there. */
+	private drama?: 'omen' | Foe;
+	volume = $state.raw(readVolume());
 	/** How many of the kind that stands there are in the box. */
 	inBox = $state(0);
 	/** On the way to another region. */
@@ -253,14 +256,34 @@ export class Game {
 		await this.wipe(false, 260);
 	}
 
-	/** On or off. This device remembers it. */
+	/** Steps are never two times the same. */
+	sound(effect: Effect, isLoose = false) {
+		this.radio.sound(effect, isLoose ? 0.88 + Math.random() * 0.24 : 1);
+	}
+
+	/** A browser plays nothing before the first press. */
+	wake() {
+		this.radio.play(this.volume);
+	}
+
+	/** This device remembers it. */
+	setVolume(change: Partial<Volume>) {
+		this.volume = { ...this.volume, ...change };
+		this.radio.set(this.volume);
+		keepVolume(this.volume);
+	}
+
+	get hasMusic() {
+		return !this.volume.isMuted && this.volume.music > 0;
+	}
+
+	/** Only the music. The sounds tell what happens, so they stay. */
 	tune() {
-		this.music = !this.music;
-		this.radio.want(this.music);
+		this.setVolume(this.hasMusic ? { isMuted: true } : { isMuted: false, music: this.volume.music || 70 });
 	}
 
 	private async begin() {
-		if (this.music) this.radio.play();
+		this.wake();
 		this.show('');
 		this.say('One moment', 'Looking for your things');
 		try {
@@ -540,6 +563,7 @@ export class Game {
 
 	/** Back to the first screen, without a player. */
 	private leave(head: string, line: string) {
+		this.drama = undefined;
 		this.trip++;
 		this.reading++;
 		this.meeting++;
@@ -657,6 +681,7 @@ export class Game {
 		this.finger = undefined;
 		this.walk.stop();
 		this.onMap = true;
+		this.drama = undefined;
 		this.mode = 'walk';
 		this.here = this.walk.tile.place;
 		this.learn();
@@ -719,7 +744,10 @@ export class Game {
 		// The map moves under a finger that stays, so look again where it points.
 		if (this.finger && (this.lookAgain -= dt) < 0) this.pointTo(this.finger);
 		walk.running = this.running !== this.shift;
+		const steps = Math.floor(walk.stride * 2);
 		walk.step(dt);
+		// Two steps on land, but one long pull in the water.
+		if (Math.floor(walk.stride * 2) > steps && (!/shallow|deep/.test(walk.tile.kind) || steps % 2)) this.sound(stepOn(walk.tile.kind, walk.tile.place), true);
 		if (walk.tile.kind === 'door') return void this.through();
 		const { place } = walk.tile;
 		if (place !== this.here) {
@@ -750,6 +778,7 @@ export class Game {
 			this.strolls = true;
 		};
 		this.say('');
+		this.sound('door');
 		stroll(dark ? 30 : -30);
 		await this.wipe(true);
 		this.enterLand(region, !dark, dark ? this.land(region, false).mouth : undefined);
@@ -841,6 +870,7 @@ export class Game {
 			if (omen.i === omen.lights.length - 1) return void this.meetLegend();
 			omen.i++;
 			navigator.vibrate?.(12);
+			this.sound('light');
 			this.whisper(['It is this way', 'The lights go on', 'Not far now', 'Something is waiting'][Math.min(3, Math.floor((omen.i / omen.lights.length) * 4))]);
 		}
 	}
@@ -848,6 +878,7 @@ export class Game {
 	private async meetLegend(again = false) {
 		const mine = ++this.trip;
 		this.hold();
+		this.drama = 'omen';
 		this.say('Do not move');
 		try {
 			const [found] = await Promise.all([look('Legend', { again, known: this.known }), sleep(calm ? 200 : 1100)]);
@@ -879,6 +910,7 @@ export class Game {
 		this.walk.stop();
 		this.view.target = spot;
 		navigator.vibrate?.(25);
+		this.sound('rustle');
 		this.say('Wait', `Something is in ${PLACES[spot.place].hides}`);
 		this.show('', 'Step back');
 		const stories = WAITING.map(([after, text]) => setTimeout(() => this.say(null, text), after));
@@ -943,7 +975,10 @@ export class Game {
 		this.onMap = false;
 		wild.style.visibility = 'visible';
 
+		if (!foe.isLegend) this.drama = foe;
 		if (foe.isLegend) {
+			this.drama = 'omen';
+			this.sound('rise');
 			this.say('Something very old', 'It is looking at you');
 			await move(wild, [
 				{ transform: 'translateY(-70%) scale(1.25)', filter: 'brightness(0)', opacity: 0 },
@@ -951,6 +986,8 @@ export class Game {
 				{ transform: 'translateY(-26%) scale(1.25)', filter: 'brightness(0)' }
 			], 2600);
 			navigator.vibrate?.([30, 60, 90]);
+			this.drama = foe;
+			this.sound('legend');
 			this.scene.burst(70, { y: this.scene.feet - 20, color: '#ffe39a' });
 			this.scene.poke(3);
 			void move(wild, [{ transform: 'translateY(-26%) scale(1.25)', filter: 'brightness(8)' }, { transform: 'none', filter: 'brightness(1)' }], 700);
@@ -966,6 +1003,7 @@ export class Game {
 			], 760);
 			if (foe.isRare) {
 				navigator.vibrate?.([15, 40, 15]);
+				this.sound('sparkle');
 				this.scene.burst(26, { y: this.scene.feet - 10, color: '#ffe39a' });
 			}
 			const words = foe.isShiny ? 'Look at its colors. Only 1 in 256 has them' : foe.isRare ? 'You do not see this one every day' : fresh ? 'You have never seen one before' : 'You know this one';
@@ -1040,8 +1078,10 @@ export class Game {
 			const t = i / 12;
 			return { transform: `translate(${Math.sin(t * Math.PI) * 26}px, ${up * t - Math.sin(t * Math.PI) * 90}px) rotate(${t * 540}deg) scale(${1.5 - t * 0.5})` };
 		});
+		this.sound('throw');
 		await move(ball, arc, 520, 'linear');
 		navigator.vibrate?.(15);
+		this.sound('shut');
 		void move(wild, [{ filter: 'brightness(1)', transform: 'none' }, { filter: 'brightness(6)', transform: 'scale(.9)', offset: 0.4 }, { filter: 'brightness(6)', transform: 'translateY(-40%) scale(0)' }], 300, 'ease-in');
 		await move(ball, [{ transform: `translateY(${up}px)` }, { transform: `translateY(${down}px)`, offset: 0.6 }, { transform: `translateY(${down - 14}px)`, offset: 0.8 }, { transform: `translateY(${down}px)` }], 480, 'ease-in');
 
@@ -1052,6 +1092,7 @@ export class Game {
 		for (let shake = 1; ; shake++) {
 			const side = shake % 2 ? 1 : -1;
 			navigator.vibrate?.(8);
+			this.sound('wobble');
 			this.scene.poke(0.7);
 			await move(ball, [0, 20, -14, 6, 0].map((d) => ({ transform: `translate(${side * d * 0.3}px, ${down}px) rotate(${side * d}deg)` })), 480);
 			await sleep(260);
@@ -1095,7 +1136,9 @@ export class Game {
 		for (const one of wild.getAnimations()) one.cancel();
 		this.scene.burst(18, { y: this.scene.feet - 8, color: '#ffffff' });
 		this.scene.poke(1.6);
+		this.sound(outcome === 'Fled' || outcome === 'Gone' ? 'fled' : 'free');
 		if (outcome === 'Fled' || outcome === 'Gone') {
+			this.drama = undefined;
 			this.say(outcome === 'Fled' ? `${foe.name} ran away` : `${foe.name} walked away`, outcome === 'Fled' ? 'It was faster than you this time' : 'It got tired of waiting');
 			await move(wild, [{ transform: 'none' }, { transform: 'translate(-12%, -20%)', offset: 0.2 }, { transform: 'translate(140vw, 0)' }], 700, 'ease-in');
 			wild.style.visibility = 'hidden';
@@ -1111,6 +1154,8 @@ export class Game {
 
 	private async got(foe: Foe, pokemonId: string) {
 		navigator.vibrate?.([20, 40, 60]);
+		this.drama = undefined;
+		this.sound('caught');
 		this.hold();
 		this.say('Got it');
 		this.scene.burst(50, { y: this.scene.feet - 4 });

@@ -63,6 +63,27 @@
 		if (down && game.mode === 'walk' && !game.dialog) event.preventDefault();
 	}
 
+	/** Every button makes a sound, also the ones that somebody adds later. */
+	const buttonOf = (event: Event) => (event.target as Element).closest?.<HTMLElement>('button:not(:disabled, .ball), a, summary, select');
+	function pressed(event: MouseEvent) {
+		game.wake();
+		if (buttonOf(event)) game.sound('press');
+	}
+
+	let last: Element | null | undefined;
+	function over(event: PointerEvent) {
+		const on = event.pointerType === 'mouse' ? buttonOf(event) : undefined;
+		if (on && on !== last) game.sound('hover');
+		last = on;
+	}
+
+	let hadDialog = false;
+	$effect(() => {
+		const has = !!game.dialog;
+		if (has !== hadDialog) game.sound(has ? 'open' : 'close');
+		hadDialog = has;
+	});
+
 	/** The key of a screen also closes it. */
 	function shortcut(letter: string) {
 		if (letter in SCREENS) {
@@ -92,7 +113,7 @@
 </script>
 
 <svelte:head><title>Pokémon in Home</title></svelte:head>
-<svelte:window onkeydown={(event) => key(event, true)} onkeyup={(event) => key(event, false)} onblur={() => game.stopWalking()} onresize={() => game.resize()} onpagehide={() => game.save()} />
+<svelte:window onkeydown={(event) => key(event, true)} onkeyup={(event) => key(event, false)} onblur={() => game.stopWalking()} onclickcapture={pressed} onpointerover={over} onresize={() => game.resize()} onpagehide={() => game.save()} />
 <svelte:document onvisibilitychange={() => document.hidden && game.save()} />
 
 <main style:--ink={game.ink} inert={!!game.fight}>
@@ -118,7 +139,7 @@
 			<Start {game} bind:tall={menu} />
 		{:else if game.onMap}
 			{#if game.mode === 'walk'}<button class="sign menu" onclick={() => game.pause()} title="Pause (Esc)" aria-keyshortcuts="Escape"><i aria-hidden="true"></i>Menu</button>{/if}
-			<button class={['sign music', { off: !game.music }]} onclick={() => game.tune()} aria-pressed={game.music} aria-label="Music" title="Music (M)" aria-keyshortcuts="M"><img src={note} alt="" width="24" height="24" /></button>
+			<button class={['sign music', { off: !game.hasMusic }]} onclick={() => game.tune()} aria-pressed={game.hasMusic} aria-label="Music" title="Music (M)" aria-keyshortcuts="M"><img src={note} alt="" width="24" height="24" /></button>
 			{#key game.place.name}<h1 class="sign">{game.place.name}<small aria-label={`${game.place.count.replace('/', ' of ')} caught`}><img src={ball7} alt="" width="21" height="21" />{game.place.count}</small></h1>{/key}
 		{:else}
 			<div class="talk" aria-live="polite" in:fade={{ duration: calm ? 0 : 240 }}><h1>{game.head}</h1>{#if game.inBox && game.mode !== 'lost'}<p class="have"><img src={ball7} alt="" width="21" height="21" />{game.inBox} in your box</p>{/if}<p>{game.line}</p></div>

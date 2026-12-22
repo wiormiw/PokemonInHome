@@ -1,9 +1,8 @@
-import { notesOf, pitch, type Song, SONGS, type Tune } from './song.ts';
+import { type Effect, EFFECTS, sound } from './effects.ts';
+import { drumsAt, fadesOf, notesOf, pitch, type Song, SONGS, type Tune } from './song.ts';
 
-const KEPT = 'pokemon-in-home:music';
-/** A player at the edge of the forest goes in and out, so a song of a place waits this long. In milliseconds. */
-const SURE = 2500;
-const PLACES: Tune[] = ['road', 'town', 'forest', 'sea'];
+const KEPT = 'pokemon-in-home:sound';
+const LOUD = 0.55;
 const hertz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 export const barOf = ({ tempo }: Song) => 240 / tempo;
 
@@ -50,7 +49,9 @@ export function band(ctx: BaseAudioContext, out: AudioNode, song: Song) {
 	};
 	const kick = (at: number) => tone('triangle', 40, at, 0.14, 0.26, 0.05).from.frequency.exponentialRampToValueAtTime(42, at + 0.1);
 
-	return (bar: number, start: number) => {
+	/** `played` is the number of bars since the song came in. */
+	return (bar: number, start: number, played: number) => {
+		const drums = drumsAt(song, played);
 		let at = start;
 		for (const { pitch: note, long } of notesOf(song.lead[bar])) {
 			if (note !== undefined) {
@@ -68,7 +69,7 @@ export function band(ctx: BaseAudioContext, out: AudioNode, song: Song) {
 		}
 
 		const chord = song.chords[bar].split(' ').map(pitch);
-		const small = song.arp === 'fast' ? 16 : 8;
+		const small = song.arp === 'fast' && !(song.builds && !song.rolls && played < 2) ? 16 : 8;
 		for (let i = 0; i < small; i++) {
 			const [when, note] = [start + (i * 8 * eighth) / small, chord[[1, 2, 3, 2][i % 4]] + (i % 8 > 3 ? 12 : 0)];
 			tone(soft, note, when, (8 * eighth) / small, i % 4 ? 0.022 : 0.032, 0.3);
@@ -76,77 +77,139 @@ export function band(ctx: BaseAudioContext, out: AudioNode, song: Song) {
 		}
 
 		const [root, fifth] = [chord[0], chord[0] + 7];
-		const bass = song.drums === 3 ? Array.from({ length: 8 }, (_, i) => [i, 1, i % 4 === 3 ? 12 : 0]) : song.drums ? [[0, 3, 0], [3, 3, 0], [6, 1, 12], [7, 1, fifth - root]] : [[0, 8, 0]];
+		const bass = drums === 3 ? Array.from({ length: 8 }, (_, i) => [i, 1, i % 4 === 3 ? 12 : 0]) : drums ? [[0, 3, 0], [3, 3, 0], [6, 1, 12], [7, 1, fifth - root]] : [[0, 8, 0]];
 		for (const [i, long, up] of bass) tone('triangle', root + up, start + i * eighth, long * eighth * 0.9, 0.2, 0.5);
 
-		if (song.drums) for (let i = 0; i < 8; i++) hit(start + i * eighth, 0.04, i % 2 ? 0.035 : 0.018, 7000);
-		if (song.drums > 1) for (const i of [2, 6]) hit(start + i * eighth, 0.13, 0.07, 1400);
-		if (song.drums > 2) for (const i of [0, 3, 4]) kick(start + i * eighth);
+		if (song.builds && !song.rolls && !played) hit(start, 0.9, 0.09, 3000);
+		if (song.rolls) for (let i = 0; i < 16; i++) hit(start + (i * eighth) / 2, 0.05, 0.012 + 0.0022 * Math.min(40, played * 16 + i), 1800);
+		if (drums) for (let i = 0; i < 8; i++) hit(start + i * eighth, 0.04, i % 2 ? 0.035 : 0.018, 7000);
+		if (drums > 1) for (const i of [2, 6]) hit(start + i * eighth, 0.13, 0.07, 1400);
+		if (drums > 2) for (const i of [0, 3, 4]) kick(start + i * eighth);
 	};
 }
+
+/** In percent, so 70 is the level that the songs and sounds are written for. */
+export type Volume = { music: number; effects: number; isMuted: boolean };
+const USUAL: Volume = { music: 70, effects: 70, isMuted: false };
+
+export function readVolume(): Volume {
+	try {
+		return { ...USUAL, ...JSON.parse(localStorage.getItem(KEPT) ?? '{}') };
+	} catch {
+		return USUAL;
+	}
+}
+
+export function keepVolume(volume: Volume) {
+	try {
+		localStorage.setItem(KEPT, JSON.stringify(volume));
+	} catch {
+		// Then it is only for now.
+	}
+}
+
+class Level {
+	node?: GainNode;
+
+	connect(ctx: AudioContext) {
+		this.node = new GainNode(ctx, { gain: 0 });
+		this.node.connect(ctx.destination);
+	}
+
+	/** An ear hears a square as even steps. */
+	set = (percent: number) => this.node?.gain.setTargetAtTime((percent / 70) ** 2, this.node.context.currentTime, 0.08);
+}
+
+type Deck = { volume: GainNode; bar: number; next: number; played: number; song: Song; write: ReturnType<typeof band>; quietAt?: number; fade: { from: number; to: number; at: number; long: number } };
+
+const smooth = (part: number) => (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, part)))) / 2;
+const volumeOf = ({ from, to, at, long }: Deck['fade'], now: number) => from + (to - from) * smooth((now - at) / long);
 
 /** Plays the song of the moment again and again. It writes the next bars a little before their time, so a busy moment of the game does not break it. */
 export class Radio {
 	private ctx?: AudioContext;
+	private readonly music = new Level();
+	private readonly effects = new Level();
 	private tune?: Tune;
-	private stop?: () => void;
+	/** The song that plays, and the ones that still go out. */
+	private readonly decks = new Map<Tune, Deck>();
 	/** Each song goes on where it stopped, so a short meeting does not start the meadow again. */
 	private readonly bars = new Map<Tune, number>();
 
 	constructor(private readonly now: () => Tune) {}
 
-	get wanted() {
-		try {
-			return localStorage.getItem(KEPT) !== 'off';
-		} catch {
-			return true;
-		}
-	}
-
 	/** Only after a press of the player, because a browser does not let a page start to play by itself. */
-	play() {
+	play(volume: Volume) {
 		if (this.ctx) return void this.ctx.resume();
 		const ctx = (this.ctx = new AudioContext());
-		let since = 0;
-		setInterval(() => {
-			const next = this.now();
-			if (next === this.tune) since = 0;
-			else if (!since) since = performance.now();
-			const isWalk = this.tune && PLACES.includes(this.tune) && PLACES.includes(next);
-			if (next !== this.tune && (!isWalk || performance.now() - since > SURE)) this.change(ctx, next);
-		}, 150);
-		document.addEventListener('visibilitychange', () => void (document.hidden || !this.wanted ? ctx.suspend() : ctx.resume()));
+		this.music.connect(ctx);
+		this.effects.connect(ctx);
+		this.set(volume);
+		setInterval(() => ctx.state === 'running' && this.step(ctx), 60);
+		document.addEventListener('visibilitychange', () => void (document.hidden ? ctx.suspend() : ctx.resume()));
 	}
 
-	want(isOn: boolean) {
-		try {
-			localStorage.setItem(KEPT, isOn ? 'on' : 'off');
-		} catch {
-			// Then it is only for now.
+	set({ music, effects, isMuted }: Volume) {
+		this.music.set(isMuted ? 0 : music);
+		this.effects.set(effects);
+	}
+
+	/** A short sound over the music. */
+	sound(effect: Effect, higher = 1) {
+		if (this.ctx?.state === 'running' && this.effects.node) sound(this.ctx, this.effects.node, EFFECTS[effect], higher);
+	}
+
+	private step(ctx: AudioContext) {
+		const tune = this.now();
+		if (tune !== this.tune) this.change(ctx, tune);
+		for (const [name, deck] of this.decks) {
+			if (deck.quietAt && ctx.currentTime > deck.quietAt) {
+				this.bars.set(name, Math.max(0, deck.bar - Math.ceil((deck.next - ctx.currentTime) / barOf(deck.song))));
+				deck.volume.disconnect();
+				this.decks.delete(name);
+				continue;
+			}
+			for (; deck.next < Math.min(ctx.currentTime + 1, deck.quietAt ?? Infinity); deck.next += barOf(deck.song)) deck.write(deck.bar++ % deck.song.chords.length, deck.next, deck.played++);
 		}
-		if (isOn) this.play();
-		else void this.ctx?.suspend();
 	}
 
 	private change(ctx: AudioContext, tune: Tune) {
-		this.stop?.();
+		const now = ctx.currentTime;
+		const { out, wait, come } = fadesOf(this.tune, tune);
+		const old = this.tune && this.decks.get(this.tune);
 		this.tune = tune;
+
+		let start = now + Math.max(0.05, wait);
+		if (old && !old.quietAt) {
+			// The last sound is a whole beat, and the new song starts right after it.
+			const beat = barOf(old.song) / 4;
+			const end = wait < out ? now + out : old.next - Math.floor((old.next - now - out) / beat) * beat;
+			this.fade(old, 0, now, end - now);
+			old.quietAt = end;
+			if (wait >= out) start = end;
+		}
+
+		// Somebody who turns around at the edge of the forest hears the same song come back.
+		let deck = this.decks.get(tune);
+		if (deck && !deck.song.builds) {
+			deck.quietAt = undefined;
+			return this.fade(deck, LOUD, now, 1);
+		}
+		deck?.volume.disconnect();
 		const song: Song = SONGS[tune];
-		const out = new GainNode(ctx, { gain: 0.55 });
-		out.connect(ctx.destination);
-		const write = band(ctx, out, song);
-		let [bar, next] = [this.bars.get(tune) ?? 0, ctx.currentTime + 0.15];
-		const ahead = () => {
-			for (; next < ctx.currentTime + 1.5; next += barOf(song)) write(bar++ % song.chords.length, next);
-		};
-		ahead();
-		const timer = setInterval(ahead, 400);
-		this.stop = () => {
-			clearInterval(timer);
-			// The bar that was playing.
-			this.bars.set(tune, Math.max(0, bar - Math.ceil((next - ctx.currentTime) / barOf(song))) % song.chords.length);
-			out.gain.setTargetAtTime(0, ctx.currentTime, 0.12);
-			setTimeout(() => out.disconnect(), 2000);
-		};
+		const volume = new GainNode(ctx, { gain: 0 });
+		volume.connect(this.music.node!);
+		deck = { song, volume, write: band(ctx, volume, song), bar: song.builds ? 0 : (this.bars.get(tune) ?? 0), next: start, played: 0, fade: { from: 0, to: 0, at: 0, long: 1 } };
+		this.decks.set(tune, deck);
+		this.fade(deck, LOUD, start, come);
+	}
+
+	private fade(deck: Deck, to: number, at: number, long: number) {
+		const from = volumeOf(deck.fade, at);
+		deck.fade = { from, to, at, long };
+		const { gain } = deck.volume;
+		gain.cancelScheduledValues(0);
+		gain.setValueAtTime(from, 0);
+		gain.setValueCurveAtTime(Float32Array.from({ length: 48 }, (_, i) => from + (to - from) * smooth(i / 47)), at, long);
 	}
 }

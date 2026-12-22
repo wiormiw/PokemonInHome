@@ -132,6 +132,7 @@
 		if (next.state === 'Finished') {
 			phase = 'over';
 			const won = next.winner === me;
+			game.sound(won ? 'won' : 'lost');
 			if (won) room.burst(0, 60, '#ffd23f');
 			if (!next.winner) say('Nobody won', 'You were both too good, or both too slow');
 			else if (won) say('You won', ended ? `${its.trainer} left, or was too slow` : 'What a fight');
@@ -158,6 +159,7 @@
 		picture.alt = nameOf(one.speciesId);
 		picture.style.width = `${wide * room.cell * (side === 'mine' ? 0.95 : 0.8)}px`;
 		picture.style.visibility = 'visible';
+		game.sound('free');
 		await move(picture, [{ transform: 'scale(0)', filter: 'brightness(6)' }, { transform: 'scale(1.08)', filter: 'brightness(1)', offset: 0.7 }, { transform: 'none', filter: 'none' }], 340);
 	}
 
@@ -174,17 +176,20 @@
 		const name = called(both[side]);
 		if (event.kind === 'Faint') {
 			say(`${name} is out`);
+			game.sound('faint');
 			await move(image(side), [{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.8)', opacity: 0 }], 420, 'ease-in');
 			return sleep(calm ? 400 : 500);
 		}
 		if (event.kind === 'Heal') {
 			shown = apply(shown!, event);
+			game.sound('heal');
 			say(`${name} rests`, `${event.healed} HP are back`);
 			room.burst(mine ? 0 : 1, 18, '#a8e08f');
 			return sleep(calm ? 700 : 900);
 		}
 		if (event.kind === 'Slowed') {
 			shown = apply(shown!, event);
+			game.sound('slow');
 			say(`${name} is slow now`, 'Until it goes out');
 			return sleep(calm ? 700 : 800);
 		}
@@ -193,6 +198,7 @@
 		await move(image(side), [{ transform: 'none' }, { transform: `translate(${-8 * way}px, 4px)`, offset: 0.3 }, { transform: `translate(${34 * way}px, ${-14 * way}px)`, offset: 0.6 }, { transform: 'none' }], 420, 'ease-in-out');
 		const target: Side = mine ? 'its' : 'mine';
 		const power = event.effectiveness ?? 1;
+		game.sound(event.missed || !power ? 'miss' : power > 1 ? 'hard' : 'hit');
 		if (event.missed) say('It missed', `${called(both[target])} was faster`);
 		else if (!power) say('Nothing happens', `${event.type} does nothing to ${called(both[target])}`);
 		else {

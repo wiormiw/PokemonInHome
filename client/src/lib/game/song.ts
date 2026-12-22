@@ -1,7 +1,7 @@
 // All of these are written for this game. A note is its name, its octave and its length in eighths: g4:3. A rest is -:2.
 
 /** Drums: 0 none, 1 soft, 2 a beat, 3 a drive. */
-export type Song = { tempo: number; chords: string[]; lead: string[]; drums: 0 | 1 | 2 | 3; /** Fast small notes behind the melody. */ arp: 'fast' | 'slow'; /** Notes above it, like small stars. */ sparkles?: boolean };
+export type Song = { tempo: number; chords: string[]; lead: string[]; drums: 0 | 1 | 2 | 3; /** Fast small notes behind the melody. */ arp: 'fast' | 'slow'; /** Notes above it, like small stars. */ sparkles?: boolean; /** It starts from its first bar with little, and more comes in. */ builds?: boolean; /** A drum that rolls louder and louder. */ rolls?: boolean };
 /** A song has parts, and each bar has one chord, from the lowest note to the highest. */
 type Part = { chords: string[]; lead: string[] };
 const song = (tempo: number, drums: Song['drums'], arp: Song['arp'], ...parts: Part[]): Song => ({ tempo, drums, arp, chords: parts.flatMap((one) => one.chords), lead: parts.flatMap((one) => one.lead) });
@@ -67,6 +67,12 @@ const legendRises: Part = {
 	lead: ['c6:4 g#5:4', 'd6:4 a#5:4', 'd#6:3 d6:3 c6:2', 'g5:6 a#5:2', 'g#5:2 c6:2 d#6:4', 'f6:3 d6:3 a#5:2', 'b5:4 d6:2 g5:2', 'b5:2 d6:2 f6:2 -:2']
 };
 
+/** Something is in the grass: each note is a little higher than the one before. */
+const hush: Part = {
+	chords: ['d2 a2 d3 f3', 'd#2 a#2 d#3 f#3', 'e2 b2 e3 g3', 'a2 e3 a3 c#4'],
+	lead: ['d4:1 -:1 d4:1 -:1 d4:1 d4:1 f4:1 f4:1', 'd#4:1 -:1 d#4:1 -:1 d#4:1 d#4:1 f#4:1 f#4:1', 'e4:1 e4:1 g4:1 e4:1 g4:1 g4:1 a#4:1 a#4:1', 'a4:1 a4:1 c#5:1 a4:1 c#5:1 e5:1 g5:1 a5:1']
+};
+
 export const SONGS = {
 	road: song(126, 2, 'fast', road, roadAgain, roadView, roadAgain),
 	town: song(104, 1, 'slow', town, townEvening),
@@ -74,20 +80,37 @@ export const SONGS = {
 	sea: song(88, 0, 'fast', sea, seaFar),
 	cave: song(72, 0, 'slow', cave),
 	/** The same meeting, with more behind it the rarer the Pokémon is. */
-	common: song(132, 2, 'slow', wild, wildHope),
-	rare: song(146, 3, 'fast', wild, wildHope),
-	shiny: { ...song(146, 3, 'fast', wild, wildHope), sparkles: true },
-	legend: song(160, 3, 'fast', legend, legendRises)
+	common: { ...song(132, 2, 'slow', wild, wildHope), builds: true },
+	rare: { ...song(146, 3, 'fast', wild, wildHope), builds: true },
+	shiny: { ...song(146, 3, 'fast', wild, wildHope), builds: true, sparkles: true },
+	legend: { ...song(160, 3, 'fast', legend, legendRises), builds: true },
+	hush: { ...song(140, 0, 'fast', hush), builds: true, rolls: true },
+	/** The song of a legend from far away: the same notes at half the speed. */
+	omen: { ...song(80, 0, 'slow', legend, legendRises), builds: true }
 } satisfies Record<string, Song>;
 export type Tune = keyof typeof SONGS;
 
 /** What plays now. A place has a song, and a Pokémon in front of the player is more important than the place. */
-export function tuneOf({ place, isInCave, isInBattle, foe }: { place?: string; isInCave: boolean; isInBattle: boolean; foe?: { isLegend: boolean; isRare: boolean; isShiny: boolean } }): Tune {
+export function tuneOf({ place, isInCave, isInBattle, isBumping, isOmen, foe }: { place?: string; isInCave: boolean; isInBattle: boolean; isBumping: boolean; isOmen: boolean; foe?: { isLegend: boolean; isRare: boolean; isShiny: boolean } }): Tune {
 	if (isInBattle) return 'rare';
 	if (foe) return foe.isLegend ? 'legend' : foe.isShiny ? 'shiny' : foe.isRare ? 'rare' : 'common';
+	if (isBumping) return 'hush';
+	if (isOmen) return 'omen';
 	if (isInCave) return 'cave';
 	return place === 'Town' ? 'town' : place === 'Forest' ? 'forest' : place === 'Sea' ? 'sea' : 'road';
 }
+
+const MEETINGS: Tune[] = ['common', 'rare', 'shiny', 'legend'];
+/** In seconds: how long the old song goes out, when the new one starts, and how long that one comes in. */
+export function fadesOf(from: Tune | undefined, to: Tune): { out: number; wait: number; come: number } {
+	if (to === 'hush') return { out: 0.7, wait: 0.25, come: 0.5 };
+	if (MEETINGS.includes(to)) return from === 'hush' || from === 'omen' ? { out: 0.5, wait: 0, come: 0.3 } : { out: 0.8, wait: 0.7, come: 0.5 };
+	// Two songs in two keys at once sound wrong, so the first one ends before the second one starts.
+	return from ? { out: 2, wait: 2, come: 1.8 } : { out: 0, wait: 0, come: 1.8 };
+}
+
+/** The drums of a bar, counted from the start of the song. */
+export const drumsAt = ({ drums, builds }: Song, played: number) => (builds ? Math.min(drums, 1 + Math.floor(played / 2)) : drums) as Song['drums'];
 
 const STEPS: Record<string, number> = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 /** The number of a note, where a4 is 69. */

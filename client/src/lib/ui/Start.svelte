@@ -11,8 +11,8 @@
 	function key(event: KeyboardEvent) {
 		if (game.dialog || !menu || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
 		event.preventDefault();
-		const all = [...menu.querySelectorAll('button')];
-		const at = all.indexOf(document.activeElement as HTMLButtonElement);
+		const all = [...menu.querySelectorAll<HTMLElement>('button, input')];
+		const at = all.indexOf(document.activeElement as HTMLElement);
 		all[at < 0 ? 0 : (at + (event.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length].focus();
 	}
 
@@ -21,8 +21,6 @@
 </script>
 
 <svelte:window onkeydown={key} />
-
-{#snippet music()}<button onclick={() => game.tune()} aria-keyshortcuts="M">Music is {game.music ? 'on' : 'off'}</button>{/snippet}
 
 <div class="logo">
 	<h1><span>Pokémon</span> in Home</h1>
@@ -40,13 +38,15 @@
 			<button onclick={() => game.openDialog('box')}>Box</button>
 			<button onclick={() => game.openDialog('pokedex')}>Pokédex</button>
 			<button onclick={() => game.openDialog('trainer')}>Trainer card</button>
-			{@render music()}
 			<button onclick={leave}>Sign out</button>
 		{:else}
 			<button class="main" onclick={() => game.enter(true)}><span><b>New game</b>{game.line}</span></button>
 			<button onclick={() => game.enter(false)}>I have an account</button>
-			{@render music()}
 		{/if}
+		<div class="levels">
+			<label>Music<input type="range" max="100" step="10" value={game.volume.isMuted ? 0 : game.volume.music} oninput={(event) => game.setVolume({ music: +event.currentTarget.value, isMuted: false })} /></label>
+			<label>Sounds<input type="range" max="100" step="10" value={game.volume.effects} oninput={(event) => { game.setVolume({ effects: +event.currentTarget.value }); game.sound('press'); }} /></label>
+		</div>
 	</nav>
 {/if}
 
@@ -63,12 +63,18 @@
 	.main { display: flex; grid-column: 1 / -1; align-items: center; gap: 14px; padding-block: 12px; border-bottom: 3px solid var(--panel-2); }
 	.main:last-of-type { border: 0; }
 	/* Nobody is beside it, so it takes the whole row. */
-	button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+	button:nth-last-child(2):nth-child(odd) { grid-column: 1 / -1; }
+	.levels { display: grid; grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 24px; padding: 10px 30px 12px; border-top: 3px solid var(--panel-2); }
+	label { display: grid; color: var(--panel-ink); font-size: 1rem; }
+	input { appearance: none; min-height: 0; padding: 0; border: 0; width: 100%; height: 32px; margin: 0; background: linear-gradient(var(--panel-muted) 0 0) center / 100% 6px no-repeat; cursor: pointer; }
+	input::-webkit-slider-thumb { appearance: none; width: 15px; height: 24px; border: 0; background: var(--sun); box-shadow: 0 0 0 3px var(--panel); }
+	input::-moz-range-thumb { width: 15px; height: 24px; border: 0; border-radius: 0; background: var(--sun); box-shadow: 0 0 0 3px var(--panel); }
 	canvas { flex: none; width: 72px; height: 72px; background: #a9d3dc; image-rendering: pixelated; }
 	b { display: block; margin-bottom: 4px; color: var(--sun); font: 400 1rem/1.4 var(--display); }
 	small { display: block; color: var(--panel-muted); font-size: 1rem; }
 	/* The hand of the old menus. */
 	button::before { content: ''; position: absolute; left: 9px; top: 50%; width: 9px; height: 15px; translate: 0 -50%; background: var(--sun); clip-path: polygon(0 0, 33% 0, 33% 20%, 66% 20%, 66% 40%, 100% 40%, 100% 60%, 66% 60%, 66% 80%, 33% 80%, 33% 100%, 0 100%); opacity: 0; }
+	input:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 	button:focus-visible { outline: none; background: var(--panel-2); }
 	button:focus-visible::before, nav:not(:focus-within) .main::before { opacity: 1; }
 	@media (hover: hover) { button:hover { background: var(--panel-2); } button:hover::before { opacity: 1; } }
