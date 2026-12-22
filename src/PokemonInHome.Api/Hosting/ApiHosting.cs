@@ -39,6 +39,7 @@ internal static class ApiHosting
         });
 
         services.AddPlayerAuthentication(builder.Environment, limits);
+        services.AddRealtime();
 
         // Rate limits: a token bucket for each user, or for each IP address without a user (tip 15.10).
         services.AddRateLimiter(rates =>

@@ -13,7 +13,10 @@ internal static class PokedexFeature
         services.AddScoped<PokedexCache>();
         services.AddQuery<GetPokedexQuery, PokedexResponse, GetPokedexHandler>();
 
+        // First clear the cache, then tell the player: the client reads again at once. Handlers run in this order.
         services.AddOutboxHandler<EncounterStarted, InvalidatePokedexHandler>();
+        services.AddOutboxHandler<EncounterStarted, NotifyPokedexChangedHandler>();
         services.AddOutboxHandler<PokemonCaught, InvalidatePokedexHandler>();
+        services.AddOutboxHandler<PokemonCaught, NotifyPokedexChangedHandler>();
     }
 }

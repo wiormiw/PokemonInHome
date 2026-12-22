@@ -3,7 +3,6 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog.Core;
-using Serilog.Events;
 
 namespace PokemonInHome.Api.Tests.Integration;
 
@@ -44,12 +43,5 @@ public sealed class ObservabilityTests(ApiFactory factory)
 
         commands.ShouldContain(command => command.Contains("players", StringComparison.Ordinal));
         commands.ShouldNotContain(command => command.Contains("SKIP LOCKED", StringComparison.Ordinal));
-    }
-
-    private sealed class MemorySink : ILogEventSink
-    {
-        public ConcurrentQueue<LogEvent> Events { get; } = [];
-
-        public void Emit(LogEvent logEvent) => Events.Enqueue(logEvent);
     }
 }

@@ -25,6 +25,23 @@ internal static class TestHost
         return factory.WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:appdb", own).ConfigureTestServices(change));
     }
 
+    /// <summary>A second instance of the app on a real port, with the same database and Redis.</summary>
+    public static WebApplicationFactory<Program> OnKestrel(this ApiFactory factory)
+    {
+        factory.CreateApiClient().Dispose();
+        var host = factory.WithWebHostBuilder(_ => { });
+        host.UseKestrel(0);
+        host.StartServer();
+        return host;
+    }
+
+    /// <summary>Signs in again, the same as the mobile app does.</summary>
+    public static async Task<string> BearerTokenAsync(this TestPlayer player)
+    {
+        var login = await player.Client.PostAsJsonAsync("/api/auth/login?bearer=true", new { player.Email, TestPlayer.Password });
+        return (await login.ShouldBe(HttpStatusCode.OK)).GetProperty("accessToken").GetString()!;
+    }
+
     /// <summary>Registers a new player and signs in, through the real endpoints.</summary>
     public static async Task<TestPlayer> CreatePlayerAsync(this WebApplicationFactory<Program> host, string? trainerName = null)
     {

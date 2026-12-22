@@ -14,7 +14,7 @@ internal static class AuthHosting
     private const string CookieOrBearer = "CookieOrBearer";
 
     /// <summary>WebSockets cannot send headers, so SignalR clients send the token in the query, and only the hubs read it there.</summary>
-    private static readonly PathString Hubs = "/hubs";
+    public static readonly PathString Hubs = "/hubs";
 
     public static IServiceCollection AddPlayerAuthentication(this IServiceCollection services, IHostEnvironment environment, ApiLimitsOptions limits)
     {

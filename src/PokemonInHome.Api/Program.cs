@@ -27,6 +27,7 @@ await app.PrepareDataAsync();
 
 app.MapDefaultEndpoints();
 app.MapApiEndpoints();
+app.MapRealtime();
 
 await app.RunAsync();
 
