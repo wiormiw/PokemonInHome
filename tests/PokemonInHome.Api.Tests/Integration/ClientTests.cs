@@ -59,4 +59,30 @@ public sealed class ClientTests(ApiFactory factory) : IDisposable
 
         (await response.ShouldBe(HttpStatusCode.NotFound)).Code().ShouldBe("not_found");
     }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/_app/immutable/start.js")]
+    [InlineData("/api/auth/me")]
+    [InlineData("/api/nothing")]
+    public async Task Each_answer_tells_the_browser_to_be_careful(string path)
+    {
+        using var browser = Browser();
+
+        var headers = (await browser.GetAsync(path, Ct)).Headers;
+
+        // The page has the rest of the policy in itself (client/vite.config.ts). This part works only as a header.
+        headers.GetValues("Content-Security-Policy").ShouldBe(["frame-ancestors 'none'"]);
+        headers.GetValues("X-Content-Type-Options").ShouldBe(["nosniff"]);
+        headers.GetValues("Referrer-Policy").ShouldBe(["same-origin"]);
+    }
+
+    [Fact]
+    public async Task The_browser_remembers_to_use_https()
+    {
+        using var browser = Browser();
+        browser.BaseAddress = new Uri("https://game.test");
+
+        (await browser.GetAsync("/", Ct)).Headers.GetValues("Strict-Transport-Security").Single().ShouldStartWith("max-age=");
+    }
 }

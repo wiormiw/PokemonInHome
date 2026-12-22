@@ -1,0 +1,6 @@
+{$DOMAIN} {
+	# Not the API: compressing secrets together with text of a visitor can leak them.
+	@files not path /api/* /hubs/*
+	encode @files
+	reverse_proxy api:8080
+}

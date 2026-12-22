@@ -1,3 +1,4 @@
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using PokemonInHome.Application.Accounts;
@@ -39,7 +40,12 @@ internal static class IdentityRegistration
         builder.Services.AddScoped<IAccounts, Accounts>();
 
         // The keys that protect cookies and tokens. In Postgres, so sign-ins survive a restart and work on each instance.
-        builder.Services.AddDataProtection().SetApplicationName("PokemonInHome").PersistKeysToDbContext<AppDbContext>();
+        var keys = builder.Services.AddDataProtection().SetApplicationName("PokemonInHome").PersistKeysToDbContext<AppDbContext>();
+        // Encrypted with a certificate that is not in the database, so a stolen backup does not open any account.
+        if (builder.Configuration["SignIn:Key"] is { Length: > 0 } key)
+            keys.ProtectKeysWithCertificate(X509CertificateLoader.LoadPkcs12(Convert.FromBase64String(key), password: null));
+        else if (builder.Environment.IsProduction())
+            throw new InvalidOperationException("SignIn:Key is not configured. deploy/setup.sh makes one.");
         return builder;
     }
 }

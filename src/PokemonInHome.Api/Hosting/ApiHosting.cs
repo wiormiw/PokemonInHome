@@ -86,6 +86,21 @@ internal static class ApiHosting
     public static WebApplication UseApiHosting(this WebApplication app)
     {
         app.UseForwardedHeaders();
+        // Not for localhost, which other programs on this machine use without HTTPS.
+        app.UseHsts();
+        app.Use((context, next) =>
+        {
+            // At the start of the answer, because an error clears the headers that are there before.
+            context.Response.OnStarting(() =>
+            {
+                var headers = context.Response.Headers;
+                headers.ContentSecurityPolicy = "frame-ancestors 'none'";
+                headers.XContentTypeOptions = "nosniff";
+                headers["Referrer-Policy"] = "same-origin";
+                return Task.CompletedTask;
+            });
+            return next(context);
+        });
         // One line for each request. It has the path without the query string, because hub tokens are in the query.
         // Without this logger it writes to the static Log.Logger, which is silent here.
         app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());

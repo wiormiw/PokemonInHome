@@ -1,9 +1,30 @@
-# A production-like run on one machine: Postgres, Redis, object storage, the migrations, then the API.
-#   cp deploy/.env.example deploy/.env   # and fill it in
-#   docker compose -f deploy/compose.yaml --env-file deploy/.env up --build
+# The whole game on one server. Only Caddy is open to the internet. "Put it on a server" in the README has the steps.
+#   sh deploy/setup.sh yourgame.com
+#   docker compose -f deploy/compose.yaml --env-file deploy/.env build --pull
+#   docker compose -f deploy/compose.yaml --env-file deploy/.env up --detach
 name: pokemoninhome
 
 services:
+  # HTTPS, with certificates that it gets and renews by itself.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks:
+      edge:
+        # The API believes only this address when it says who the visitor is (ApiLimits__KnownProxies__0).
+        ipv4_address: 172.31.250.2
+    depends_on:
+      - api
+
   postgres:
     image: postgres:18
     restart: unless-stopped
@@ -34,8 +55,8 @@ services:
     image: rustfs/rustfs:1.1.0
     restart: unless-stopped
     environment:
-      RUSTFS_ACCESS_KEY: pokemoninhome
-      RUSTFS_SECRET_KEY: ${STORAGE_SECRET:?set STORAGE_SECRET in deploy/.env}
+      RUSTFS_ACCESS_KEY: admin
+      RUSTFS_SECRET_KEY: ${STORAGE_ADMIN_SECRET:?set STORAGE_ADMIN_SECRET in deploy/.env}
     volumes:
       - storage-data:/data
     healthcheck:
@@ -43,6 +64,82 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Makes the bucket, and a key for the game that can use only this bucket.
+  storage-setup:
+    # Version 0.1.40. It has no tag for each version.
+    image: rustfs/rc@sha256:2efea3a709947d58b6d501aa62272dad09970de8225664875e7b3f733d558f43
+    environment:
+      ADMIN_SECRET: ${STORAGE_ADMIN_SECRET}
+      GAME_SECRET: ${STORAGE_SECRET:?set STORAGE_SECRET in deploy/.env}
+    entrypoint: ["sh", "-ec"]
+    # Harmless to repeat. It also sets the key again after you change it.
+    command:
+      - |
+        rc alias set storage http://storage:9000 admin "$$ADMIN_SECRET"
+        rc mb --ignore-existing storage/pokemon-in-home
+        rc admin policy create storage game /policy.json
+        rc admin user add storage pokemoninhome "$$GAME_SECRET"
+        rc admin policy attach storage game --user pokemoninhome
+    volumes:
+      - ./storage-policy.json:/policy.json:ro
+    depends_on:
+      storage:
+        condition: service_healthy
+
+  # Each day an encrypted copy of the database, for 14 days. The pictures are not in it: the game downloads them again.
+  backup:
+    image: postgres:18
+    # Without it a shell does not hear that Docker wants to stop it.
+    init: true
+    # The image asks for SIGINT, which a shell ignores while it waits.
+    stop_signal: SIGTERM
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: app
+      PGDATABASE: appdb
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_PASSWORD: ${BACKUP_PASSWORD:?set BACKUP_PASSWORD in deploy/.env}
+    entrypoint: ["bash", "/backup.sh"]
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - backups:/backups
+    healthcheck:
+      # Unhealthy: no good copy in the last 26 hours.
+      test: ["CMD-SHELL", "find /backups -name '*.dump.enc' -mmin -1560 | grep -q ."]
+      interval: 5m
+      start_period: 2m
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Sends the copies to another provider, because a copy on this server is lost together with it. Starts with COMPOSE_PROFILES=offsite.
+  offsite:
+    image: rclone/rclone:1
+    # Without it a shell does not hear that Docker wants to stop it.
+    init: true
+    profiles: [offsite]
+    restart: unless-stopped
+    environment:
+      RCLONE_S3_PROVIDER: Other
+      RCLONE_S3_ENDPOINT: ${OFFSITE_ENDPOINT:-}
+      RCLONE_S3_REGION: ${OFFSITE_REGION:-}
+      RCLONE_S3_ACCESS_KEY_ID: ${OFFSITE_KEY:-}
+      RCLONE_S3_SECRET_ACCESS_KEY: ${OFFSITE_SECRET:-}
+      # The key may be too weak to look at the bucket itself.
+      RCLONE_S3_NO_CHECK_BUCKET: "true"
+      BUCKET: ${OFFSITE_BUCKET:-}
+    entrypoint: ["sh", "-c"]
+    # "copy" never deletes there, so an empty server cannot empty the other side. Old copies go away after 60 days.
+    command:
+      - |
+        while true; do
+          rclone copy /backups ":s3:$$BUCKET" --include '*.dump.enc' && rclone delete ":s3:$$BUCKET" --include '*.dump.enc' --min-age 60d && echo "Sent the backups"
+          sleep 600
+        done
+    volumes:
+      - backups:/backups:ro
 
   migrate:
     build:
@@ -67,20 +164,23 @@ services:
       S3__Endpoint: http://storage:9000
       S3__AccessKey: pokemoninhome
       S3__SecretKey: ${STORAGE_SECRET}
-      S3__CreateBucket: "true"
+      SignIn__Key: ${SIGN_IN_KEY:?set SIGN_IN_KEY in deploy/.env}
+      ApiLimits__KnownProxies__0: 172.31.250.2
       S3__DownloadSprites: "true"
       # Without MAIL_HOST the game sends no emails.
       Mail__Host: ${MAIL_HOST:-}
       Mail__UserName: ${MAIL_USER:-}
       Mail__Password: ${MAIL_PASSWORD:-}
       Mail__From: ${MAIL_FROM:-${MAIL_USER:-}}
-      Mail__GameUrl: ${GAME_URL:-}
+      Mail__GameUrl: https://${DOMAIN}
       # The ids of the players who can import: Sightings__Importers__0, __1, ...
       Sightings__Importers__0: ${SIGHTING_IMPORTER:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       OTEL_SERVICE_NAME: pokemoninhome-api
-    ports:
-      - "8080:8080"
+    # No ports: visitors come through Caddy.
+    networks:
+      - default
+      - edge
     # Longer than HostOptions.ShutdownTimeout (25 s), so in-flight requests finish before SIGKILL (tip 18.08).
     stop_grace_period: 35s
     read_only: true
@@ -91,9 +191,19 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-      storage:
-        condition: service_healthy
+      storage-setup:
+        condition: service_completed_successfully
+
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+          # Docker gives out the upper half, so the address of Caddy stays free.
+          ip_range: 172.31.250.128/25
 
 volumes:
+  caddy-data:
   postgres-data:
   storage-data:
+  backups:

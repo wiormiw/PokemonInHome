@@ -38,9 +38,7 @@ cd client && pnpm rival YourTrainerName
 
 For the API alone, use `src/PokemonInHome.Api/PokemonInHome.Api.http`, or open the API reference at `http://localhost:5080/scalar`.
 
-Production-like, in containers: `cp deploy/.env.example deploy/.env`, fill it in, then
-`docker compose -f deploy/compose.yaml --env-file deploy/.env up --build`.
-The image has the built client too, and the API serves it, so the game has one origin and needs no CORS.
+In production the API serves the built client too, so the game has one origin and needs no CORS. See [Put it on a server](#put-it-on-a-server).
 
 ## Emails
 
@@ -214,13 +212,32 @@ The architecture tests check most of these.
 dotnet ef migrations add <Name> --project src/PokemonInHome.Infrastructure --startup-project src/PokemonInHome.Infrastructure --output-dir Persistence/Migrations
 ```
 
+## Put it on a server
+
+You need a server with Docker and `openssl`, and a domain with an `A` record to it. Open only ports 22, 80 and 443.
+
+```bash
+sh deploy/setup.sh yourgame.com   # makes deploy/.env with new secrets
+# Keep a copy of deploy/.env in a password manager. Then fill in MAIL_* and OFFSITE_* there.
+docker compose -f deploy/compose.yaml --env-file deploy/.env build --pull
+docker compose -f deploy/compose.yaml --env-file deploy/.env up --detach
+```
+
+For a new version: `git pull`, then the last two commands again. They also fetch security fixes, so run them each month. The migrations run before the new API starts.
+
+- **Caddy** is the only part that the internet can reach. It gets the HTTPS certificates by itself.
+- **Sign-in keys** are encrypted with `SIGN_IN_KEY`. A new one signs everybody out.
+- **Storage**: the game has a key that can use only its own bucket.
+- **Backups**: an encrypted copy each day, for 14 days. A copy on the same server is lost together with it, so set `OFFSITE_*` to a private bucket at another provider and `COMPOSE_PROFILES=offsite`. Old copies there go away after 60 days.
+- **Restore**: `sh deploy/restore.sh` lists the copies, and `sh deploy/restore.sh <file>` puts one back. Try it before you need it.
+
+Do not add an `AAAA` record yet: Docker hides the addresses of IPv6 visitors, so all of them would share one sign-in limit.
+
 ## Before production
 
-- [ ] Put HTTPS in front. The session cookie is `Secure`.
-- [ ] Set `ApiLimits:KnownProxies` to your reverse proxy. Without it, all players share one IP address and one sign-in limit.
-- [ ] Set `S3:CreateBucket` to false, and use a storage key that can only list, read and write that bucket.
-- [ ] Encrypt the Data Protection keys. They are in Postgres as plain XML, and they protect all sign-ins.
-- [ ] Set the mail server (`MAIL_*`) and `GAME_URL` in `deploy/.env`. Without them nobody can replace a forgotten password. A personal Gmail account sends at most 500 emails a day.
-- [ ] Run the migration bundle (`--target migrate`) before the new version starts.
+- [ ] Fill in `MAIL_*`. Without it nobody can replace a forgotten password. A personal Gmail account sends at most 500 emails a day.
+- [ ] Turn on `OFFSITE_*`, and restore one backup as a test.
+- [ ] Limit the container logs (`max-size` in `/etc/docker/daemon.json`), or they fill the disk.
 - [ ] Alert on dead letters: `processed_at IS NULL AND attempts >= 10`. Delete processed rows after some days.
-- [ ] Set `OTEL_EXPORTER_OTLP_ENDPOINT`. Probe `/health/live` and `/health/ready`.
+- [ ] Watch `https://yourgame.com/health/ready` from outside, and set `OTEL_EXPORTER_OTLP_ENDPOINT`.
+- [ ] Replace the pictures of the Pokémon. They belong to Nintendo.
