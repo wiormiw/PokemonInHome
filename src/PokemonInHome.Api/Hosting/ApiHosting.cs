@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http.Timeouts;
 using PokemonInHome.Api.Http;
 using PokemonInHome.Api.Identity;
 using PokemonInHome.Application.Abstractions.Identity;
+using Serilog;
 
 namespace PokemonInHome.Api.Hosting;
 
@@ -97,6 +98,8 @@ internal static class ApiHosting
     public static WebApplication UseApiHosting(this WebApplication app)
     {
         app.UseForwardedHeaders();
+        // One line for each request. It has the path without the query string, because hub tokens are in the query.
+        app.UseSerilogRequestLogging();
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         app.UseAuthentication();

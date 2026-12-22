@@ -8,6 +8,7 @@ using PokemonInHome.Infrastructure.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+builder.AddSerilogLogging();
 builder.AddInfrastructure();
 builder.Services.AddApplication();
 builder.AddApiHosting();

@@ -4,18 +4,20 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
+using Testcontainers.Redis;
 
 [assembly: AssemblyFixture(typeof(PokemonInHome.Api.Tests.Integration.ApiFactory))]
 
 namespace PokemonInHome.Api.Tests.Integration;
 
 /// <summary>
-/// The real API with a temporary Postgres in Docker. It migrates at startup, the same as Development.
+/// The real API with a temporary Postgres and Redis in Docker. It migrates at startup, the same as Development.
 /// When Docker is not available, the integration tests are skipped. They do not fail.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private PostgreSqlContainer? _postgres;
+    private RedisContainer? _redis;
 
     public string? DockerUnavailableReason { get; private set; }
 
@@ -23,9 +25,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         try
         {
-            // Keep the tag the same as the AppHost.
+            // Keep the tags the same as the AppHost.
             _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
-            await _postgres.StartAsync();
+            _redis = new RedisBuilder("redis:8-alpine").Build();
+            await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -50,6 +53,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:appdb", _postgres!.GetConnectionString());
+        builder.UseSetting("ConnectionStrings:redis", _redis!.GetConnectionString());
         builder.UseSetting("Database:MigrateOnStartup", "true");
         // The JWT options must be valid at startup, but the tests sign in with TestAuthHandler.
         builder.UseSetting("Authentication:Schemes:Bearer:Authority", "https://identity.invalid/");
@@ -65,5 +69,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         if (_postgres is not null) await _postgres.DisposeAsync();
+        if (_redis is not null) await _redis.DisposeAsync();
     }
 }

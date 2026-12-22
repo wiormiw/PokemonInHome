@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Logging;
 using Npgsql;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
@@ -11,7 +10,7 @@ using OpenTelemetry.Trace;
 namespace Microsoft.Extensions.Hosting;
 
 /// <summary>
-/// What all hosts share, based on the Aspire ServiceDefaults: OpenTelemetry for logs, traces and metrics,
+/// What all hosts share, based on the Aspire ServiceDefaults: OpenTelemetry for traces and metrics (Serilog sends the logs),
 /// health checks, and resilient HttpClients with service discovery.
 /// It exports over OTLP when OTEL_EXPORTER_OTLP_ENDPOINT is set (the Aspire dashboard and the LGTM stack set it).
 /// </summary>
@@ -40,17 +39,12 @@ public static class Extensions
 
     public static TBuilder ConfigureOpenTelemetry<TBuilder>(this TBuilder builder) where TBuilder : IHostApplicationBuilder
     {
-        builder.Logging.AddOpenTelemetry(logging =>
-        {
-            logging.IncludeFormattedMessage = true;
-            logging.IncludeScopes = true;
-        });
-
         builder.Services.AddOpenTelemetry()
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
+                .AddFusionCacheInstrumentation()
                 .AddMeter("Npgsql")
                 .AddMeter(ApplicationSources))
             .WithTracing(tracing => tracing
@@ -60,6 +54,7 @@ public static class Extensions
                     // Do not trace health probes. They come every few seconds and hide the real requests.
                     aspnet.Filter = context => !context.Request.Path.StartsWithSegments("/health"))
                 .AddHttpClientInstrumentation()
+                .AddFusionCacheInstrumentation()
                 .AddNpgsql());
 
         if (!string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
