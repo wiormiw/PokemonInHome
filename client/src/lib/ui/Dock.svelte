@@ -21,7 +21,7 @@
 		{@render item('passport', 'Passport', 'P', () => game.openDialog('passport'), game.passport?.canOpenRegion ? 'A stamp is ready' : '')}
 		{@render item('box', 'Box', 'B', () => game.openDialog('box'), game.wrapped.length ? 'A gift is here' : '')}
 		{@render item('pokedex', 'Pokédex', 'K', () => game.openDialog('pokedex'))}
-		{@render item('friends', 'Friends', 'F', () => game.openDialog('friends'), game.isAsked ? 'Somebody asks you something' : '')}
+		{@render item('friends', 'Friends', 'F', () => game.openDialog('friends'), game.isAsked ? 'Somebody asks you something' : game.unread.size ? 'A new message' : '')}
 	</nav>
 	<div class="lead">
 		{#if game.inCave}{@render item('door', 'Way out', 'O', () => game.wayOut())}{/if}

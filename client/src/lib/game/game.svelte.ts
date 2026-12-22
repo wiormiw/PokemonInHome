@@ -1,4 +1,5 @@
-import { api, ApiError, type BattleRecord, type BattleSummary, type Encounter, explain, type Friend, type Gift, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
+import { api, ApiError, type BattleRecord, type BattleSummary, type Chats, type Encounter, explain, type Friend, type Gift, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
+import { isNewer } from '#lib/chats.ts';
 import { active, look, settle, type Throw, throwBall } from '#lib/encounters.ts';
 import { listen } from '#lib/live.ts';
 import type { Prize } from './card.ts';
@@ -13,14 +14,15 @@ import { lookOf } from './trainer.ts';
 import { compass, TILE, Walk, type Way } from './walk.ts';
 
 type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost' | 'battle';
-type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles' | 'look' | 'trades' | 'gifts';
+type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles' | 'look' | 'trades' | 'gifts' | 'chat' | 'news';
 type Foe = Encounter & { name: string; isLegend: boolean; isRare: boolean };
 type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasElement; front: HTMLCanvasElement; wild: HTMLImageElement; ball: HTMLElement; bubble: HTMLElement };
 /**
- * What stays on the device. Everything else comes from the server. `known` is the last Pokémon that was met, `opened` has the gifts.
- * shortcut: on another device a gift of the last 30 days is wrapped once more, keep it on the server when that bothers somebody
+ * What stays on the device. Everything else comes from the server. `known` is the last Pokémon that was met, `opened` has the gifts,
+ * and `read` has the last message of each chat that was on the screen.
+ * shortcut: on another device a gift of the last 30 days is wrapped once more and each chat is new, keep it on the server when that bothers somebody
  */
-type Kept = { region: Region; dark: boolean; tile: [number, number]; known?: string; opened?: string[] };
+type Kept = { region: Region; dark: boolean; tile: [number, number]; known?: string; opened?: string[]; read?: Record<string, string> };
 
 const PLACES: Record<Place, { name: string; hides: string; stopped: string; news?: string }> = {
 	Meadow: { name: 'Meadow', hides: 'the grass', stopped: 'in the meadow' },
@@ -63,7 +65,7 @@ export class Game {
 	private opened = $state.raw<string[]>([]);
 	/** The gifts that are still wrapped, the oldest first. */
 	wrapped = $derived(this.gifts.filter((one) => !this.opened.includes(one.id)).reverse());
-	/** The gifts that the player heard about. */
+	/** The gifts, messages and invites that the player heard about. */
 	private readonly told = new Set<string>();
 	dialog = $state<Dialog | null>(null);
 	passport = $state.raw<Passport>();
@@ -74,7 +76,17 @@ export class Game {
 	battles = $state.raw<BattleSummary[]>([]);
 	record = $state.raw<BattleRecord>();
 	trades = $state.raw<Trades>();
-	/** What the trade screen starts with: a friend for a new trade, or an open one. */
+	chats = $state.raw<Chats>();
+	/** The trainers that I blocked. */
+	blocked = $state.raw<string[]>([]);
+	private read = $state.raw<Record<string, string>>({});
+	/** The chats with a new message: the name of a friend, or the id of a group. */
+	unread = $derived(new Set([...(this.chats?.friends ?? []).map((one) => [one.trainerName, one.lastMessageId]), ...(this.chats?.groups ?? []).map((one) => [one.id, one.lastMessageId])].flatMap(([key, last]) => (isNewer(last, this.read[key!]) ? [key!] : []))));
+	invites = $derived(this.chats?.groups.filter((one) => one.isInvite) ?? []);
+	/** These go up when somebody wrote, or did something that is news. */
+	chatNews = $state(0);
+	feedNews = $state(0);
+	/** What the trade screen starts with: a friend for a new trade, or an open one. The chat starts with a friend or the id of a group. */
 	deal: { who?: string; id?: string } = {};
 	/** The battle on the screen. */
 	fight = $state<string>();
@@ -116,6 +128,7 @@ export class Game {
 	/** Goes up with each question about the passport, so an old answer does not win over a newer one. */
 	private reading = 0;
 	private meeting = 0;
+	private listening = 0;
 	/** The battle that the player saw to its end. */
 	private fought?: string;
 
@@ -162,9 +175,14 @@ export class Game {
 			this.caught.clear();
 			this.learn();
 			this.hangUp?.();
-			this.hangUp = listen({ PokedexChanged: this.reread, GiftReceived: this.reread, FriendsChanged: this.reread, BattleChallenged: this.reread, BattleChanged: this.battleMoved, TradeOffered: this.reread, TradeCompleted: this.reread, TradeClosed: this.reread }, this.battleMoved);
+			this.hangUp = listen({ PokedexChanged: this.reread, GiftReceived: this.reread, FriendsChanged: this.reread, BattleChallenged: this.reread, BattleChanged: this.battleMoved, TradeOffered: this.reread, TradeCompleted: this.reread, TradeClosed: this.reread, ChatChanged: this.chatMoved, FeedChanged: this.newsMoved }, () => {
+				this.battleMoved();
+				this.chatMoved();
+				this.newsMoved();
+			});
 			const kept = this.kept();
 			this.opened = kept?.opened ?? [];
+			this.read = kept?.read ?? {};
 			this.reread();
 			this.known = kept?.known;
 			this.waiting = waiting?.id === this.known ? undefined : waiting;
@@ -270,7 +288,34 @@ export class Game {
 	readonly reread = () => {
 		void this.refresh().catch(() => {});
 		void this.callFriends().catch(() => {});
+		void this.callChats().catch(() => {});
 	};
+
+	private readonly chatMoved = () => {
+		this.chatNews++;
+		void this.callChats().catch(() => {});
+	};
+
+	private readonly newsMoved = () => {
+		this.feedNews++;
+	};
+
+	private async callChats() {
+		const mine = ++this.listening;
+		const chats = await api<Chats>('/chats');
+		if (mine !== this.listening) return;
+		this.chats = chats;
+		if (this.mode !== 'walk') return;
+		const words = this.wordNews();
+		if (words) this.whisper(words);
+	}
+
+	/** This message was on the screen, and so were the ones before it. */
+	sawChat(key: string, last?: string) {
+		if (!isNewer(last, this.read[key])) return;
+		this.read = { ...this.read, [key]: last! };
+		this.save();
+	}
 
 	private readonly battleMoved = () => {
 		this.battleNews++;
@@ -286,7 +331,7 @@ export class Game {
 	/** The friends, their questions, the battles and the trades. */
 	private async callFriends() {
 		const mine = ++this.meeting;
-		const [friends, record, trades, gifts] = await Promise.all([api<Friend[]>('/friends'), api<BattleRecord>('/battles'), api<Trades>('/trades'), api<Gift[]>('/gifts')]);
+		const [friends, record, trades, gifts, blocked] = await Promise.all([api<Friend[]>('/friends'), api<BattleRecord>('/battles'), api<Trades>('/trades'), api<Gift[]>('/gifts'), api<string[]>('/blocks')]);
 		if (mine !== this.meeting) return;
 		const known = new Set([...this.calls.map((one) => one.id), ...this.asking().map((one) => one.trainerName), ...this.offers.map((one) => one.id)]);
 		// Only a trade that was open a moment ago is news.
@@ -296,6 +341,7 @@ export class Game {
 		this.record = record;
 		this.trades = trades;
 		this.gifts = gifts;
+		this.blocked = blocked;
 		const call = this.calls.find((one) => !known.has(one.id));
 		const question = this.asking().find((one) => !known.has(one.trainerName));
 		const offer = this.offers.find((one) => !known.has(one.id));
@@ -317,7 +363,7 @@ export class Game {
 
 	/** Somebody waits for an answer. */
 	get isAsked() {
-		return this.calls.length + this.asking().length + this.offers.length > 0;
+		return this.calls.length + this.asking().length + this.offers.length + this.invites.length > 0;
 	}
 
 	/** A battle that runs has 60 seconds for a turn, so it opens by itself. A catch comes first. */
@@ -343,6 +389,24 @@ export class Game {
 		const fresh = this.wrapped.filter((one) => !this.told.has(one.id));
 		for (const one of fresh) this.told.add(one.id);
 		return fresh.length > 1 ? `${fresh.length} gifts are in your box` : fresh.length ? `${fresh[0].from} sent you a gift. It is in your box` : '';
+	}
+
+	/** Words about a new message or an invite, one time. The chat on the screen shows its own. */
+	private wordNews() {
+		const { friends = [], groups = [] } = this.chats ?? {};
+		const open = this.dialog === 'chat' ? (this.deal.id ?? this.deal.who) : undefined;
+		const news = [
+			...groups.filter((one) => one.isInvite).map((one) => [one.id, `Your friends ask you into the group ${one.name}`]),
+			...friends.filter((one) => this.unread.has(one.trainerName) && one.trainerName !== open).map((one) => [one.lastMessageId, `${one.trainerName} wrote to you`]),
+			...groups.filter((one) => this.unread.has(one.id) && one.id !== open).map((one) => [one.lastMessageId!, `There are new words in ${one.name}`])
+		].filter(([id]) => !this.told.has(id));
+		for (const [id] of news) this.told.add(id);
+		return news.length > 1 ? 'Your friends wrote to you' : (news[0]?.[1] ?? '');
+	}
+
+	/** Also for a gift that the news knows before the box does: the ids grow with the time. */
+	isWrapped(id: string) {
+		return this.wrapped.some((one) => one.id === id) || (!this.opened.includes(id) && this.gifts.every((one) => id > one.id));
 	}
 
 	unwrap(id: string) {
@@ -396,6 +460,9 @@ export class Game {
 		this.hangUp?.();
 		this.dialog = null;
 		this.gifts = [];
+		this.listening++;
+		this.chats = undefined;
+		this.blocked = [];
 		this.told.clear();
 		this.passport = undefined;
 		this.loaded = Promise.resolve(false);
@@ -498,7 +565,7 @@ export class Game {
 		this.here = this.walk.tile.place;
 		this.learn();
 		this.sign();
-		this.whisper(this.giftNews() || line);
+		this.whisper(this.giftNews() || this.wordNews() || line);
 		this.heard = undefined;
 		this.needleIn = 0;
 		this.show('');
@@ -976,7 +1043,7 @@ export class Game {
 	save() {
 		if (!this.passport || !this.species.size) return;
 		const { land, me } = this.walk;
-		const kept: Kept = { region: land.region, dark: land.dark, tile: [Math.floor(me.x / TILE), Math.floor(me.y / TILE)], known: this.mode === 'meet' || this.mode === 'still' ? undefined : this.known, opened: this.opened };
+		const kept: Kept = { region: land.region, dark: land.dark, tile: [Math.floor(me.x / TILE), Math.floor(me.y / TILE)], known: this.mode === 'meet' || this.mode === 'still' ? undefined : this.known, opened: this.opened, read: this.read };
 		try {
 			localStorage.setItem(this.storageKey, JSON.stringify(kept));
 		} catch {

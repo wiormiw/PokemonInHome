@@ -2,7 +2,7 @@
 
 Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and trade and fight with trainers that you know, live.
 
-The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade, fight and share gifts with friends. News and chat have an API but no screen yet, and the mobile app comes after them.
+The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade, fight, chat and share gifts with friends, and read their news. The mobile app comes later.
 
 This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
 

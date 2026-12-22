@@ -70,7 +70,7 @@ No other players walk on the map. That would need positions many times a second 
 - From Friends: **Talk** with a friend or in a small group. Text on one line, no pictures and no links that open.
 - **Show a Pokémon** puts one from the box in the chat. The client draws it from the server's data, so what you see is what the trainer owns now. A picture can be fake, this cannot.
 - A yellow square on Friends means a new message. The server sends `ChatChanged`, the client reads `GET /api/chats` and compares the last message with the last one that it showed.
-- When the connection drops, the words stay in the field. A message that arrives while I choose a Pokémon waits and does not close the list.
+- When the connection drops, the words stay in the field. The client then looks if the message arrived, so nobody says the same thing two times. A message that arrives while I choose a Pokémon waits and does not close the list.
 - **Report** is under each message of somebody else, and **Block** is one tap away in each chat. After a block, the words of that trainer are gone from groups too, and Friends shows the way back.
 
 ## Time and maps
@@ -94,7 +94,7 @@ The device keeps the spot on the map (`localStorage`), so a closed tab opens aga
 
 The map is the first screen. **Passport**, **Box**, **Pokédex** and **Friends** open over it from the bottom.
 
-Nothing covers the trainer. The place and its count are a small sign in the corner. Words are a bubble over the head of the trainer, and go away when they are read. The menu is a row of pixel icons, with a yellow square when there is news. The compass points to the nearest sound, or to the lights of a legend, and a tap goes there. On a keyboard: P, B, K, F, L (battle log) and T (trades) for the screens, C for the compass, O for the way out of the cave. At the edge of the map the camera goes on, so the trainer stays between the sign and the menu.
+Nothing covers the trainer. The place and its count are a small sign in the corner. Words are a bubble over the head of the trainer, and go away when they are read. The menu is a row of pixel icons, with a yellow square when there is news. The compass points to the nearest sound, or to the lights of a legend, and a tap goes there. On a keyboard: P, B, K, F, L (battle log), T (trades) and N (news) for the screens, C for the compass, O for the way out of the cave. At the edge of the map the camera goes on, so the trainer stays between the sign and the menu.
 
 1. **Map:** walk, bump, throw, catch. Each place has its own scene for the encounter.
 2. **Catch card:** the Pokémon in the light in which it was caught. The frame tells the kind: green for a common one, silver for a rare one, gold for a legend, five colors for a shiny one. Trainer name, trainer ID and a code are on it. "Save picture" gives an image of 1080 x 1350 to share. **The proof is not the picture but the code:** `/card/{code}` in the client opens without an account and shows what the server knows. A wrong code says "Not from this game".
@@ -121,7 +121,7 @@ On a desktop the world fills the window and the controls stay in one narrow colu
 
 1. Map, encounter, catch card, sign in and hometown. Playable on the web. **Done.**
 2. Passport, box, Pokédex, live messages. **Done.**
-3. Friends, news, gifts, trades and chat. The list of friends with questions and challenges is **done**, and so are trades and gifts.
+3. Friends, news, gifts, trades and chat. **Done.**
 4. Battle room. **Done.**
 5. Before it goes on a server for everybody: email confirmation and password reset, and the rest of "Before production" in the README.
 6. Mobile app from the same code.

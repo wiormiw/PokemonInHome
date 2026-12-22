@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { api, type BattleSummary, type Friend, type Owned, post } from '#lib/api.ts';
+	import { api, type BattleSummary, type Friend, type Group, type Owned, post } from '#lib/api.ts';
 	import { moreOf } from '#lib/collection.ts';
 	import type { Game } from '#lib/game/game.svelte.ts';
 	import { pen } from '#lib/game/pixels.ts';
@@ -13,6 +13,7 @@
 	let { game }: { game: Game } = $props();
 	let line = $state('');
 	let who = $state('');
+	let group = $state('');
 	let busy = $state(false);
 	/** The one to fight, and their challenge when they asked first. */
 	let rival = $state.raw<{ name: string; battle?: string }>();
@@ -27,7 +28,7 @@
 	const intro = $derived(
 		rival
 			? total === 0 ? 'Catch a Pokémon first, then you can fight' : `Choose up to ${TEAM}. The first one starts, and everybody fights at level 50`
-			: game.friends.length ? 'Trade with your friends, and fight with the ones who are online' : 'You know nobody yet. Ask somebody with their name, or the number in their passport'
+			: game.friends.length ? 'Talk and trade with your friends, and fight with the ones who are online' : 'You know nobody yet. Ask somebody with their name, or the number in their passport'
 	);
 
 	/** Runs one question to the server, and then reads the friends again. After a lost answer that shows what really happened. */
@@ -57,6 +58,23 @@
 			who = '';
 		}, `${name} got your question`);
 	};
+	const start = (event: SubmitEvent) => {
+		event.preventDefault();
+		const name = group.trim();
+		if (!name) return;
+		return ask(async () => {
+			const { id } = await api<{ id: string }>('/groups', { name });
+			group = '';
+			game.openDialog('chat', { id });
+		});
+	};
+	const join = (one: Group) => ask(async () => {
+		await post(`/groups/${one.id}/join`);
+		game.openDialog('chat', { id: one.id });
+	});
+	const stay = (one: Group) => ask(() => api(`/groups/${one.id}/members/${encodeURIComponent(game.passport!.trainerName)}`, undefined, 'DELETE'));
+	const unblock = (name: string) => ask(() => api(`/blocks/${encodeURIComponent(name)}`, undefined, 'DELETE'), `${name} can ask you again`);
+	const groups = $derived(game.chats?.groups.filter((one) => !one.isInvite) ?? []);
 	const accept = (one: Friend) => ask(() => api('/friends', { trainerName: one.trainerName }), `You and ${one.trainerName} are friends now`);
 	const refuse = (one: Friend) => ask(() => api(`/friends/${encodeURIComponent(one.trainerName)}`, undefined, 'DELETE'));
 	const decline = (one: BattleSummary) => ask(() => post(`/battles/${one.id}/decline`));
@@ -112,6 +130,12 @@
 					<button class="quiet yes" onclick={() => game.openDialog('trades', { id: one.id })}>Look</button>
 				</li>
 			{/each}
+			{#each game.invites as one (one.id)}
+				<li class="call">
+					<div>{one.name}<small>A group with {one.members.join(', ')}. Do you come in?</small></div>
+					<div class="pair"><button class="quiet yes" disabled={busy} onclick={() => join(one)}>Come in</button><button class="quiet" disabled={busy} onclick={() => stay(one)}>No</button></div>
+				</li>
+			{/each}
 			{#if mine}
 				<li class="call">
 					<div>{mine.opponent}<small>Did not answer your challenge yet</small></div>
@@ -119,13 +143,14 @@
 				</li>
 			{/if}
 			{#each sorted as one (one.trainerName)}
-				<li>
+				<li class={{ many: one.state === 'Friend' }}>
 					{@render face(one)}
-					<div>{one.trainerName}<small class={{ here: one.isOnline }}>{about(one)}</small></div>
+					<div>{one.trainerName}<small class={{ here: one.isOnline }}>{about(one)}{#if game.unread.has(one.trainerName)}<b>New message</b>{/if}</small></div>
 					{#if one.state === 'AskedYou'}
 						<div class="pair"><button class="quiet yes" disabled={busy} onclick={() => accept(one)}>Say yes</button><button class="quiet" disabled={busy} onclick={() => refuse(one)}>No</button></div>
 					{:else if one.state === 'Friend'}
 						<div class="pair">
+							<button class={['quiet', game.unread.has(one.trainerName) && 'yes']} onclick={() => game.openDialog('chat', { who: one.trainerName })}>Talk</button>
 							<button class="quiet" onclick={() => game.openDialog('trades', { who: one.trainerName })}>Trade</button>
 							{#if one.isOnline && !mine}<button class="quiet" disabled={busy} onclick={() => pickTeam(one.trainerName)}>Battle</button>{/if}
 						</div>
@@ -133,12 +158,34 @@
 				</li>
 			{/each}
 		</ul>
+		<div class="act more"><button class="quiet" onclick={() => game.openDialog('news')}>What your friends did</button></div>
 		{#if game.trades && game.trades.open.length + game.trades.closed.length}<div class="act more"><button class="quiet" onclick={() => game.openDialog('trades')}>Your trades{game.trades.open.length ? `, ${game.trades.open.length} open` : ''}</button></div>{/if}
 		{#if game.record?.finished.length}<div class="act more"><button class="quiet" onclick={() => game.openDialog('battles')}>Battle log, {game.record.won} won and {game.record.lost} lost</button></div>{/if}
 		<form onsubmit={invite}>
 			<label>Name or trainer ID<input bind:value={who} maxlength="20" autocomplete="off" autocapitalize="none" /></label>
 			<button class="quiet" disabled={busy}>Ask</button>
 		</form>
+		{#if game.friends.some((one) => one.state === 'Friend') || groups.length}
+			<h3>Groups</h3>
+			<ul class="people">
+				{#each groups as one (one.id)}
+					<li>
+						<div>{one.name}<small>{one.members.length === 1 ? 'Only you' : `${one.members.length} trainers`}{#if game.unread.has(one.id)}<b>New message</b>{/if}</small></div>
+						<button class={['quiet', game.unread.has(one.id) && 'yes']} onclick={() => game.openDialog('chat', { id: one.id })}>Talk</button>
+					</li>
+				{/each}
+			</ul>
+			<form onsubmit={start}>
+				<label>Name of a new group<input bind:value={group} maxlength="30" autocomplete="off" /></label>
+				<button class="quiet" disabled={busy}>Start</button>
+			</form>
+		{/if}
+		{#if game.blocked.length}
+			<h3>Blocked</h3>
+			<ul class="people">
+				{#each game.blocked as name (name)}<li><div>{name}</div><button class="quiet" disabled={busy} onclick={() => unblock(name)}>Take it back</button></li>{/each}
+			</ul>
+		{/if}
 		<div class="sticky"><button class="go" onclick={() => game.closeDialog('friends')}>Back to the map</button></div>
 	{/if}
 </Sheet>
@@ -150,6 +197,8 @@
 	.people li > div:not(.pair) { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 	.people canvas { width: 40px; image-rendering: pixelated; }
 	small { display: block; color: var(--panel-muted); font-weight: 400; font-size: .9375rem; }
+	small b { margin-left: 8px; color: var(--sun); font-weight: 400; }
+	h3 { font: 400 1.5rem/1.1 var(--display); }
 	small.here { color: #a9e28f; }
 	.quiet { padding: 0 14px; }
 	.quiet.yes { background: var(--panel-ink); color: var(--panel); }
@@ -157,4 +206,9 @@
 	form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 18px; }
 	label { display: grid; gap: 4px; font-size: .9375rem; }
 	.more { margin-bottom: 14px; }
+	/* Three buttons do not fit next to a name on a phone. */
+	@media (max-width: 520px) {
+		.people .many { flex-wrap: wrap; }
+		.many .pair { flex: 0 0 100%; }
+	}
 </style>

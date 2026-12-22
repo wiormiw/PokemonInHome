@@ -1,5 +1,5 @@
 // A second trainer for playing alone, only for a game on this computer: `pnpm rival [your trainer name]`.
-// It stays online, says yes to each friend, trade and challenge, fights, offers one trade back, thanks for a gift with a gift, and asks for one more battle when it lost.
+// It stays online, says yes to each friend, trade and challenge, fights, offers one trade back, thanks for a gift with a gift, answers in a chat, comes into groups, and asks for one more battle when it lost.
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 
 const GAME = process.env.GAME ?? 'http://localhost:5080';
@@ -78,6 +78,7 @@ async function look() {
 				}
 			}
 			for (const { id } of finished) if (!over.has(id)) void revenge(id);
+			await talk();
 		} catch (error) {
 			log(`${error}`);
 		}
@@ -94,6 +95,19 @@ async function trade({ id, proposer }: { id: string; proposer: string }) {
 	const [mine] = await team();
 	const one = theirs[Math.floor(Math.random() * theirs.length)];
 	if (one && (await call('/trades', { offeredPokemonId: mine, requestedPokemonId: one.id })).ok) log(`Offered ${proposer} a trade`);
+}
+
+const WORDS = ['I saw something in the tall grass today', 'My team is ready when you are', 'Did you find a shiny one yet?', 'The cave is dark. Take your lamp', 'Show me your favorite one'];
+/** One answer for each chat where somebody else said the last word. */
+async function talk() {
+	const { friends, groups } = await get<{ friends: { trainerName: string }[]; groups: { id: string; name: string; isInvite: boolean; lastMessageId?: string }[] }>('/chats');
+	for (const one of groups) if (one.isInvite && (await call(`/groups/${one.id}/join`)).ok) log(`Came into ${one.name}`);
+	for (const path of [...friends.map((one) => `/friends/${encodeURIComponent(one.trainerName)}`), ...groups.filter((one) => one.lastMessageId).map((one) => `/groups/${one.id}`)]) {
+		const [last] = (await get<{ items: { from: string }[] }>(`${path}/messages?pageSize=1`)).items;
+		if (!last || last.from === NAME) continue;
+		await sleep(1500);
+		if ((await call(`${path}/messages`, { text: WORDS[Math.floor(Math.random() * WORDS.length)] })).ok) log(`Answered ${last.from}`);
+	}
 }
 
 /** Everybody who gives something gets something else back. */
@@ -130,8 +144,8 @@ await signIn();
 await fillTeam();
 for (const { id } of (await get<{ finished: { id: string }[] }>('/battles')).finished) over.add(id);
 const line = new HubConnectionBuilder().withUrl(`${GAME}/hubs/game`, { accessTokenFactory: () => token }).withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => 3000 }).configureLogging(LogLevel.None).build();
-for (const name of ['FriendsChanged', 'BattleChallenged', 'BattleChanged', 'TradeOffered']) line.on(name, () => void look());
-for (const name of ['PokedexChanged', 'FeedChanged', 'ChatChanged', 'TradeCompleted', 'TradeClosed']) line.on(name, () => {});
+for (const name of ['FriendsChanged', 'BattleChallenged', 'BattleChanged', 'TradeOffered', 'ChatChanged']) line.on(name, () => void look());
+for (const name of ['PokedexChanged', 'FeedChanged', 'TradeCompleted', 'TradeClosed']) line.on(name, () => {});
 line.on('GiftReceived', (id: string) => void thank(id).catch((error) => log(`${error}`)));
 line.onreconnected(() => void look());
 await line.start();

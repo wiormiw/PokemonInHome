@@ -8,10 +8,12 @@
 	import BattleLog from '#lib/ui/BattleLog.svelte';
 	import BattleRoom from '#lib/ui/BattleRoom.svelte';
 	import Box from '#lib/ui/Box.svelte';
+	import Chat from '#lib/ui/Chat.svelte';
 	import CatchCard from '#lib/ui/CatchCard.svelte';
 	import Dock from '#lib/ui/Dock.svelte';
 	import Friends from '#lib/ui/Friends.svelte';
 	import Gifts from '#lib/ui/Gifts.svelte';
+	import News from '#lib/ui/News.svelte';
 	import Passport from '#lib/ui/Passport.svelte';
 	import Pokedex from '#lib/ui/Pokedex.svelte';
 	import SignIn from '#lib/ui/SignIn.svelte';
@@ -19,7 +21,7 @@
 	import Wardrobe from '#lib/ui/Wardrobe.svelte';
 
 	const KEYS: Record<string, Way> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-	const SCREENS = { p: 'passport', b: 'box', k: 'pokedex', f: 'friends', l: 'battles', t: 'trades' } as const;
+	const SCREENS = { p: 'passport', b: 'box', k: 'pokedex', f: 'friends', l: 'battles', t: 'trades', n: 'news' } as const;
 	const FRAME = 30;
 	const game = new Game();
 	let world: HTMLElement, back: HTMLCanvasElement, front: HTMLCanvasElement, map: HTMLCanvasElement, wild: HTMLImageElement, ball: HTMLButtonElement, ballInk: HTMLCanvasElement, bubble: HTMLElement;
@@ -129,6 +131,10 @@
 	<BattleLog {game} />
 {:else if game.dialog === 'trades' && game.passport}
 	<Trades {game} />
+{:else if game.dialog === 'chat' && game.passport}
+	<Chat {game} />
+{:else if game.dialog === 'news' && game.passport}
+	<News {game} />
 {:else if game.dialog === 'look' && game.passport}
 	<Wardrobe {game} />
 {/if}

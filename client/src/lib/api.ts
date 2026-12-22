@@ -27,6 +27,17 @@ export type TradePokemon = Pick<Owned, 'id' | 'speciesId' | 'level' | 'isShiny' 
 export type Trade = { id: string; proposer: string; recipient: string; state: 'Open' | 'Accepted' | 'Rejected' | 'Cancelled'; offered: TradePokemon; requested: TradePokemon };
 /** Newest first. Closed has the last 20. */
 export type Trades = { open: Trade[]; closed: Trade[] };
+/** The Pokémon in a message comes from the server as it is now. */
+export type Message = { id: string; from: string; text?: string; pokemon?: TradePokemon & { originalTrainer: string }; at: string };
+/** An invite has no messages before the yes. The first member can remove others. */
+export type Group = { id: string; name: string; isInvite: boolean; members: string[]; invited: string[]; lastMessageId?: string };
+/** Friends only has the ones with a message in the last 30 days. */
+export type Chats = { friends: { trainerName: string; lastMessageId: string }[]; groups: Group[] };
+/** What the trainer did. A trade gave `speciesId` for `otherSpeciesId`. */
+export type FeedPost = {
+	id: string; kind: 'Trade' | 'Gift' | 'BattleWon' | 'BattleDrawn' | 'LegendCaught' | 'ShinyCaught' | 'RegionOpened'; trainer: string; otherTrainer?: string;
+	speciesId?: number; otherSpeciesId?: number; region?: Region; at: string; isShiny: boolean; isOtherShiny: boolean;
+};
 type BattleState = 'Pending' | 'Active' | 'Finished' | 'Declined' | 'Expired';
 export type BattleSummary = { id: string; state: BattleState; challenger: string; opponent: string };
 type TeamMember = { speciesId: number; isShiny: boolean; hasFainted: boolean };
