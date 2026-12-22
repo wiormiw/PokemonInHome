@@ -4,6 +4,7 @@
 	import { CARD, drawCard, type Prize } from '#lib/game/card.ts';
 	import type { Game } from '#lib/game/game.svelte.ts';
 	import { rarityOf, spacedCode } from '#lib/game/kinds.ts';
+	import { lookOf } from '#lib/game/trainer.ts';
 	import Sheet from './Sheet.svelte';
 
 	let { game, prize }: { game: Game; prize: Prize } = $props();
@@ -12,7 +13,7 @@
 	let busy = $state(false);
 
 	const label = $derived(`A card with ${prize.isShiny ? 'a shiny ' : ''}${prize.name}, caught by ${prize.trainerName}.${prize.code ? ` Code ${spacedCode(prize.code)}` : ''}`);
-	const draw = () => drawCard(photo, prize, game.scene, game.wild);
+	const draw = () => drawCard(photo, prize, game.scene, game.wild, lookOf(game.passport));
 	$effect(() => void draw());
 
 	async function save() {

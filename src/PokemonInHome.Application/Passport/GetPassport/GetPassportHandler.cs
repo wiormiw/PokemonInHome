@@ -13,6 +13,6 @@ internal sealed class GetPassportHandler(DbContext db, ICurrentUser user, Passpo
         var player = await db.Set<Player>().AsNoTracking().SingleAsync(one => one.Id == user.Id, cancellationToken);
         return new PassportResponse(
             player.TrainerId.Value, player.Name.Value, player.Hometown, player.Region, player.OpenRegions,
-            await office.CanOpenRegionAsync(player, cancellationToken));
+            await office.CanOpenRegionAsync(player, cancellationToken), player.Look);
     }
 }

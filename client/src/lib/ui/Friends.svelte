@@ -2,10 +2,10 @@
 	import { onMount, tick } from 'svelte';
 	import { api, type BattleSummary, type Friend, type Owned, post } from '#lib/api.ts';
 	import { moreOf } from '#lib/collection.ts';
-	import { drawFace, lookOf } from '#lib/game/figures.ts';
-	import type { Game } from '#lib/game/game.svelte.ts';
+		import type { Game } from '#lib/game/game.svelte.ts';
 	import { pen } from '#lib/game/pixels.ts';
 	import { sprite } from '#lib/game/sprites.ts';
+	import { drawFace, FACE, lookOf } from '#lib/game/trainer.ts';
 	import Sheet from './Sheet.svelte';
 
 	/** The same as BattleRules.MaxTeam on the server. */
@@ -88,7 +88,7 @@
 	};
 </script>
 
-{#snippet face(trainerId: number)}<canvas width="12" height="12" aria-hidden="true" {@attach (canvas) => drawFace(pen(canvas), lookOf(trainerId))}></canvas>{/snippet}
+{#snippet face(friend: Friend)}<canvas width={FACE} height={FACE} aria-hidden="true" {@attach (canvas) => drawFace(pen(canvas), lookOf(friend))}></canvas>{/snippet}
 
 <Sheet labelledby="friendsName" onclose={() => game.closeDialog('friends')}>
 	<h2 id="friendsName" tabindex="-1" bind:this={head}>{rival ? `Fight with ${rival.name}` : 'Friends'}</h2>
@@ -126,7 +126,7 @@
 			{/if}
 			{#each sorted as one (one.trainerName)}
 				<li>
-					{@render face(one.trainerId)}
+					{@render face(one)}
 					<div>{one.trainerName}<small class={{ here: one.isOnline }}>{about(one)}</small></div>
 					{#if one.state === 'AskedYou'}
 						<div class="pair"><button class="quiet yes" disabled={busy} onclick={() => accept(one)}>Say yes</button><button class="quiet" disabled={busy} onclick={() => refuse(one)}>No</button></div>
@@ -150,7 +150,7 @@
 	ul { margin: 0 0 18px; padding: 0; list-style: none; }
 	.people li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--panel-2); }
 	.people li > div:not(.pair) { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
-	.people canvas { width: 36px; image-rendering: pixelated; }
+	.people canvas { width: 40px; image-rendering: pixelated; }
 	small { display: block; color: var(--panel-muted); font-weight: 400; font-size: .9375rem; }
 	small.here { color: #a9e28f; }
 	.quiet { padding: 0 16px; }

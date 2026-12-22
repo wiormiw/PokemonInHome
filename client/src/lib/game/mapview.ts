@@ -1,10 +1,10 @@
 import { type Bit, curtains, drawBits, stepBits } from './bits.ts';
 import { cornerOf } from './camera.ts';
-import { COLORS, TRAINER } from './figures.ts';
 import { deepColor, paintGround } from './ground.ts';
 import type { Spot } from './land.ts';
 import { lit, type Time } from './light.ts';
-import { calm, dot, hash, type Ink, mix, pen, sheet } from './pixels.ts';
+import { calm, dot, hash, type Ink, pen, sheet } from './pixels.ts';
+import { drawTrainer, lookOf, type Pose } from './trainer.ts';
 import { TILE, type Walk } from './walk.ts';
 
 const EYES = '#ffe98a';
@@ -25,6 +25,7 @@ export class MapView {
 	/** The sound that the player bumped into. It moves more. */
 	target?: Spot;
 	omen?: Omen;
+	look = lookOf();
 
 	constructor(
 		readonly canvas: HTMLCanvasElement,
@@ -92,7 +93,7 @@ export class MapView {
 		}
 		drawBits(c, this.bits);
 		if (this.target) {
-			const [x, y] = [Math.round(me.x - cx), Math.round(me.y - cy) - 31];
+			const [x, y] = [Math.round(me.x - cx), Math.round(me.y - cy) - 44];
 			dot(c, '#10261f', x - 5, y, 10, 12);
 			dot(c, '#ffd23f', x - 1, y + 2, 2, 5);
 			dot(c, '#ffd23f', x - 1, y + 8, 2, 2);
@@ -123,44 +124,35 @@ export class MapView {
 	}
 
 	private trainer(cx: number, cy: number) {
-		const { c, walk, clock } = this;
+		const { c, walk, clock, look } = this;
 		const { facing, stride } = walk;
 		const kind = walk.tile.kind;
-		const rows = TRAINER[facing === 'left' || facing === 'right' ? 'side' : facing];
-		const step = Math.sin(stride * 11);
-		const going = stride > 0;
-		const bob = going && Math.abs(step) > 0.6 ? 1 : 0;
-		const x0 = Math.round(cx - 6);
-		const figure = (many: number, top: number) =>
-			rows.slice(0, many).forEach((row, y) =>
-				[...row].forEach((letter, x) => {
-					const ink = COLORS[letter];
-					if (ink) dot(c, this.time === 'night' ? mix(ink, '#08182c', 0.25) : ink, x0 + (facing === 'left' ? 11 - x : x), top + y);
-				})
-			);
+		const [x, y] = [Math.round(cx), Math.round(cy)];
+		const walking = stride > 0;
+		const pose: Pose = { facing, walking, time: walking ? stride : calm ? 0 : clock, night: this.time === 'night' };
 
 		if (kind === 'deep') {
 			const up = calm ? 0 : Math.round(Math.sin(clock * 2.2));
-			const y = Math.round(cy);
-			dot(c, this.light('#bfe6f2'), x0 - 9, y + 4, 30, 1);
-			dot(c, this.light('#bfe6f2'), x0 - 5, y + 6, 22, 1);
-			figure(10, y + up - 14);
-			for (let j = 0; j < 7; j++) {
-				const w = 28 - j * 2 - (j > 4 ? 3 : 0);
-				dot(c, this.light(j === 0 ? '#e0b277' : j < 4 ? '#a5673a' : '#7c4a29'), x0 + 6 - (w >> 1), y + up - 4 + j, w, 1);
+			dot(c, this.light('#bfe6f2'), x - 17, y + 4, 34, 1);
+			dot(c, this.light('#bfe6f2'), x - 13, y + 6, 26, 1);
+			drawTrainer(c, look, x, y + up + 6, { ...pose, walking: false, rows: 26 });
+			for (let j = 0; j < 8; j++) {
+				const w = 32 - j * 2 - (j > 5 ? 3 : 0);
+				dot(c, this.light(j === 0 ? '#e0b277' : j < 4 ? '#a5673a' : '#7c4a29'), x - (w >> 1), y + up - 4 + j, w, 1);
 			}
 			return;
 		}
-		const y0 = Math.round(cy - 15) - bob;
 		if (kind === 'shallow') {
-			figure(10, y0 + 4);
-			dot(c, '#e9fbff', x0 - 1, y0 + 14, 14, 1);
+			drawTrainer(c, look, x, y + 5, { ...pose, rows: 28 });
+			dot(c, '#e9fbff', x - 8, y + 1, 16, 1);
 			return;
 		}
-		dot(c, 'rgb(0 0 0 / .22)', x0 + 1, Math.round(cy) - 1, 10, 2);
-		dot(c, '#23262e', x0 + 3, y0 + 12, 2, going && step > 0 ? 2 : 3 + bob);
-		dot(c, '#23262e', x0 + 7, y0 + 12, 2, going && step < 0 ? 2 : 3 + bob);
-		figure(12, y0);
+		// The high grass hides the feet.
+		if (kind === 'tuft') return drawTrainer(c, look, x, y + 1, { ...pose, rows: 29 });
+		c.fillStyle = 'rgb(0 0 0 / .24)';
+		c.fillRect(x - 7, y - 2, 14, 4);
+		c.fillRect(x - 5, y - 3, 10, 6);
+		drawTrainer(c, look, x, y + 1, pose);
 	}
 
 	/** Eyes blink. */

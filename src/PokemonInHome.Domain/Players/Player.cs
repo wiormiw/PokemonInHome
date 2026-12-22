@@ -24,6 +24,9 @@ public sealed class Player : AggregateRoot<PlayerId>
     /// <summary>In the order of the first visit.</summary>
     public IReadOnlyList<Region> OpenRegions { get; private set; } = [];
 
+    /// <summary>Null: the trainer did not choose yet.</summary>
+    public TrainerLook? Look { get; private set; }
+
     public static Player Register(PlayerId id, TrainerName name, Region hometown) => new()
     {
         Id = id,
@@ -34,6 +37,8 @@ public sealed class Player : AggregateRoot<PlayerId>
         Region = hometown,
         OpenRegions = [hometown],
     };
+
+    public void Wear(TrainerLook look) => Look = look;
 
     /// <summary>An open region is always free. A new one needs a passport: see <see cref="RegionRules.IsDone"/>.</summary>
     public Result<Success> TravelTo(Region region, bool hasPassport)

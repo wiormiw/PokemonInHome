@@ -1,7 +1,9 @@
 import type { Place, Region } from '#lib/game/land.ts';
 
 // The answers of the server, by hand from its contracts. A field without a value is not in the JSON.
-export type Passport = { trainerId: number; trainerName: string; hometown: Region; region: Region; openRegions: Region[]; canOpenRegion: boolean };
+/** Places in the lists of game/tailor.ts. Without one the trainer did not choose yet. */
+export type TrainerLook = { skin: number; eyes: number; hair: number; hairColor: number; hat: number; shirt: number; shirtColor: number; pants: number; pantsColor: number; shoes: number };
+export type Passport = { trainerId: number; trainerName: string; hometown: Region; region: Region; openRegions: Region[]; canOpenRegion: boolean; look?: TrainerLook };
 /** A legend has no place. */
 export type Species = { id: number; name: string; captureRate: number; region: Region; place?: Place };
 export type Pokedex = { entries: { speciesId: number; caughtAt?: string; hasShiny: boolean }[] };
@@ -12,7 +14,7 @@ export type Card = {
 	caughtBy: string; trainerId: number; caughtAt: string; state: 'WithTrainer' | 'WithSomebodyElse' | 'Free';
 };
 
-export type Friend = { trainerName: string; trainerId: number; state: 'Friend' | 'Asked' | 'AskedYou'; isOnline: boolean };
+export type Friend = { trainerName: string; trainerId: number; state: 'Friend' | 'Asked' | 'AskedYou'; isOnline: boolean; look?: TrainerLook };
 type BattleState = 'Pending' | 'Active' | 'Finished' | 'Declined' | 'Expired';
 export type BattleSummary = { id: string; state: BattleState; challenger: string; opponent: string };
 type TeamMember = { speciesId: number; isShiny: boolean; hasFainted: boolean };

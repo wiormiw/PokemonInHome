@@ -2,7 +2,7 @@
 	import { onMount, untrack } from 'svelte';
 	import { api, ApiError, type Battle, type BattleAction, type BattleSide, explain, post, type TurnEvent } from '#lib/api.ts';
 	import { activeOf, apply, hasNewTurn, movesOf, sidesOf } from '#lib/battles.ts';
-	import { lookOf } from '#lib/game/figures.ts';
+	import { lookOf } from '#lib/game/trainer.ts';
 	import type { Game } from '#lib/game/game.svelte.ts';
 	import { calm, move, sleep } from '#lib/game/pixels.ts';
 	import { Room, spotsOf } from '#lib/game/room.ts';
@@ -48,7 +48,7 @@
 		// The other one is a friend, so their hat is known before the first answer.
 		const summary = game.battles.find((one) => one.id === id);
 		const name = summary && (summary.challenger === me ? summary.opponent : summary.challenger);
-		room = new Room(behind, before, lookOf(game.friends.find((one) => one.trainerName === name)?.trainerId ?? 1));
+		room = new Room(behind, before, [lookOf(game.passport), lookOf(game.friends.find((one) => one.trainerName === name))]);
 		room.resize(innerWidth, innerHeight);
 		title.focus();
 		let last = performance.now();
@@ -281,7 +281,7 @@
 	/* The biggest ones would stand behind the name of the other one. */
 	@media (width < 700px) { img { max-width: 44vw; } }
 	.hp { position: absolute; width: min(44%, 220px); padding: 9px 14px 11px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-size: .9375rem; font-variant-numeric: tabular-nums; }
-	.hp.its { right: calc(50% + 6px); top: calc(var(--its) - 74px); }
+	.hp.its { right: calc(50% + 6px); top: max(112px + env(safe-area-inset-top), var(--its) - 176px); }
 	.hp.mine { left: calc(50% + 6px); top: calc(var(--mine) - 86px); }
 	.hp b { display: block; font: 400 1.375rem/1.1 var(--display); }
 	.hp i { display: block; height: 8px; margin-top: 7px; background: var(--panel-2); }

@@ -1,3 +1,4 @@
+using PokemonInHome.Application.Passport.ChangeLook;
 using PokemonInHome.Application.Passport.GetPassport;
 using PokemonInHome.Application.Passport.Travel;
 using PokemonInHome.Application.Pipeline;
@@ -11,6 +12,8 @@ internal static class PassportFeature
     {
         services.AddScoped<PassportOffice>();
         services.AddCommand<TravelCommand, Success, TravelHandler>();
+        services.AddValidator<ChangeLookCommand, ChangeLookCommandValidator>();
+        services.AddCommand<ChangeLookCommand, Success, ChangeLookHandler>();
         services.AddQuery<GetPassportQuery, PassportResponse, GetPassportHandler>();
     }
 }

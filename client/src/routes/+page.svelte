@@ -14,6 +14,7 @@
 	import Passport from '#lib/ui/Passport.svelte';
 	import Pokedex from '#lib/ui/Pokedex.svelte';
 	import SignIn from '#lib/ui/SignIn.svelte';
+	import Wardrobe from '#lib/ui/Wardrobe.svelte';
 
 	const KEYS: Record<string, Way> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 	const SCREENS = { p: 'passport', b: 'box', k: 'pokedex', f: 'friends', l: 'battles' } as const;
@@ -122,6 +123,8 @@
 	<Friends {game} />
 {:else if game.dialog === 'battles' && game.passport}
 	<BattleLog {game} />
+{:else if game.dialog === 'look' && game.passport}
+	<Wardrobe {game} />
 {/if}
 
 <style>

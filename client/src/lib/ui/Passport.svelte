@@ -1,15 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { closedBy } from '#lib/collection.ts';
-	import { drawFace } from '#lib/game/figures.ts';
-	import type { Game } from '#lib/game/game.svelte.ts';
+		import type { Game } from '#lib/game/game.svelte.ts';
 	import { spacedId } from '#lib/game/kinds.ts';
 	import { REGIONS, type Region } from '#lib/game/land.ts';
 	import { calm, pen, sleep } from '#lib/game/pixels.ts';
+	import { drawFace, FACE, lookOf } from '#lib/game/trainer.ts';
 	import Sheet from './Sheet.svelte';
 
 	let { game }: { game: Game } = $props();
-	let face: HTMLCanvasElement;
 	let busy = $state(false);
 	let trouble = $state('');
 	let fresh = $state<Region>();
@@ -30,7 +29,6 @@
 	);
 
 	onMount(() => {
-		drawFace(pen(face));
 		game.refresh().catch((error) => (trouble = game.trouble(error)));
 	});
 
@@ -63,7 +61,7 @@
 	<div class="passport">
 		<h2 id="passName">Passport</h2>
 		<div class="page">
-			<canvas bind:this={face} width="12" height="12" aria-hidden="true"></canvas>
+			<button class="photo" aria-label="Change how you look" onclick={() => game.openDialog('look')}><canvas width={FACE} height={FACE} {@attach (canvas) => drawFace(pen(canvas), lookOf(pass))}></canvas><span>Change</span></button>
 			<dl>
 				<dt>Name</dt><dd>{pass.trainerName}</dd>
 				<dt>Trainer ID</dt><dd>{spacedId(pass.trainerId)}</dd>
@@ -93,8 +91,10 @@
 	.quiet { background: #3b2a1c; color: #f6ecd2; }
 	.quiet:disabled { opacity: .6; cursor: default; }
 	@media (hover: hover) { .quiet:hover { background: #57402c; } }
-	.page { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center; margin: 14px 0 20px; }
-	canvas { width: 96px; height: 96px; image-rendering: pixelated; background: #cdd9cf; }
+	.page { display: grid; grid-template-columns: 100px 1fr; gap: 18px; align-items: center; margin: 14px 0 20px; }
+	.photo { padding: 0; border: 0; background: #3b2a1c; color: #f6ecd2; font-size: .9375rem; cursor: pointer; }
+	.photo span { display: block; padding: 7px 0 8px; }
+	canvas { display: block; width: 100px; height: 100px; image-rendering: pixelated; background: #cdd9cf; }
 	dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; }
 	dt, .visa small { color: #6f5740; }
 	dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

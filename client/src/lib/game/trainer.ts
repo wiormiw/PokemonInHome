@@ -1,0 +1,48 @@
+import type { TrainerLook } from '#lib/api.ts';
+import { hash, type Ink, sheet } from './pixels.ts';
+import { type Facing, PARTS, sew, type Size, SIZES } from './tailor.ts';
+
+export type Part = keyof TrainerLook;
+const PART_NAMES = Object.keys(PARTS) as Part[];
+
+const anyLook = (luck: (i: number) => number) => Object.fromEntries(PART_NAMES.map((part, i) => [part, Math.floor(luck(i) * PARTS[part].length)])) as TrainerLook;
+export const randomLook = () => anyLook(Math.random);
+/** Who did not choose gets a look from their number, always the same one. */
+export const lookOf = (trainer?: { trainerId: number; look?: TrainerLook }): TrainerLook => trainer?.look ?? anyLook((i) => hash((trainer?.trainerId ?? 7) % 9973, i + 1));
+
+const sewn = new Map<string, OffscreenCanvas>();
+/** Each frame is drawn one time, when somebody needs it. */
+function frame(look: TrainerLook, size: Size, facing: Facing, step: number, walking: boolean, night: boolean) {
+	const key = [...PART_NAMES.map((part) => look[part]), size, facing, step, walking, night].join();
+	const known = sewn.get(key);
+	if (known) return known;
+	const { w, h } = SIZES[size];
+	const c = sheet(w, h);
+	c.putImageData(new ImageData(new Uint8ClampedArray(sew(look, size, facing, step, walking).buffer), w, h), 0, 0);
+	if (night) {
+		c.globalCompositeOperation = 'source-atop';
+		c.fillStyle = 'rgb(8 24 44 / .28)';
+		c.fillRect(0, 0, w, h);
+	}
+	// The wardrobe tries many looks, and only the last ones are needed.
+	if (sewn.size > 400) sewn.delete(sewn.keys().next().value!);
+	sewn.set(key, c.canvas);
+	return c.canvas;
+}
+
+export type Pose = { size?: Size; facing?: Facing; walking?: boolean; time?: number; night?: boolean; /** Only this much from the top, for somebody in the water. */ rows?: number };
+
+/** A whole trainer with the feet at y. */
+export function drawTrainer(c: Ink, look: TrainerLook, x: number, y: number, { size = 'small', facing = 'down', walking = false, time = 0, night = false, rows }: Pose = {}) {
+	const { w, h } = SIZES[size];
+	const step = Math.floor(time * (walking ? 8 : 2.5)) % 4;
+	const tall = rows ?? h;
+	c.drawImage(frame(look, size, facing, step, walking, night), 0, 0, w, tall, Math.round(x) - w / 2, Math.round(y) - h + (size === 'big' ? 4 : 2), w, tall);
+}
+
+export const FACE = 36;
+/** The head and the shoulders, on a canvas of FACE x FACE. */
+export function drawFace(c: Ink, look: TrainerLook) {
+	c.clearRect(0, 0, FACE, FACE);
+	drawTrainer(c, look, FACE / 2, 63, { size: 'big' });
+}

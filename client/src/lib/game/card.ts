@@ -1,7 +1,9 @@
-import { drawFace, drawStar } from './figures.ts';
+import type { TrainerLook } from '#lib/api.ts';
+import { drawStar } from './figures.ts';
 import { longDate, type Rarity, rarityName, rarityOf, spacedCode, spacedId } from './kinds.ts';
 import { dot, pen } from './pixels.ts';
 import type { Scene } from './scene.ts';
+import { drawFace, FACE } from './trainer.ts';
 
 export const CARD = { width: 1080, height: 1350 };
 /** What the picture shows. Without a code nobody can check it. */
@@ -20,7 +22,7 @@ const FRAMES: Record<Rarity, string[]> = {
 const [EDGE, VIEW, UNIT] = [45, 880, 9];
 
 /** The Pokémon in the light in which it was caught. */
-export async function drawCard(canvas: HTMLCanvasElement, prize: Prize, scene: Scene, wild: HTMLImageElement) {
+export async function drawCard(canvas: HTMLCanvasElement, prize: Prize, scene: Scene, wild: HTMLImageElement, look: TrainerLook) {
 	const c = pen(canvas);
 	const { width: wide, height: tall } = CARD;
 	const rarity = rarityOf(prize);
@@ -65,8 +67,8 @@ export async function drawCard(canvas: HTMLCanvasElement, prize: Prize, scene: S
 	}
 	word(`Level ${prize.level}, caught ${longDate(prize.caughtAt)}`, left, 1100, `400 40px ${small}`, '#a9c4b2');
 	dot(c, '#1a382d', left, 1136, right - left, 4);
-	const face = Object.assign(document.createElement('canvas'), { width: 12, height: 12 });
-	drawFace(pen(face));
+	const face = Object.assign(document.createElement('canvas'), { width: FACE, height: FACE });
+	drawFace(pen(face), look);
 	c.drawImage(face, left, 1164, 108, 108);
 	word(prize.trainerName, left + 132, 1210, `600 44px ${small}`, '#eaf4e6');
 	word(`Trainer ${spacedId(prize.trainerId)}`, left + 132, 1262, `400 38px ${small}`, '#a9c4b2');

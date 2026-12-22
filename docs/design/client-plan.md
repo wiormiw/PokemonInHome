@@ -36,6 +36,7 @@ A trainer chooses a hometown: Kanto, Johto or Hoenn. Each region has its own map
 
 - **Deep water:** walk on from the shallow water and you sit in a little boat. No item is needed. The levels are the danger.
 - **Cave:** a dark mouth in the mountain. You go in, and it is a map of its own with only the light of your lamp. Daylight falls in at the way out, and a **Way out** button walks there.
+- **Trainer:** after signing up everybody stands in front of the wardrobe: skin, eyes, hair, hat, top, trousers, shoes and their colors. "Change" in the passport opens it again. Friends see the look in their list and in the battle room. Who did not choose gets a look from their trainer ID.
 - **Passport:** trainer ID, name, hometown and one stamp for each region. When more than half of each open region is caught, one more can be opened. The way back is free.
 - **Pokédex:** one for each region, and "World" for all 386.
 

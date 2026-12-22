@@ -22,7 +22,7 @@ internal sealed class ListFriendsHandler(DbContext db, ICurrentUser user, TimePr
             select new FriendResponse(
                 other.Name.Value, other.TrainerId.Value,
                 friendship.AcceptedAt != null ? FriendState.Friend : friendship.AskedById == user.Id ? FriendState.Asked : FriendState.AskedYou,
-                friendship.AcceptedAt != null && live.Any(connection => connection.PlayerId == other.Id)))
+                friendship.AcceptedAt != null && live.Any(connection => connection.PlayerId == other.Id), other.Look))
             .Take(Max).ToArrayAsync(cancellationToken);
     }
 }

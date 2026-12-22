@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PokemonInHome.Domain.Players;
@@ -16,5 +17,9 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         builder.Property(player => player.Hometown).HasConversion<string>().HasMaxLength(10);
         builder.Property(player => player.Region).HasConversion<string>().HasMaxLength(10);
         builder.PrimitiveCollection(player => player.OpenRegions).ElementType().HasConversion<string>();
+        // The client reads it as one piece, and nobody searches in it.
+        builder.Property(player => player.Look).HasColumnType("jsonb").HasConversion(
+            look => JsonSerializer.Serialize(look, JsonSerializerOptions.Web),
+            json => JsonSerializer.Deserialize<TrainerLook>(json, JsonSerializerOptions.Web));
     }
 }

@@ -1,4 +1,4 @@
-import { api, ApiError, type BattleRecord, type BattleSummary, type Encounter, explain, type Friend, type Passport, type Pokedex, post, type Species } from '#lib/api.ts';
+import { api, ApiError, type BattleRecord, type BattleSummary, type Encounter, explain, type Friend, type Passport, type Pokedex, post, type Species, type TrainerLook } from '#lib/api.ts';
 import { active, look, settle, type Throw, throwBall } from '#lib/encounters.ts';
 import { listen } from '#lib/live.ts';
 import type { Prize } from './card.ts';
@@ -9,10 +9,11 @@ import { MapView } from './mapview.ts';
 import { calm, move, pick, sleep } from './pixels.ts';
 import { Scene } from './scene.ts';
 import { loadSprite } from './sprites.ts';
+import { lookOf } from './trainer.ts';
 import { compass, TILE, Walk, type Way } from './walk.ts';
 
 type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost' | 'battle';
-type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles';
+type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles' | 'look';
 type Foe = Encounter & { name: string; isLegend: boolean; isRare: boolean };
 type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasElement; front: HTMLCanvasElement; wild: HTMLImageElement; ball: HTMLElement; bubble: HTMLElement };
 /** What stays on the device. Everything else comes from the server. `known` is the last Pokémon that was met. */
@@ -140,6 +141,7 @@ export class Game {
 		try {
 			const [passport, species, pokedex, waiting] = await Promise.all([api<Passport>('/passport'), api<Species[]>('/species'), api<Pokedex>('/pokedex'), active()]);
 			this.passport = passport;
+			this.view.look = lookOf(passport);
 			this.pokedex = pokedex;
 			this.species = new Map(species.map((one) => [one.id, one]));
 			this.seen.clear();
@@ -164,7 +166,11 @@ export class Game {
 		this.show('');
 		this.say('One moment', 'Looking for your things');
 		try {
-			if (await this.loaded) return this.waiting ? this.meetAgain(this.waiting) : this.trail('You are right where you stopped');
+			if (await this.loaded) {
+				if (this.waiting) return this.meetAgain(this.waiting);
+				this.trail('You are right where you stopped');
+				return this.firstLook();
+			}
 			this.say('Ready for an adventure?', 'First, who are you?');
 			this.show("Let's go");
 			this.dialog = 'sign';
@@ -185,9 +191,15 @@ export class Game {
 		try {
 			await this.loaded;
 			this.trail(`Welcome home to ${this.passport!.region}. Touch the place where you want to go`);
+			this.firstLook();
 		} catch {
 			await this.begin();
 		}
+	}
+
+	/** Everybody starts in front of the wardrobe one time. */
+	private firstLook() {
+		if (!this.passport!.look) this.openDialog('look');
 	}
 
 	/** The words are for a failure. */
@@ -209,6 +221,12 @@ export class Game {
 		this.stopWalking();
 		if (dialog === 'box') this.gift = false;
 		this.dialog = dialog;
+	}
+
+	async wear(look: TrainerLook) {
+		await api('/passport/look', look, 'PUT');
+		this.passport = { ...this.passport!, look };
+		this.view.look = look;
 	}
 
 	/** Also comes from a dialog that closes because another one took its place. */
@@ -478,7 +496,7 @@ export class Game {
 	/** Over the head of the trainer, but always on the screen. */
 	private placeBubble() {
 		const { bubble } = this.stage;
-		const [x, y] = this.view.onScreen(this.walk.me.x, this.walk.me.y - (this.view.target ? 34 : 20));
+		const [x, y] = this.view.onScreen(this.walk.me.x, this.walk.me.y - (this.view.target ? 47 : 32));
 		const half = bubble.offsetWidth / 2 + 10;
 		const at = Math.max(half, Math.min(innerWidth - half, x));
 		bubble.style.transform = `translate(${Math.round(at)}px, ${Math.round(y)}px) translate(-50%, -100%)`;

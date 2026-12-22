@@ -1,6 +1,7 @@
 import { type Bit, curtains, drawBits, stepBits } from './bits.ts';
 import type { Place } from './land.ts';
 import { GROUND, lit, type Palette, palette, type Time } from './light.ts';
+import { crown, DITHER, house, noise, pine, type Ramp, ramp, rock, trunk } from './nature.ts';
 import { calm, dot, hash, type Ink, mix, pen, pick, sheet } from './pixels.ts';
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
@@ -10,6 +11,8 @@ export class Scene {
 	private readonly back: CanvasRenderingContext2D;
 	private readonly front: CanvasRenderingContext2D;
 	private sky = sheet(1, 1);
+	/** Everything between the sky and the grass. It does not move, so it is painted one time. */
+	private land = sheet(1, 1);
 	private colors: Palette = palette('day', 'Meadow', false);
 	private time: Time = 'day';
 	private place: Place = 'Meadow';
@@ -49,6 +52,7 @@ export class Scene {
 			canvas.height = this.H;
 		}
 		this.paintSky();
+		this.paintLand();
 		this.draw();
 	}
 
@@ -57,6 +61,7 @@ export class Scene {
 		this.colors = palette(time, place, aura);
 		this.pokes.length = this.bits.length = 0;
 		this.paintSky();
+		this.paintLand();
 		this.draw();
 		return this.colors;
 	}
@@ -100,18 +105,12 @@ export class Scene {
 
 	draw() {
 		const { back, front, W, H, place, horizon: hz, feet } = this;
-		const { far, near, field, grass } = this.colors;
+		const { grass } = this.colors;
 		const { tall } = GROUND[place];
 		back.drawImage(this.sky.canvas, 0, 0);
 		if (place !== 'Cave') this.clouds();
 		if (this.aura) curtains(back, W, H * 0.4, this.clock);
-		this.hills(far, hz, 2, H * 0.035);
-		if (place === 'Mountain') this.peaks();
-		if (!this.wet) this.hills(near, hz + 2, 5, H * 0.02);
-		if (place === 'Town') this.houses();
-		else if (place === 'Meadow' || place === 'Forest') this.trees();
-		if (place === 'Forest') this.trunks();
-		dot(back, field, 0, hz + 2, W, H - hz);
+		back.drawImage(this.land.canvas, 0, 0);
 		front.clearRect(0, 0, W, H);
 		const [middle, low, bottom] = [0.62, 0.79, 0.9].map((part) => Math.round(H * part));
 		if (this.wet) {
@@ -146,6 +145,13 @@ export class Scene {
 				dot(c, sky[(at - i - 0.5) * 2.2 + 0.5 > (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16 ? i + 1 : i], x, y);
 			}
 		if (this.place === 'Cave') {
+			// The back wall, with cracks and a little light from below.
+			const stone = ramp(mix(sky[3], '#8a80a0', 0.14));
+			for (let y = 0; y < hz; y++)
+				for (let x = 0; x < W; x++) {
+					const v = noise(x / 11, y / 17) * 0.6 + noise(x / 4 + 7, y / 7) * 0.25 + (y / hz) * 0.3 + DITHER[(y & 3) * 4 + (x & 3)] * 0.1;
+					if (v > 0.62) dot(c, stone[v > 0.8 ? 2 : 1], x, y);
+				}
 			for (let x = 0; x < W; x++) dot(c, '#0d0c13', x, 0, 1, 3 + Math.abs(Math.sin(x * 0.19) * 9 * hash(Math.floor(x / 17))) + hash(x) * 3);
 			return;
 		}
@@ -158,11 +164,93 @@ export class Scene {
 			for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r && !(time === 'night' && (x - 4) ** 2 + (y + 3) ** 2 <= 40)) dot(c, orb, cx + x, cy + y);
 	}
 
-	private hills(color: string, base: number, seed: number, big: number) {
-		for (let x = 0; x < this.W; x++) {
-			const y = Math.round(base - big - Math.sin(x * 0.021 + seed) * big - Math.sin(x * 0.057 + seed * 2) * big * 0.4 - Math.sin(x * 0.13 + seed) * big * 0.12);
-			dot(this.back, color, x, y, 1, this.H - y);
+	private paintLand() {
+		const { W, H, place, horizon: hz } = this;
+		const { far, near, field, tree } = this.colors;
+		const c = (this.land = sheet(W, H));
+		const row = (gap: number, seed: number, paint: (x: number, luck: number, i: number) => void) => {
+			for (let i = 0; i < W / gap + 2; i++) paint(Math.round(i * gap - gap / 2 + hash(i, seed) * gap * 0.6), hash(i, seed + 1), i);
+		};
+		this.hills(c, far, hz, 2, H * 0.035);
+		if (place === 'Mountain') this.peaks(c);
+		if (!this.wet) this.hills(c, near, hz + 2, 5, H * 0.02);
+
+		if (place === 'Town') {
+			const small = this.leaves(mix(tree, near, 0.35));
+			row(24, 3, (x, luck) => c.drawImage(small.round[Math.floor(luck * 4)], x - 16, hz - 26));
+			row(92, 7, (x, _, i) => house(c, c, x - 14, hz - 43, ['#c05a45', '#4a7f9e', '#7b9150'][i % 3], (hex) => this.light(hex), this.time));
+		} else if (place === 'Meadow' || place === 'Forest') {
+			// Far trees are nearly as pale as the hills.
+			const [pale, dark] = [this.leaves(mix(tree, near, 0.5)), this.leaves(tree)];
+			row(13, 3, (x, luck) => c.drawImage(luck > 0.6 ? pale.pines[Math.floor(luck * 9) % 3] : pale.round[Math.floor(luck * 7) % 4], x - 16, hz - (luck > 0.6 ? 34 : 25) + Math.round(luck * 4)));
+			const wood = ramp(this.light('#6b4a34'));
+			row(place === 'Forest' ? 21 : 47, 9, (x, luck, i) => {
+				const isPine = hash(i, 12) > 0.5;
+				trunk(c, x, hz + 3, 2, wood);
+				c.drawImage(isPine ? dark.pines[i % 3] : dark.round[i % 4], x - 16, hz - (isPine ? 38 : 31) + Math.round(luck * 3));
+			});
+			if (place === 'Forest') row(64, 15, (x) => {
+				// Near trees, so tall that one sees only the trunk and the lowest leaves.
+				trunk(c, x, hz + 7, 5, wood, Math.round(hz * 0.5));
+				for (const [a, b] of [[-26, 8], [6, 6], [-10, 16], [-14, -6]]) c.drawImage(dark.round[Math.abs(a) % 4], x + a, Math.round(hz * 0.5) - 14 + b);
+			});
+		} else if (place === 'Cave' || place === 'Mountain') {
+			const stones = Array.from({ length: 3 }, (_, i) => rock(i, ramp(place === 'Cave' ? mix(near, '#8a80a0', 0.35) : this.light('#9b8a74'))));
+			row(23, 5, (x, luck) => c.drawImage(stones[Math.floor(luck * 3)], x - 9, hz - 12 + Math.round(luck * 4)));
 		}
+
+		const inks = this.soft(field);
+		for (let y = hz + 2; y < H; y++)
+			for (let x = 0; x < W; x++) dot(c, inks[this.tone(x, y * 2.4, 22)], x, y);
+	}
+
+	private leaves(color: string) {
+		const inks = ramp(color);
+		return { round: Array.from({ length: 4 }, (_, i) => crown(i, inks)), pines: Array.from({ length: 3 }, (_, i) => pine(i, inks)) };
+	}
+
+	/** Three tones that are near each other, for big faces. */
+	private soft = (color: string): Ramp => ramp(color).with(1, mix(color, '#1b3a4a', 0.13)).with(3, mix(color, '#fff3a8', 0.12)) as Ramp;
+	private tone(x: number, y: number, wide: number) {
+		const v = noise(x / wide, y / wide) * 0.7 + noise(x / 5 + 9, y / 5) * 0.3 + DITHER[(y & 3) * 4 + (x & 3)] * 0.14;
+		return v < 0.4 ? 1 : v > 0.62 ? 3 : 2;
+	}
+
+	private hills(c: Ink, color: string, base: number, seed: number, big: number) {
+		const inks = this.soft(color);
+		const top = (x: number) => Math.round(base - big - Math.sin(x * 0.021 + seed) * big - Math.sin(x * 0.057 + seed * 2) * big * 0.4 - Math.sin(x * 0.13 + seed) * big * 0.12);
+		for (let x = 0; x < this.W; x++) {
+			const y0 = top(x);
+			// The side that goes up to the right looks into the light.
+			const slope = top(x - 4) - top(x + 4);
+			for (let y = y0; y < base + 4; y++) {
+				const deep = y - y0;
+				const v = slope * 0.05 + 0.5 - deep * 0.02 + (noise(x / 9 + seed, y / 5) - 0.5) * 0.7 + DITHER[(y & 3) * 4 + (x & 3)] * 0.2;
+				dot(c, deep < 1 ? inks[3] : inks[v > 0.66 ? 3 : v > 0.3 ? 2 : 1], x, y);
+			}
+		}
+	}
+
+	/** One side of each mountain is in the light, the other one in the shadow, and the snow lies on both. */
+	private peaks(c: Ink) {
+		const { horizon: hz, W } = this;
+		const [stone, snow] = [ramp(this.light('#8d8794')), ramp(this.light('#e4ecf2'))];
+		for (const [wide, seed, part] of [[62, 6, 0.24], [44, 2, 0.13]])
+			for (let k = -1; k < W / wide + 1; k++) {
+				const [tip, high] = [k * wide + wide / 2 + (hash(k, seed) - 0.5) * 16, hz * (part + hash(k, seed + 1) * 0.16)];
+				const half = wide * 0.72;
+				for (let x = Math.floor(tip - half); x <= tip + half; x++) {
+					const h = Math.round((1 - Math.abs(x - tip) / half) * high + (noise(x / 4, seed + k * 3) - 0.5) * 7);
+					for (let y = 0; y < h; y++) {
+						const ridge = tip + (noise(y / 5, k + seed) - 0.5) * 14 + (h - y) * 0.12;
+						const left = x < ridge;
+						const grain = noise(x / 3 + y / 5, y / 4 + k) + DITHER[(y & 3) * 4 + (x & 3)] * 0.2;
+						const white = y > high * 0.62 + noise(x / 4, seed) * high * 0.24;
+						const tone = left ? (grain > 0.62 ? 4 : grain > 0.3 ? 3 : 2) : grain > 0.6 ? 2 : 1;
+						dot(c, y === h - 1 ? (left ? (white ? snow : stone)[4] : stone[1]) : (white ? snow : stone)[tone], x, hz - y);
+					}
+				}
+			}
 	}
 
 	private clouds() {
@@ -183,76 +271,31 @@ export class Scene {
 		back.globalAlpha = 1;
 	}
 
-	private houses() {
-		const { back, horizon } = this;
-		const glass = this.time === 'day' || this.time === 'dawn' ? this.light('#54788a') : '#ffd873';
-		for (let i = 0; i < this.W / 34 + 2; i++) {
-			const [x, w, h, b] = [Math.round(i * 34 - 20 + hash(i) * 8), 18 + Math.floor(hash(i, 1) * 8), 11 + Math.floor(hash(i, 2) * 6), horizon + 2];
-			dot(back, this.light(['#e6d8bb', '#cfdcd8', '#e3c7b0'][i % 3]), x, b - h, w, h);
-			for (let y = 0; y < 6; y++) dot(back, this.light(['#b5503f', '#3f6f8c', '#6b7f4a'][i % 3]), x - 2 + y, b - h - y, w + 4 - y * 2, 1);
-			dot(back, glass, x + 3, b - h + 4, 3, 3);
-			dot(back, glass, x + w - 6, b - h + 4, 3, 3);
-		}
-	}
-
-	private trunks() {
-		const { back, horizon } = this;
-		for (let i = 0; i < this.W / 27 + 2; i++) {
-			const x = Math.round(i * 27 - 14 + hash(i, 7) * 12);
-			const top = Math.round(horizon * 0.66);
-			dot(back, this.light('#4a3b2c'), x - 1, top, 7, horizon - top + 5);
-			const r = 13 + Math.floor(hash(i, 8) * 5);
-			for (let y = -r; y <= r; y++) {
-				const w = Math.round(Math.sqrt(r * r - y * y) * 1.4 + hash(i, y) * 3);
-				dot(back, this.light(i % 2 ? '#2f6a40' : '#285d3a'), x + 2 - w, top + y, w * 2, 1);
-			}
-		}
-	}
-
-	private peaks() {
-		const { back, horizon: hz } = this;
-		for (let x = 0; x < this.W; x++) {
-			const u = x / 46;
-			const k = Math.floor(u);
-			const h = (1 - Math.abs(u - k - 0.5) * 2) * hz * (0.16 + hash(k, 6) * 0.16) + hash(x + 9) * 2;
-			dot(back, this.light('#8d8794'), x, hz - h, 1, h + 2);
-			if (h > hz * 0.19) dot(back, this.light('#f1f4f5'), x, hz - h, 1, 3 + hash(x) * 3);
-		}
-	}
-
-	private trees() {
-		const { back, horizon } = this;
-		const { tree } = this.colors;
-		for (let i = 0; i < this.W / 9 + 2; i++) {
-			const [x, h, b] = [Math.round(i * 9 - 9 + hash(i) * 6), 8 + Math.floor(hash(i, 1) * 13), horizon + 2];
-			if (hash(i, 2) > 0.45) {
-				for (let y = 0; y < h; y++) {
-					const w = Math.floor(1 + (y * 0.42 + (y % 4)) * 0.7);
-					dot(back, tree, x - w, b - h + y, w * 2 + 1, 1);
-				}
-			} else {
-				const r = Math.floor(h * 0.45);
-				for (let y = -r; y <= r; y++) {
-					const w = Math.round(Math.sqrt(r * r - y * y));
-					dot(back, tree, x - w, b - h + r + y, w * 2 + 1, 1);
-				}
-				dot(back, tree, x, b - r, 1, r);
-			}
-		}
-		dot(back, tree, 0, horizon - 1, this.W, 4);
-	}
-
 	private water(c: Ink, base: number, color: string, seed: number) {
-		dot(c, color, 0, base, this.W, this.H - base);
-		const foam = mix(color, '#ffffff', 0.35);
-		for (let i = 0; i < this.W / 14; i++)
-			dot(c, foam, Math.round((hash(i, seed * 9) * this.W + Math.sin(this.clock * 0.8 + i) * 5 + this.W) % this.W), base + 1 + Math.round(hash(i, 3 + seed) * 14), Math.floor(4 + hash(i, 5) * 7), 1);
+		const { W, H, clock } = this;
+		dot(c, color, 0, base, W, H - base);
+		const [foam, light, dark] = [mix(color, '#ffffff', 0.5), mix(color, '#ffffff', 0.2), mix(color, '#12305a', 0.2)];
+		// The edge of a wave goes up and down, with a light line and a dark one under it.
+		for (let x = 0; x < W; x++) {
+			const up = Math.round((Math.sin(x * 0.07 + clock * 1.1 + seed * 5) + Math.sin(x * 0.17 - clock * 0.7)) * 0.9 * seed);
+			dot(c, color, x, base - 2 + up, 1, 4);
+			dot(c, foam, x, base - 2 + up);
+			dot(c, light, x, base - 1 + up, 1, 2);
+		}
+		for (let i = 0; i < W / 5; i++) {
+			const [x, y, w] = [Math.round((hash(i, seed * 9) * W + Math.sin(clock * 0.8 + i) * 5 + W) % W), base + 4 + Math.round(hash(i, 3 + seed) * 20), Math.floor(4 + hash(i, 5) * 9)];
+			dot(c, i % 3 ? dark : light, x, y, w);
+			if (!(i % 6)) dot(c, foam, x + 2, y - 1, w >> 1);
+		}
 	}
 
 	private blades(c: Ink, row: number, base: number, tall: number) {
 		const { clock, W } = this;
 		const gap = row > 3 ? 3 : 2;
-		dot(c, this.colors.grass[row], 0, base, W, this.H - base);
+		const color = this.colors.grass[row];
+		dot(c, color, 0, base, W, this.H - base);
+		const tips: number[] = [];
+		const roots: number[] = [];
 		for (let i = -8; i < W / gap + 8; i++) {
 			const x = i * gap + hash(i, row);
 			const h = tall * (0.55 + hash(i, row + 20) * 0.6);
@@ -265,6 +308,14 @@ export class Scene {
 			c.fillRect(Math.round(x), Math.round(base - s), 2, Math.ceil(s) + 1);
 			c.fillRect(Math.round(x + bend * 0.4), Math.round(base - s * 2), h > 12 ? 2 : 1, Math.ceil(s) + 1);
 			c.fillRect(Math.round(x + bend), Math.round(base - h), 1, Math.ceil(s) + 1);
+			const luck = hash(i, row + 40);
+			if (luck > 0.45) tips.push(x + bend, base - h, s, x + bend * 0.4, base - s * 2, s * 0.6);
+			else roots.push(x + 1, base - s * 0.8, s + tall * 0.3);
 		}
+		// All of one color together, because each change of color costs time.
+		c.fillStyle = mix(color, '#12303a', 0.24);
+		for (let i = 0; i < roots.length; i += 3) c.fillRect(Math.round(roots[i]), Math.round(roots[i + 1]), 1, Math.ceil(roots[i + 2]));
+		c.fillStyle = mix(color, '#fff3a8', this.place === 'Cave' || this.time === 'night' ? 0.09 : this.time === 'dusk' ? 0.16 : 0.26);
+		for (let i = 0; i < tips.length; i += 3) c.fillRect(Math.round(tips[i]), Math.round(tips[i + 1]), 1, Math.ceil(tips[i + 2]));
 	}
 }
