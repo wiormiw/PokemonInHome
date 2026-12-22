@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using PokemonInHome.Application.Events;
+using PokemonInHome.Infrastructure.Jobs;
 using PokemonInHome.Infrastructure.Persistence;
 
 namespace PokemonInHome.Infrastructure.Outbox;
@@ -17,33 +18,16 @@ internal sealed partial class OutboxProcessor(
     IOptions<OutboxOptions> options,
     TimeProvider clock,
     OutboxSignal signal,
-    ILogger<OutboxProcessor> logger) : BackgroundService
+    ILogger<OutboxProcessor> logger) : Job(clock, logger)
 {
     /// <summary>ServiceDefaults exports it.</summary>
     private static readonly ActivitySource Traces = new("PokemonInHome.Outbox");
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task<TimeSpan?> RunAsync(CancellationToken cancellationToken)
     {
         var settings = options.Value;
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            var claimed = 0;
-            try
-            {
-                claimed = await ProcessBatch(settings, stoppingToken);
-            }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception exception)
-            {
-                // A database error must not stop the loop: the next round tries again (tip 17.01).
-                BatchFailed(logger, exception);
-            }
-
-            if (claimed < settings.BatchSize) await signal.WaitAsync(settings.PollInterval, clock, stoppingToken);
-        }
+        if (await ProcessBatch(settings, cancellationToken) < settings.BatchSize) await signal.WaitAsync(settings.PollInterval, Clock, cancellationToken);
+        return TimeSpan.Zero;
     }
 
     /// <returns>The number of messages that the batch claimed.</returns>
@@ -59,7 +43,7 @@ internal sealed partial class OutboxProcessor(
         var batch = await db.OutboxMessages
             .FromSql($"""
                 SELECT * FROM outbox_messages
-                WHERE processed_at IS NULL AND attempts < {settings.MaxAttempts} AND (next_attempt_at IS NULL OR next_attempt_at <= {clock.GetUtcNow()})
+                WHERE processed_at IS NULL AND attempts < {settings.MaxAttempts} AND (next_attempt_at IS NULL OR next_attempt_at <= {Clock.GetUtcNow()})
                 ORDER BY occurred_at, id
                 LIMIT {settings.BatchSize}
                 FOR UPDATE SKIP LOCKED
@@ -76,19 +60,19 @@ internal sealed partial class OutboxProcessor(
                 if (serializer.Deserialize(message.Type, message.Payload) is not { } domainEvent)
                 {
                     // An older replica during a rolling deploy can see an event type of the newer version.
-                    message.MarkFailed($"This version of the app does not know the event type '{message.Type}'.", clock.GetUtcNow());
-                    UnknownEvent(logger, message.Id, message.Type, message.Attempts);
+                    message.MarkFailed($"This version of the app does not know the event type '{message.Type}'.", Clock.GetUtcNow());
+                    UnknownEvent(Logger, message.Id, message.Type, message.Attempts);
                     continue;
                 }
                 await dispatcher.Dispatch(domainEvent, cancellationToken);
-                message.MarkProcessed(clock.GetUtcNow());
+                message.MarkProcessed(Clock.GetUtcNow());
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
-                message.MarkFailed(exception.Message, clock.GetUtcNow());
-                if (message.Attempts >= settings.MaxAttempts) DeadLettered(logger, exception, message.Id, message.Type, message.Attempts);
-                else MessageFailed(logger, exception, message.Id, message.Type, message.Attempts);
+                message.MarkFailed(exception.Message, Clock.GetUtcNow());
+                if (message.Attempts >= settings.MaxAttempts) DeadLettered(Logger, exception, message.Id, message.Type, message.Attempts);
+                else MessageFailed(Logger, exception, message.Id, message.Type, message.Attempts);
             }
         }
 
@@ -96,9 +80,6 @@ internal sealed partial class OutboxProcessor(
         await transaction.CommitAsync(cancellationToken);
         return batch.Count;
     }
-
-    [LoggerMessage(EventId = 300, Level = LogLevel.Error, Message = "An outbox batch failed")]
-    private static partial void BatchFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(EventId = 301, Level = LogLevel.Warning, Message = "Outbox message {MessageId} ({Type}) failed, attempt {Attempts}")]
     private static partial void MessageFailed(ILogger logger, Exception exception, Guid messageId, string type, int attempts);

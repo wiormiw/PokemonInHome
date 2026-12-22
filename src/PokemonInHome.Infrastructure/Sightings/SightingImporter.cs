@@ -6,6 +6,7 @@ using Npgsql;
 using NpgsqlTypes;
 using PokemonInHome.Application.Species;
 using PokemonInHome.Domain.Sightings;
+using PokemonInHome.Infrastructure.Jobs;
 using PokemonInHome.Infrastructure.Persistence;
 
 namespace PokemonInHome.Infrastructure.Sightings;
@@ -18,34 +19,21 @@ namespace PokemonInHome.Infrastructure.Sightings;
 /// </summary>
 internal sealed partial class SightingImporter(
     IServiceScopeFactory scopes, SightingFiles files, IOptions<SightingOptions> options, TimeProvider clock, ILogger<SightingImporter> logger)
-    : BackgroundService
+    : Job(clock, logger)
 {
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    private bool _isClean;
+
+    protected override async Task<TimeSpan?> RunAsync(CancellationToken cancellationToken)
     {
-        var isFirst = true;
-        while (!stoppingToken.IsCancellationRequested)
+        if (!_isClean)
         {
-            try
-            {
-                if (isFirst)
-                {
-                    // One try for each start: storage that is down must not stop the imports in Postgres.
-                    isFirst = false;
-                    await RemoveForgottenFilesAsync(stoppingToken);
-                }
-                foreach (var id in await RunningAsync(stoppingToken)) await ImportWhenFreeAsync(id, stoppingToken);
-            }
-            catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
-            {
-                // The position is saved, so the next round continues there.
-                Failed(logger, exception);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            await Task.Delay(options.Value.PollInterval, clock, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            // One try for each start: storage that is down must not stop the imports in Postgres.
+            _isClean = true;
+            await RemoveForgottenFilesAsync(cancellationToken);
         }
+        // The position is saved, so after a failure the next round continues there.
+        foreach (var id in await RunningAsync(cancellationToken)) await ImportWhenFreeAsync(id, cancellationToken);
+        return options.Value.PollInterval;
     }
 
     private async Task<List<SightingImportId>> RunningAsync(CancellationToken cancellationToken)
@@ -91,7 +79,7 @@ internal sealed partial class SightingImporter(
         {
             import.LoseFile();
             await db.SaveChangesAsync(cancellationToken);
-            FileLost(logger, id);
+            FileLost(Logger, id);
             return;
         }
 
@@ -118,7 +106,7 @@ internal sealed partial class SightingImporter(
         }
         await files.DeleteAsync(import.FileKey, cancellationToken);
         var seconds = Stopwatch.GetElapsedTime(started).TotalSeconds;
-        Imported(logger, id, seconds);
+        Imported(Logger, id, seconds);
     }
 
     private async Task SaveAsync(SightingImportId id, SightingBatch batch, CancellationToken cancellationToken)
@@ -176,7 +164,7 @@ internal sealed partial class SightingImporter(
         await using var scope = scopes.CreateAsyncScope();
         var waiting = await scope.ServiceProvider.GetRequiredService<AppDbContext>().Set<SightingImport>()
             .Where(import => import.State == ImportState.Running).Select(import => import.FileKey).ToListAsync(cancellationToken);
-        await files.DeleteForgottenAsync(waiting.ToHashSet(), clock.GetUtcNow().UtcDateTime.AddDays(-1), cancellationToken);
+        await files.DeleteForgottenAsync(waiting.ToHashSet(), Clock.GetUtcNow().UtcDateTime.AddDays(-1), cancellationToken);
     }
 
     [LoggerMessage(EventId = 400, Level = LogLevel.Information, Message = "Import {ImportId} is complete after {Seconds:0.0} s")]
@@ -184,7 +172,4 @@ internal sealed partial class SightingImporter(
 
     [LoggerMessage(EventId = 401, Level = LogLevel.Error, Message = "The file of import {ImportId} is lost. Upload the same file to continue")]
     private static partial void FileLost(ILogger logger, SightingImportId importId);
-
-    [LoggerMessage(EventId = 402, Level = LogLevel.Error, Message = "An import stopped. It continues at its saved position")]
-    private static partial void Failed(ILogger logger, Exception exception);
 }
