@@ -1,0 +1,105 @@
+# Client plan
+
+Web and mobile client in SvelteKit, in `client/`. Status: proposal, waiting for a reaction to `prototype.html`.
+
+## The idea
+
+**You walk through a region and bump into Pokémon.** Nothing appears because a timer ended. Something moves in the grass, in the water or in the dark, you walk into it, and then you see who it is.
+
+- **Touch or hold** the place where you want to go. The way goes around trees. Arrow keys and WASD work too.
+- **"Follow the nearest sound"** walks for you, for two minutes on the bus and for players who cannot steer.
+- The panel says where the next sound is, and how many of this place you caught: "2 of 34 caught". That is the reason to go somewhere else.
+
+**Waiting stays inside the world:**
+
+| Wait | What the player sees |
+| --- | --- |
+| Opening the app | The scene is drawn by code, so it is there at once: "Ready for an adventure?" |
+| The next Pokémon | A walk. This is the waiting time of the server, and it feels like looking |
+| The answer at a bump | "Wait. Something is in the grass." It moves more, and the words change |
+| Throw | The ball shakes until the server answers. A slow answer is a longer fight |
+| The other player in a battle | Their Pokémon shuffles and looks around. A fuse burns down for the 60 seconds |
+
+After about 10 seconds the game says honestly that the connection is slow. After a failure it says what happened to the Pokémon, and gives one button.
+
+## Regions and places
+
+A trainer chooses a hometown: Kanto, Johto or Hoenn. Each region has its own map, colors and species (151, 100 and 135).
+
+| Place | What moves | Levels |
+| --- | --- | --- |
+| Meadow, Town | Tall grass, hedges | 2 to 20 |
+| Forest, Shore | Ferns, rings in the shallow water | 5 to 25 |
+| Mountain | Loose stones | 10 to 35 |
+| Cave | Eyes in the dark | 15 to 40 |
+| Deep water | Big shadows and fins | 25 to 50 |
+
+- **Deep water:** walk on from the shallow water and you sit in a little boat. No item is needed. The levels are the danger.
+- **Cave:** a dark mouth in the mountain. You go in, and it is a map of its own with only the light of your lamp.
+- **Passport:** trainer ID, name, hometown and one stamp for each region. When more than half of each open region is caught, one more can be opened. The way back is free.
+- **Pokédex:** one for each region, and "World" for all 386.
+
+## Legends
+
+They have no place on the map, and no species list tells where to look. The player earns them with different species of the region.
+
+1. The sky turns dark in the middle of a walk, all sounds stop, and lights show a way.
+2. At the last light there is a shadow. Then it shows itself, at level 50.
+3. One that gets away comes near again after an hour.
+
+## Friends instead of avatars
+
+No other players walk on the map. That would need positions many times a second for everybody, and the server knows only online or not.
+
+- **Friends** has the known trainers, who is online, and open questions. Trades, gifts and battles work only with them.
+- **News** is the feed: who caught a legend, traded, gave, won, or came to a new region.
+- **Battle room:** a battle needs a friend who is online. When they say yes, both land in an old hall, wherever they were. After it, both are back at the same spot.
+
+## Time and maps
+
+- **Light:** the clock of the device decides (`new Date().getHours()`). It already follows the time zone, so no location permission is needed. The server stays on UTC and does not use the time of day for any rule. A wrong clock changes only the colors.
+- **Maps:** the client builds them from a fixed seed. A region of 96 x 64 tiles takes 1 to 10 ms in plain JavaScript. A test map of 1216 x 1024 tiles took about 250 ms. So no WebAssembly. If maps get that big, a Web Worker is the first step.
+- **Spots:** the client places them and grows them again. The server gets only the place, chooses the species, and allows one search in 3 seconds. Somebody who cheats saves steps, not luck.
+
+## The look
+
+- One pixel world. It has four lights: dawn, day, dusk and night, by the clock of the player.
+- The scene has all the color. Around it there are only dark panels and one yellow button for the main action.
+- Jersey 25 for names and big words, Atkinson Hyperlegible Next for everything that is read. Both are free (OFL).
+- Words are short and a little playful, and never blame the player.
+
+## Screens
+
+The map is the first screen. **Passport**, **Pokédex** and **Friends** open over it from the bottom.
+
+1. **Map:** walk, bump, throw, catch. Each place has its own scene for the encounter.
+2. **Catch card:** the Pokémon in the light in which it was caught. "Save picture" gives a square image to share.
+3. **Passport:** who I am, my stamps, and the way to another region.
+4. **Pokédex:** number, shadow when seen, color when caught. One Pokémon has its nickname, gift, trade and release. Release asks first, because it is final.
+5. **Friends:** known trainers, questions, news. A gift, trade or challenge that arrives live shows up on any screen.
+6. **Battle room:** both trainers and one Pokémon on each side, two or three attacks and a switch. The turn plays back step by step from `lastTurn`.
+7. **Sign in:** a small panel over the living scene, after "Let's go". Then the hometown.
+
+On a desktop the world fills the window and the controls stay in one narrow column.
+
+## Rules for the build
+
+- Only the server decides. The ball never shows a result before the answer.
+- After a lost throw, ask `GET /api/encounters/active` and then the collection. Never throw again without asking: the first throw may have counted.
+- Everything works with buttons and keyboard. Gestures are extra.
+- With "reduce motion" on, the scene stands still and the words carry the story.
+- The scene stops when it is not visible, to save the battery.
+- Sprites come from one place in the code, so they can be replaced.
+
+## Order
+
+1. Map, encounter, catch card, sign in and hometown. Playable on the web.
+2. Passport, Pokédex, collection, live messages.
+3. Friends, news, gifts and trades.
+4. Battle room.
+5. Mobile app from the same code.
+
+## Open
+
+- **Sprites:** they belong to Nintendo. The prototype loads them from the PokeAPI repository. A public release or an app store can bring a takedown. Original creatures would solve it, and would fit the wish to go a different way later.
+- Sound: not planned yet.

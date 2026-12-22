@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<!-- Throwaway prototype, to judge the feel. No server: the answers and their delays are invented here, with the rules of EncounterRules. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Pokémon in Home, prototype</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600&family=Jersey+25&display=swap">
+<style>
+:root {
+  --ink: #eaf4f0; --panel: #10261f; --panel-2: #1a382d; --panel-ink: #eaf4e6; --panel-muted: #a9c4b2;
+  --sun: #ffd23f; --sun-press: #f0bd1c; --sun-ink: #2a2105; --sky: #10213a;
+  --display: "Jersey 25", "Atkinson Hyperlegible Next", sans-serif;
+  --body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --out: cubic-bezier(.16, 1, .3, 1);
+  --notch: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px));
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow-x: clip; background: var(--sky); }
+body { font: 400 1.0625rem/1.45 var(--body); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+::selection { background: var(--sun); color: var(--sun-ink); }
+#world { position: fixed; inset: 0; overflow: clip; touch-action: none; user-select: none; }
+#world canvas.layer { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+#front { pointer-events: none; }
+#wild { position: absolute; left: 50%; image-rendering: pixelated; transform-origin: 50% 100%; translate: -50% -100%; visibility: hidden; pointer-events: none; }
+#ball { position: absolute; left: 50%; bottom: calc(132px + env(safe-area-inset-bottom)); translate: -50% 0; padding: 14px; border: 0; background: none; cursor: grab; touch-action: none; }
+#ball canvas { display: block; image-rendering: pixelated; }
+#ui { position: fixed; inset: 0; pointer-events: none; display: grid; grid-template-rows: auto 1fr auto; justify-items: center;
+  padding: calc(16px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom)); }
+#ui > * { width: 100%; max-width: 440px; }
+#ui button, #ui select { pointer-events: auto; }
+header { display: flex; justify-content: space-between; gap: 12px; }
+h1, h2 { font: 400 clamp(2.75rem, 12vw, 4rem)/.95 var(--display); text-wrap: balance; overflow-wrap: break-word; }
+#talk { align-self: start; padding-top: clamp(20px, 6vh, 64px); }
+#line { margin-top: 10px; max-width: 32ch; min-height: 3em; }
+.walking #talk, .indoors #talk { justify-self: start; width: fit-content; margin-top: 12px; margin-left: max(0px, (100% - 440px) / 2); padding: 12px 18px 14px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); }
+.walking h1, .indoors h1 { font-size: 2rem; }
+.walking #line, .indoors #line { margin-top: 4px; min-height: 0; color: var(--panel-muted); }
+.act { display: grid; gap: 10px; }
+button { font: 600 1.0625rem/1 var(--body); }
+.go, .quiet { min-height: 56px; padding: 0 20px; border: 0; clip-path: var(--notch); cursor: pointer; transition: background-color 120ms, transform 120ms var(--out); }
+.go { background: var(--sun); color: var(--sun-ink); font: 400 1.75rem/1 var(--display); }
+.quiet { background: var(--panel); color: var(--panel-ink); min-height: 44px; }
+@media (hover: hover) { .go:hover { background: var(--sun-press); } .quiet:hover { background: var(--panel-2); } }
+.go:active, .quiet:active { transform: translateY(3px); }
+.go:disabled { background: var(--panel-2); color: var(--panel-muted); cursor: default; }
+:focus-visible { outline: 3px solid var(--sun-ink); outline-offset: -7px; }
+.quiet:focus-visible, dialog :focus-visible, #ball:focus-visible, details :focus-visible { outline-color: var(--sun); }
+.go:focus-visible { outline-color: var(--sun-ink) !important; }
+[hidden] { display: none !important; }
+
+dialog { margin: auto auto 0; width: 100%; max-width: 560px; max-height: 92dvh; border: 0; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); background: var(--panel); color: var(--panel-ink); overscroll-behavior: contain; scrollbar-color: var(--panel-muted) var(--panel); }
+dialog::backdrop { background: rgb(5 15 12 / .55); }
+dialog[open] { animation: rise 260ms var(--out); }
+@keyframes rise { from { transform: translateY(32px); opacity: 0; } }
+dialog h2 { font-size: 2.5rem; }
+dialog p { color: var(--panel-muted); margin: 6px 0 18px; }
+#photo { display: block; width: 100%; max-height: 52dvh; object-fit: contain; image-rendering: pixelated; margin-bottom: 18px; }
+#grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; margin-bottom: 18px; }
+#grid li { aspect-ratio: 1; background: var(--panel-2); display: grid; place-items: center; position: relative; font-variant-numeric: tabular-nums; color: var(--panel-muted); font-size: .875rem; }
+#grid li { overflow: clip; }
+#grid img { width: 128px; height: 128px; position: absolute; left: 50%; top: 50%; translate: -50% -50%; image-rendering: pixelated; }
+#grid .seen img { filter: brightness(0) opacity(.55); }
+.sticky { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); display: grid; padding: 12px 0 calc(24px + env(safe-area-inset-bottom)); margin-bottom: calc(-24px - env(safe-area-inset-bottom)); background: var(--panel); }
+dialog .quiet { background: var(--panel-2); }
+
+details { position: relative; pointer-events: auto; z-index: 2; }
+summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; padding: 0 14px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-weight: 600; }
+summary::-webkit-details-marker { display: none; }
+details > div { position: absolute; left: 0; top: 50px; width: 232px; background: var(--panel); color: var(--panel-ink); padding: 14px; display: grid; gap: 12px; }
+label { display: grid; gap: 4px; font-size: .9375rem; }
+select { font: 400 1rem var(--body); min-height: 44px; background: var(--panel-2); color: var(--panel-ink); border: 0; padding: 0 10px; }
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; pointer-events: auto; }
+.tabs .quiet { padding: 0 8px; }
+.tabs [aria-pressed=true] { background: var(--panel-ink); color: var(--panel); }
+#dex .tabs { margin-bottom: 14px; }
+.mine, .rival { position: absolute; image-rendering: pixelated; transform-origin: 50% 100%; translate: -50% -100%; pointer-events: none; visibility: hidden; }
+.hp { position: absolute; width: min(46%, 230px); padding: 9px 14px 11px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-size: .9375rem; }
+.hp b { display: block; font: 400 1.375rem/1 var(--display); }
+.hp i { display: block; height: 8px; margin-top: 7px; background: var(--panel-2); } .hp i::before { content: ''; display: block; height: 100%; background: #7fce6a; transform-origin: 0 50%; transform: scaleX(var(--left, 1)); transition: transform 420ms var(--out); }
+.hp.low i::before { background: #e8674f; }
+.homes { display: grid; gap: 10px; }
+.homes button { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; min-height: 92px; padding: 10px 14px 10px 18px; text-align: left; font-weight: 400; line-height: 1.35; color: var(--panel-ink); overflow: clip; }
+.homes b { font: 400 1.75rem/1 var(--display); display: block; margin-bottom: 4px; }
+.homes span span { display: flex; } .homes img { width: 54px; height: 54px; object-fit: none; image-rendering: pixelated; margin-left: -8px; }
+#passport { background: #ecdfc0; color: #3b2a1c; }
+#passport p { color: #6f5740; } #passport .quiet { background: #3b2a1c; color: #f6ecd2; } #passport .quiet:focus-visible { outline-color: #ffd23f; }
+.page { display: grid; grid-template-columns: 96px 1fr; gap: 18px; align-items: center; margin: 14px 0 20px; }
+.page canvas { width: 96px; height: 120px; image-rendering: pixelated; background: #cdd9cf; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; } dt { color: #6f5740; } dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.visa { display: grid; grid-template-columns: 1fr auto; gap: 4px 14px; align-items: center; padding: 14px 0; border-top: 1px dashed #b39c74; min-height: 92px; }
+.visa h3 { font: 400 1.625rem/1 var(--display); } .visa small { font-size: .9375rem; color: #6f5740; display: block; margin-top: 4px; }
+.entry { display: grid; gap: 12px; justify-items: end; }
+.stamp { width: 86px; height: 62px; display: grid; place-content: center; text-align: center; border: 3px solid currentColor; color: #a33b2c; rotate: -7deg; font: 400 1.25rem/1 var(--display); opacity: .82; } .stamp.Johto { color: #a5651c; rotate: 5deg; } .stamp.Hoenn { color: #1f7a6d; rotate: -3deg; } .stamp small { font: 400 .8125rem var(--body); color: inherit; margin: 2px 0 0; }
+.stamp.new { animation: press 360ms var(--out); } @keyframes press { from { transform: scale(2); opacity: 0; } }
+.strip { font: 400 .875rem/1.5 ui-monospace, monospace; letter-spacing: .06em; padding: 10px 0 14px; border-top: 1px dashed #b39c74; overflow: hidden; white-space: nowrap; color: #6f5740; }
+#friends h3 { font: 400 1.5rem/1 var(--display); margin: 22px 0 8px; }
+.rows { list-style: none; padding: 0; display: grid; gap: 4px; }
+.rows li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; background: var(--panel-2); min-height: 64px; }
+.rows canvas { width: 36px; height: 36px; image-rendering: pixelated; } .rows small { display: block; color: var(--panel-muted); font-size: .9375rem; }
+.rows .quiet { background: var(--panel); min-height: 44px; } .rows .here { color: #a9e28f; } .rows .pics { display: flex; } .rows img { width: 48px; height: 48px; object-fit: none; image-rendering: pixelated; margin-left: -6px; }
+.fight { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; pointer-events: auto; } .fight .go { font-size: 1.375rem; padding: 6px; min-height: 64px; } .fight small { display: block; font: 400 .875rem var(--body); margin-top: 2px; }
+@media (max-height: 620px) { #talk { padding-top: 10px; } h1 { font-size: 2.5rem; } }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } button { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="world" aria-hidden="false">
+    <canvas class="layer" id="back" aria-hidden="true"></canvas>
+    <img id="wild" alt="" crossorigin="anonymous"><img id="rival" class="rival" alt=""><img id="mine" class="mine" alt=""><div id="rivalHp" class="hp" hidden></div><div id="mineHp" class="hp" hidden></div>
+    <canvas class="layer" id="front" aria-hidden="true"></canvas>
+    <canvas class="layer" id="map" aria-hidden="true" hidden></canvas>
+    <button id="ball" aria-label="Throw the ball" hidden><canvas width="14" height="14"></canvas></button>
+  </div>
+  <div id="ui">
+    <header>
+      <details>
+        <summary>Test options</summary>
+        <div>
+          <label>Connection
+            <select id="net"><option value="250">Fast</option><option value="4000">Slow</option><option value="13000">Very slow</option><option value="-1">Drops</option></select>
+          </label>
+          <label>Time of day
+            <select id="time"><option value="">Right now</option><option value="dawn">Dawn</option><option value="day">Day</option><option value="dusk">Dusk</option><option value="night">Night</option></select>
+          </label>
+          <label>Jump to
+            <select id="jump"><option value="">Stay here</option><option value="meadow">Meadow</option><option value="forest">Forest</option><option value="shore">Shore</option><option value="sea">Deep water</option><option value="mountain">Mountain</option><option value="cave">Cave</option><option value="town">Town</option></select>
+          </label>
+          <label>Skip ahead
+            <select id="skip"><option value="">Choose</option><option value="half">Catch half of this region</option><option value="legend">A legend comes near</option></select>
+          </label>
+        </div>
+      </details>
+    </header>
+    <div id="talk" aria-live="polite"><h1 id="head"></h1><p id="line"></p></div>
+    <div class="act"><div class="fight" id="fight" hidden></div><button class="go" id="go"></button><button class="quiet" id="back2" hidden></button><nav class="tabs" id="nav" aria-label="Menu" hidden><button class="quiet" id="openPass">Passport</button><button class="quiet" id="openDex">Pokédex</button><button class="quiet" id="openFriends">Friends</button></nav></div>
+  </div>
+</main>
+<dialog id="card" aria-labelledby="cardName">
+  <canvas id="photo" width="1080" height="1080" role="img"></canvas>
+  <h2 id="cardName"></h2><p id="cardText"></p>
+  <div class="act"><button class="go" id="walk">Keep walking</button><button class="quiet" id="save">Save picture</button></div>
+</dialog>
+<dialog id="dex" aria-labelledby="dexName">
+  <h2 id="dexName">Pokédex</h2><p id="dexText"></p><div class="tabs" id="dexTabs"></div><ul id="grid"></ul>
+  <div class="sticky"><button class="go" id="closeDex">Back to the map</button></div>
+</dialog>
+
+<dialog id="home" aria-labelledby="homeName"><h2 id="homeName">Where is home?</h2><p>You start there. The other regions need a stamp in your passport</p><div class="homes" id="homes"></div></dialog>
+<dialog id="passport" aria-labelledby="passName"><h2 id="passName">Passport</h2>
+  <div class="page"><canvas id="face" width="16" height="20" role="img" aria-label="Your portrait"></canvas><dl><dt>Name</dt><dd id="passWho"></dd><dt>Trainer ID</dt><dd id="passId"></dd><dt>Hometown</dt><dd id="passHome"></dd></dl></div>
+  <div id="visas"></div><div class="strip" id="strip" aria-hidden="true"></div><div class="act"><button class="quiet" id="closePass">Close the passport</button></div>
+</dialog>
+<dialog id="friends" aria-labelledby="friendsName"><h2 id="friendsName">Friends</h2><p>You can trade, give and fight only with trainers that you know</p>
+  <ul class="rows" id="known"></ul><h3>News</h3><ul class="rows" id="news"></ul>
+  <div class="sticky"><button class="go" id="closeFriends">Back to the map</button></div>
+</dialog>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = ms => new Promise(done => setTimeout(done, ms));
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
+// ---------- Species ----------
+// Number, name, capture rate, place, types, and HP, attack, defense and speed for the battle. The places are the habitats of PokeAPI. A legend has no place.
+const DEX = [[1,"Bulbasaur",45,"meadow","Grass","Poison",45,65,57,45],[2,"Ivysaur",45,"meadow","Grass","Poison",60,80,71,60],[3,"Venusaur",45,"meadow","Grass","Poison",80,100,91,80],[4,"Charmander",45,"mountain","Fire",null,39,60,46,65],[5,"Charmeleon",45,"mountain","Fire",null,58,80,61,80],[6,"Charizard",45,"mountain","Fire","Flying",78,109,81,100],[7,"Squirtle",45,"shore","Water",null,44,50,64,43],[8,"Wartortle",45,"shore","Water",null,59,65,80,58],[9,"Blastoise",45,"shore","Water",null,79,85,102,78],[10,"Caterpie",255,"forest","Bug",null,45,30,27,45],[11,"Metapod",120,"forest","Bug",null,50,25,40,30],[12,"Butterfree",45,"forest","Bug","Flying",60,90,65,70],[13,"Weedle",255,"forest","Bug","Poison",40,35,25,50],[14,"Kakuna",120,"forest","Bug","Poison",45,25,37,35],[15,"Beedrill",45,"forest","Bug","Poison",65,90,60,75],[16,"Pidgey",255,"forest","Normal","Flying",40,45,37,56],[17,"Pidgeotto",120,"forest","Normal","Flying",63,60,52,71],[18,"Pidgeot",45,"forest","Normal","Flying",83,80,72,101],[19,"Rattata",255,"meadow","Normal",null,30,56,35,72],[20,"Raticate",127,"meadow","Normal",null,55,81,65,97],[21,"Spearow",255,"mountain","Normal","Flying",40,60,30,70],[22,"Fearow",90,"mountain","Normal","Flying",65,90,63,100],[23,"Ekans",255,"meadow","Poison",null,35,60,49,55],[24,"Arbok",90,"meadow","Poison",null,60,95,74,80],[25,"Pikachu",190,"forest","Electric",null,35,55,45,90],[26,"Raichu",75,"forest","Electric",null,60,90,67,110],[27,"Sandshrew",255,"mountain","Ground",null,50,75,57,40],[28,"Sandslash",90,"mountain","Ground",null,75,100,82,65],[29,"Nidoran♀",235,"meadow","Poison",null,55,47,46,41],[30,"Nidorina",120,"meadow","Poison",null,70,62,61,56],[31,"Nidoqueen",45,"meadow","Poison","Ground",90,92,86,76],[32,"Nidoran♂",235,"meadow","Poison",null,46,57,40,50],[33,"Nidorino",120,"meadow","Poison",null,61,72,56,65],[34,"Nidoking",45,"meadow","Poison","Ground",81,102,76,85],[35,"Clefairy",150,"mountain","Fairy",null,70,60,56,35],[36,"Clefable",25,"mountain","Fairy",null,95,95,81,60],[37,"Vulpix",190,"meadow","Fire",null,38,50,52,65],[38,"Ninetales",75,"meadow","Fire",null,73,81,87,100],[39,"Jigglypuff",170,"meadow","Normal","Fairy",115,45,22,20],[40,"Wigglytuff",50,"meadow","Normal","Fairy",140,85,47,45],[41,"Zubat",255,"cave","Poison","Flying",40,45,37,55],[42,"Golbat",90,"cave","Poison","Flying",75,80,72,90],[43,"Oddish",255,"meadow","Grass","Poison",45,75,60,30],[44,"Gloom",120,"meadow","Grass","Poison",60,85,72,40],[45,"Vileplume",45,"meadow","Grass","Poison",75,110,87,50],[46,"Paras",190,"forest","Bug","Grass",35,70,55,25],[47,"Parasect",75,"forest","Bug","Grass",60,95,80,30],[48,"Venonat",190,"forest","Bug","Poison",60,55,52,45],[49,"Venomoth",75,"forest","Bug","Poison",70,90,67,90],[50,"Diglett",255,"cave","Ground",null,10,55,35,95],[51,"Dugtrio",50,"cave","Ground",null,35,100,60,120],[52,"Meowth",255,"town","Normal",null,40,45,37,90],[53,"Persian",90,"town","Normal",null,65,70,62,115],[54,"Psyduck",190,"shore","Water",null,50,65,49,55],[55,"Golduck",75,"shore","Water",null,80,95,79,85],[56,"Mankey",190,"mountain","Fighting",null,40,80,40,70],[57,"Primeape",75,"mountain","Fighting",null,65,105,65,95],[58,"Growlithe",190,"meadow","Fire",null,55,70,47,60],[59,"Arcanine",75,"meadow","Fire",null,90,110,80,95],[60,"Poliwag",255,"shore","Water",null,40,50,40,90],[61,"Poliwhirl",120,"shore","Water",null,65,65,57,90],[62,"Poliwrath",45,"shore","Water","Fighting",90,95,92,70],[63,"Abra",200,"town","Psychic",null,25,105,35,90],[64,"Kadabra",100,"town","Psychic",null,40,120,50,105],[65,"Alakazam",50,"town","Psychic",null,55,135,70,120],[66,"Machop",180,"mountain","Fighting",null,70,80,42,35],[67,"Machoke",90,"mountain","Fighting",null,80,100,65,45],[68,"Machamp",45,"mountain","Fighting",null,90,130,82,55],[69,"Bellsprout",255,"forest","Grass","Poison",50,75,32,40],[70,"Weepinbell",120,"forest","Grass","Poison",65,90,47,55],[71,"Victreebel",45,"forest","Grass","Poison",80,105,67,70],[72,"Tentacool",190,"sea","Water","Poison",40,50,67,70],[73,"Tentacruel",60,"sea","Water","Poison",80,80,92,100],[74,"Geodude",255,"mountain","Rock","Ground",40,80,65,20],[75,"Graveler",120,"mountain","Rock","Ground",55,95,80,35],[76,"Golem",45,"mountain","Rock","Ground",80,120,97,45],[77,"Ponyta",190,"meadow","Fire",null,50,85,60,90],[78,"Rapidash",60,"meadow","Fire",null,65,100,75,105],[79,"Slowpoke",190,"shore","Water","Psychic",90,65,52,15],[80,"Slowbro",75,"shore","Water","Psychic",95,100,95,30],[81,"Magnemite",190,"mountain","Electric","Steel",25,95,62,45],[82,"Magneton",60,"mountain","Electric","Steel",50,120,82,70],[83,"Farfetch’d",45,"meadow","Normal","Flying",52,90,58,60],[84,"Doduo",190,"meadow","Normal","Flying",35,85,40,75],[85,"Dodrio",45,"meadow","Normal","Flying",60,110,65,110],[86,"Seel",190,"sea","Water",null,65,45,62,45],[87,"Dewgong",75,"sea","Water","Ice",90,70,87,70],[88,"Grimer",190,"town","Poison",null,80,80,50,25],[89,"Muk",75,"town","Poison",null,105,105,87,50],[90,"Shellder",190,"sea","Water",null,30,65,62,40],[91,"Cloyster",60,"sea","Water","Ice",50,95,112,70],[92,"Gastly",190,"cave","Ghost","Poison",30,100,32,80],[93,"Haunter",90,"cave","Ghost","Poison",45,115,50,95],[94,"Gengar",45,"cave","Ghost","Poison",60,130,67,110],[95,"Onix",45,"cave","Rock","Ground",35,45,102,70],[96,"Drowzee",190,"meadow","Psychic",null,60,48,67,42],[97,"Hypno",75,"meadow","Psychic",null,85,73,92,67],[98,"Krabby",225,"shore","Water",null,30,105,57,50],[99,"Kingler",60,"shore","Water",null,55,130,82,75],[100,"Voltorb",190,"town","Electric",null,40,55,52,100],[101,"Electrode",60,"town","Electric",null,60,80,75,150],[102,"Exeggcute",90,"forest","Grass","Psychic",60,60,62,40],[103,"Exeggutor",45,"forest","Grass","Psychic",95,125,80,55],[104,"Cubone",190,"mountain","Ground",null,50,50,72,35],[105,"Marowak",75,"mountain","Ground",null,60,80,95,45],[106,"Hitmonlee",45,"town","Fighting",null,50,120,81,87],[107,"Hitmonchan",45,"town","Fighting",null,50,105,94,76],[108,"Lickitung",45,"meadow","Normal",null,90,60,75,30],[109,"Koffing",190,"town","Poison",null,40,65,70,35],[110,"Weezing",60,"town","Poison",null,65,90,95,60],[111,"Rhyhorn",120,"mountain","Ground","Rock",80,85,62,25],[112,"Rhydon",60,"mountain","Ground","Rock",105,130,82,40],[113,"Chansey",30,"town","Normal",null,250,35,55,50],[114,"Tangela",45,"meadow","Grass",null,65,100,77,60],[115,"Kangaskhan",45,"meadow","Normal",null,105,95,80,90],[116,"Horsea",225,"sea","Water",null,30,70,47,60],[117,"Seadra",75,"sea","Water",null,55,95,70,85],[118,"Goldeen",225,"shore","Water",null,45,67,55,63],[119,"Seaking",60,"shore","Water",null,80,92,72,68],[120,"Staryu",225,"sea","Water",null,30,70,55,85],[121,"Starmie",60,"sea","Water","Psychic",60,100,85,115],[122,"Mr. Mime",45,"town","Psychic","Fairy",40,100,92,90],[123,"Scyther",45,"meadow","Bug","Flying",70,110,80,105],[124,"Jynx",45,"town","Ice","Psychic",65,115,65,95],[125,"Electabuzz",45,"meadow","Electric",null,65,95,71,105],[126,"Magmar",45,"mountain","Fire",null,65,100,71,93],[127,"Pinsir",45,"forest","Bug",null,65,125,85,85],[128,"Tauros",45,"meadow","Normal",null,75,100,82,110],[129,"Magikarp",255,"shore","Water",null,20,15,37,80],[130,"Gyarados",45,"shore","Water","Flying",95,125,89,81],[131,"Lapras",45,"sea","Water","Ice",130,85,87,60],[132,"Ditto",35,"town","Normal",null,48,48,48,48],[133,"Eevee",45,"town","Normal",null,55,55,57,55],[134,"Vaporeon",45,"town","Water",null,130,110,77,65],[135,"Jolteon",45,"town","Electric",null,65,110,77,130],[136,"Flareon",45,"town","Fire",null,65,130,85,65],[137,"Porygon",45,"town","Normal",null,65,85,72,40],[138,"Omanyte",45,"sea","Rock","Water",35,90,77,35],[139,"Omastar",45,"sea","Rock","Water",70,115,97,55],[140,"Kabuto",45,"sea","Rock","Water",30,80,67,55],[141,"Kabutops",45,"sea","Rock","Water",60,115,87,80],[142,"Aerodactyl",45,"mountain","Rock","Flying",80,105,70,130],[143,"Snorlax",25,"mountain","Normal",null,160,110,87,30],[144,"Articuno",3,"legend","Ice","Flying",90,95,112,85],[145,"Zapdos",3,"legend","Electric","Flying",90,125,87,100],[146,"Moltres",3,"legend","Fire","Flying",90,125,87,90],[147,"Dratini",45,"shore","Dragon",null,41,64,47,50],[148,"Dragonair",45,"shore","Dragon",null,61,84,67,70],[149,"Dragonite",45,"shore","Dragon","Flying",91,134,97,80],[150,"Mewtwo",3,"legend","Psychic",null,106,154,90,130],[151,"Mew",45,"legend","Psychic",null,100,100,100,100],[152,"Chikorita",45,"meadow","Grass",null,45,49,65,45],[153,"Bayleef",45,"meadow","Grass",null,60,63,80,60],[154,"Meganium",45,"meadow","Grass",null,80,83,100,80],[155,"Cyndaquil",45,"meadow","Fire",null,39,60,46,65],[156,"Quilava",45,"meadow","Fire",null,58,80,61,80],[157,"Typhlosion",45,"meadow","Fire",null,78,109,81,100],[158,"Totodile",45,"shore","Water",null,50,65,56,43],[159,"Croconaw",45,"shore","Water",null,65,80,71,58],[160,"Feraligatr",45,"shore","Water",null,85,105,91,78],[161,"Sentret",255,"meadow","Normal",null,35,46,39,20],[162,"Furret",90,"meadow","Normal",null,85,76,59,90],[163,"Hoothoot",255,"forest","Normal","Flying",60,36,43,50],[164,"Noctowl",90,"forest","Normal","Flying",100,86,73,70],[165,"Ledyba",255,"forest","Bug","Flying",40,40,55,55],[166,"Ledian",90,"forest","Bug","Flying",55,55,80,85],[167,"Spinarak",255,"forest","Bug","Poison",40,60,40,30],[168,"Ariados",90,"forest","Bug","Poison",70,90,70,40],[169,"Crobat",90,"cave","Poison","Flying",85,90,80,130],[170,"Chinchou",190,"sea","Water","Electric",75,56,47,67],[171,"Lanturn",75,"sea","Water","Electric",125,76,67,67],[172,"Pichu",190,"forest","Electric",null,20,40,25,60],[173,"Cleffa",150,"mountain","Fairy",null,50,45,41,15],[174,"Igglybuff",170,"meadow","Normal","Fairy",90,40,17,15],[175,"Togepi",190,"forest","Fairy",null,35,40,65,20],[176,"Togetic",75,"forest","Fairy","Flying",55,80,95,40],[177,"Natu",190,"forest","Psychic","Flying",40,70,45,70],[178,"Xatu",75,"forest","Psychic","Flying",65,95,70,95],[179,"Mareep",235,"meadow","Electric",null,55,65,42,35],[180,"Flaaffy",120,"meadow","Electric",null,70,80,57,45],[181,"Ampharos",45,"meadow","Electric",null,90,115,87,55],[182,"Bellossom",45,"meadow","Grass",null,75,90,97,50],[183,"Marill",190,"shore","Water","Fairy",70,20,50,40],[184,"Azumarill",75,"shore","Water","Fairy",100,60,80,50],[185,"Sudowoodo",65,"forest","Rock",null,70,100,90,30],[186,"Politoed",45,"shore","Water",null,90,90,87,70],[187,"Hoppip",255,"meadow","Grass","Flying",35,35,47,50],[188,"Skiploom",120,"meadow","Grass","Flying",55,45,57,80],[189,"Jumpluff",45,"meadow","Grass","Flying",75,55,82,110],[190,"Aipom",45,"forest","Normal",null,55,70,55,85],[191,"Sunkern",235,"meadow","Grass",null,30,30,30,30],[192,"Sunflora",120,"meadow","Grass",null,75,105,70,30],[193,"Yanma",75,"forest","Bug","Flying",65,75,45,95],[194,"Wooper",255,"shore","Water","Ground",55,45,35,15],[195,"Quagsire",90,"shore","Water","Ground",95,85,75,35],[196,"Espeon",45,"town","Psychic",null,65,130,77,110],[197,"Umbreon",45,"town","Dark",null,95,65,120,65],[198,"Murkrow",30,"forest","Dark","Flying",60,85,42,91],[199,"Slowking",70,"shore","Water","Psychic",95,100,95,30],[200,"Misdreavus",45,"cave","Ghost",null,60,85,72,85],[201,"Unown",225,"cave","Psychic",null,48,72,48,48],[202,"Wobbuffet",45,"cave","Psychic",null,190,33,58,33],[203,"Girafarig",60,"meadow","Normal","Psychic",70,90,65,85],[204,"Pineco",190,"forest","Bug",null,50,65,62,15],[205,"Forretress",75,"forest","Bug","Steel",75,90,100,40],[206,"Dunsparce",190,"cave","Normal",null,100,70,67,45],[207,"Gligar",60,"mountain","Ground","Flying",65,75,85,85],[208,"Steelix",25,"cave","Steel","Ground",75,85,132,30],[209,"Snubbull",190,"town","Fairy",null,60,80,45,30],[210,"Granbull",75,"town","Fairy",null,90,120,67,45],[211,"Qwilfish",45,"sea","Water","Poison",65,95,70,85],[212,"Scizor",25,"meadow","Bug","Steel",70,130,90,65],[213,"Shuckle",190,"mountain","Bug","Rock",20,10,230,5],[214,"Heracross",45,"forest","Bug","Fighting",80,125,85,85],[215,"Sneasel",60,"forest","Dark","Ice",55,95,65,115],[216,"Teddiursa",120,"mountain","Normal",null,60,80,50,40],[217,"Ursaring",60,"mountain","Normal",null,90,130,75,55],[218,"Slugma",190,"mountain","Fire",null,40,70,40,20],[219,"Magcargo",75,"mountain","Fire","Rock",60,90,100,30],[220,"Swinub",225,"cave","Ice","Ground",50,50,35,50],[221,"Piloswine",75,"cave","Ice","Ground",100,100,70,50],[222,"Corsola",60,"sea","Water","Rock",65,65,95,35],[223,"Remoraid",190,"sea","Water",null,35,65,35,65],[224,"Octillery",75,"sea","Water",null,75,105,75,45],[225,"Delibird",45,"mountain","Ice","Flying",45,65,45,75],[226,"Mantine",25,"sea","Water","Flying",85,80,105,70],[227,"Skarmory",25,"mountain","Steel","Flying",65,80,105,70],[228,"Houndour",120,"mountain","Dark","Fire",45,80,40,65],[229,"Houndoom",45,"mountain","Dark","Fire",75,110,65,95],[230,"Kingdra",45,"sea","Water","Dragon",75,95,95,85],[231,"Phanpy",120,"mountain","Ground",null,90,60,50,40],[232,"Donphan",60,"mountain","Ground",null,90,120,90,50],[233,"Porygon2",45,"town","Normal",null,85,105,92,60],[234,"Stantler",45,"forest","Normal",null,73,95,63,85],[235,"Smeargle",45,"town","Normal",null,55,20,40,75],[236,"Tyrogue",75,"town","Fighting",null,35,35,35,35],[237,"Hitmontop",45,"town","Fighting",null,50,95,102,70],[238,"Smoochum",45,"town","Ice","Psychic",45,85,40,65],[239,"Elekid",45,"meadow","Electric",null,45,65,46,95],[240,"Magby",45,"mountain","Fire",null,45,75,46,83],[241,"Miltank",45,"meadow","Normal",null,95,80,87,100],[242,"Blissey",30,"town","Normal",null,255,75,72,55],[243,"Raikou",3,"legend","Electric",null,90,115,87,115],[244,"Entei",3,"legend","Fire",null,115,115,80,100],[245,"Suicune",3,"legend","Water",null,100,90,115,85],[246,"Larvitar",45,"mountain","Rock","Ground",50,64,50,41],[247,"Pupitar",45,"mountain","Rock","Ground",70,84,70,51],[248,"Tyranitar",45,"mountain","Rock","Dark",100,134,105,61],[249,"Lugia",3,"legend","Psychic","Flying",106,90,142,110],[250,"Ho-Oh",3,"legend","Fire","Flying",106,130,122,90],[251,"Celebi",45,"legend","Psychic","Grass",100,100,100,100],[252,"Treecko",45,"forest","Grass",null,40,65,45,70],[253,"Grovyle",45,"forest","Grass",null,50,85,55,95],[254,"Sceptile",45,"forest","Grass",null,70,105,75,120],[255,"Torchic",45,"meadow","Fire",null,45,70,45,45],[256,"Combusken",45,"meadow","Fire","Fighting",60,85,60,55],[257,"Blaziken",45,"meadow","Fire","Fighting",80,120,70,80],[258,"Mudkip",45,"shore","Water",null,50,70,50,40],[259,"Marshtomp",45,"shore","Water","Ground",70,85,70,50],[260,"Swampert",45,"shore","Water","Ground",100,110,90,60],[261,"Poochyena",255,"meadow","Dark",null,35,55,32,35],[262,"Mightyena",127,"meadow","Dark",null,70,90,65,70],[263,"Zigzagoon",255,"meadow","Normal",null,38,30,41,60],[264,"Linoone",90,"meadow","Normal",null,78,70,61,100],[265,"Wurmple",255,"forest","Bug",null,45,45,32,20],[266,"Silcoon",120,"forest","Bug",null,50,35,40,15],[267,"Beautifly",45,"forest","Bug","Flying",60,100,50,65],[268,"Cascoon",120,"forest","Bug",null,50,35,40,15],[269,"Dustox",45,"forest","Bug","Poison",60,50,80,65],[270,"Lotad",255,"shore","Water","Grass",40,40,40,30],[271,"Lombre",120,"shore","Water","Grass",60,60,60,50],[272,"Ludicolo",45,"shore","Water","Grass",80,90,85,70],[273,"Seedot",255,"forest","Grass",null,40,40,40,30],[274,"Nuzleaf",120,"forest","Grass","Dark",70,70,40,60],[275,"Shiftry",45,"forest","Grass","Dark",90,100,60,80],[276,"Taillow",200,"meadow","Normal","Flying",40,55,30,85],[277,"Swellow",45,"meadow","Normal","Flying",60,85,55,125],[278,"Wingull",190,"sea","Water","Flying",40,55,30,85],[279,"Pelipper",45,"sea","Water","Flying",60,95,85,65],[280,"Ralts",235,"town","Psychic","Fairy",28,45,30,40],[281,"Kirlia",120,"town","Psychic","Fairy",38,65,45,50],[282,"Gardevoir",45,"town","Psychic","Fairy",68,125,90,80],[283,"Surskit",200,"shore","Bug","Water",40,50,42,65],[284,"Masquerain",75,"shore","Bug","Flying",70,100,72,80],[285,"Shroomish",255,"forest","Grass",null,60,40,60,35],[286,"Breloom",90,"forest","Grass","Fighting",60,130,70,70],[287,"Slakoth",255,"forest","Normal",null,60,60,47,30],[288,"Vigoroth",120,"forest","Normal",null,80,80,67,90],[289,"Slaking",45,"forest","Normal",null,150,160,82,100],[290,"Nincada",255,"forest","Bug","Ground",31,45,60,40],[291,"Ninjask",120,"forest","Bug","Flying",61,90,47,160],[292,"Shedinja",45,"forest","Bug","Ghost",1,90,37,40],[293,"Whismur",190,"cave","Normal",null,64,51,23,28],[294,"Loudred",120,"cave","Normal",null,84,71,43,48],[295,"Exploud",45,"cave","Normal",null,104,91,68,68],[296,"Makuhita",180,"mountain","Fighting",null,72,60,30,25],[297,"Hariyama",200,"mountain","Fighting",null,144,120,60,50],[298,"Azurill",150,"shore","Normal","Fairy",50,20,40,20],[299,"Nosepass",255,"cave","Rock",null,30,45,112,30],[300,"Skitty",255,"forest","Normal",null,50,45,40,50],[301,"Delcatty",60,"forest","Normal",null,70,65,60,90],[302,"Sableye",45,"cave","Dark","Ghost",50,75,70,50],[303,"Mawile",45,"cave","Steel","Fairy",50,85,70,50],[304,"Aron",180,"mountain","Steel","Rock",50,70,70,30],[305,"Lairon",90,"mountain","Steel","Rock",60,90,95,40],[306,"Aggron",45,"mountain","Steel","Rock",70,110,120,50],[307,"Meditite",180,"mountain","Fighting","Psychic",30,40,55,60],[308,"Medicham",90,"mountain","Fighting","Psychic",60,60,75,80],[309,"Electrike",120,"meadow","Electric",null,40,65,40,65],[310,"Manectric",45,"meadow","Electric",null,70,105,60,105],[311,"Plusle",200,"meadow","Electric",null,60,85,57,95],[312,"Minun",200,"meadow","Electric",null,60,75,67,95],[313,"Volbeat",150,"forest","Bug",null,65,73,80,85],[314,"Illumise",150,"forest","Bug",null,65,73,80,85],[315,"Roselia",150,"meadow","Grass","Poison",50,100,62,65],[316,"Gulpin",225,"meadow","Poison",null,70,43,53,40],[317,"Swalot",75,"meadow","Poison",null,100,73,83,55],[318,"Carvanha",225,"sea","Water","Dark",45,90,20,65],[319,"Sharpedo",60,"sea","Water","Dark",70,120,40,95],[320,"Wailmer",125,"sea","Water",null,130,70,35,60],[321,"Wailord",60,"sea","Water",null,170,90,45,60],[322,"Numel",255,"mountain","Fire","Ground",60,65,42,35],[323,"Camerupt",150,"mountain","Fire","Ground",70,105,72,40],[324,"Torkoal",90,"mountain","Fire",null,70,85,105,20],[325,"Spoink",255,"mountain","Psychic",null,60,70,57,60],[326,"Grumpig",60,"mountain","Psychic",null,80,90,87,80],[327,"Spinda",255,"mountain","Normal",null,60,60,60,60],[328,"Trapinch",255,"mountain","Ground",null,45,100,45,10],[329,"Vibrava",120,"mountain","Ground","Dragon",50,70,50,70],[330,"Flygon",45,"mountain","Ground","Dragon",80,100,80,100],[331,"Cacnea",190,"mountain","Grass",null,50,85,40,35],[332,"Cacturne",60,"mountain","Grass","Dark",70,115,60,55],[333,"Swablu",255,"forest","Normal","Flying",45,40,67,50],[334,"Altaria",45,"forest","Dragon","Flying",75,70,97,80],[335,"Zangoose",90,"meadow","Normal",null,73,115,60,90],[336,"Seviper",90,"meadow","Poison",null,73,100,60,65],[337,"Lunatone",45,"cave","Rock","Psychic",90,95,75,70],[338,"Solrock",45,"cave","Rock","Psychic",90,95,75,70],[339,"Barboach",190,"shore","Water","Ground",50,48,42,60],[340,"Whiscash",75,"shore","Water","Ground",110,78,72,60],[341,"Corphish",205,"shore","Water",null,43,80,50,35],[342,"Crawdaunt",155,"shore","Water","Dark",63,120,70,55],[343,"Baltoy",255,"mountain","Ground","Psychic",40,40,62,55],[344,"Claydol",90,"mountain","Ground","Psychic",60,70,112,75],[345,"Lileep",45,"sea","Rock","Grass",66,61,82,23],[346,"Cradily",45,"sea","Rock","Grass",86,81,102,43],[347,"Anorith",45,"shore","Rock","Bug",45,95,50,75],[348,"Armaldo",45,"shore","Rock","Bug",75,125,90,45],[349,"Feebas",255,"shore","Water",null,20,15,37,80],[350,"Milotic",60,"shore","Water",null,95,100,102,81],[351,"Castform",45,"meadow","Normal",null,70,70,70,70],[352,"Kecleon",200,"forest","Normal",null,60,90,95,40],[353,"Shuppet",225,"town","Ghost",null,44,75,34,45],[354,"Banette",45,"town","Ghost",null,64,115,64,65],[355,"Duskull",190,"forest","Ghost",null,20,40,90,25],[356,"Dusclops",90,"forest","Ghost",null,40,70,130,25],[357,"Tropius",200,"forest","Grass","Flying",99,72,85,51],[358,"Chimecho",45,"meadow","Psychic",null,75,95,85,65],[359,"Absol",30,"mountain","Dark",null,65,130,60,75],[360,"Wynaut",125,"cave","Psychic",null,95,23,48,23],[361,"Snorunt",190,"cave","Ice",null,50,50,50,50],[362,"Glalie",75,"cave","Ice",null,80,80,80,80],[363,"Spheal",255,"sea","Ice","Water",70,55,50,25],[364,"Sealeo",120,"sea","Ice","Water",90,75,70,45],[365,"Walrein",45,"sea","Ice","Water",110,95,90,65],[366,"Clamperl",255,"sea","Water",null,35,74,70,32],[367,"Huntail",60,"sea","Water",null,55,104,90,52],[368,"Gorebyss",60,"sea","Water",null,55,114,90,52],[369,"Relicanth",25,"sea","Water","Rock",100,90,97,55],[370,"Luvdisc",225,"sea","Water",null,43,40,60,97],[371,"Bagon",45,"mountain","Dragon",null,45,75,45,50],[372,"Shelgon",45,"mountain","Dragon",null,65,95,75,50],[373,"Salamence",45,"mountain","Dragon","Flying",95,135,80,100],[374,"Beldum",3,"mountain","Steel","Psychic",40,55,70,30],[375,"Metang",3,"mountain","Steel","Psychic",60,75,90,50],[376,"Metagross",3,"mountain","Steel","Psychic",80,135,110,70],[377,"Regirock",3,"legend","Rock",null,80,100,150,50],[378,"Regice",3,"legend","Ice",null,80,100,150,50],[379,"Registeel",3,"legend","Steel",null,80,75,150,50],[380,"Latias",3,"legend","Dragon","Psychic",80,110,110,110],[381,"Latios",3,"legend","Dragon","Psychic",80,130,95,110],[382,"Kyogre",3,"legend","Water",null,100,150,115,90],[383,"Groudon",3,"legend","Ground",null,100,150,115,90],[384,"Rayquaza",45,"legend","Dragon","Flying",105,150,90,95],[385,"Jirachi",3,"legend","Steel","Psychic",100,100,100,100],[386,"Deoxys",3,"legend","Psychic",null,50,150,50,150]];
+const REGIONS = { Kanto: [1, 151, 'Green hills, and the sea in the east'], Johto: [152, 251, 'Old forests and red leaves'], Hoenn: [252, 386, 'Warm islands and a lot of water'] };
+let region = 'Kanto';
+const speciesOf = where => DEX.filter(d => d[0] >= REGIONS[where][0] && d[0] <= REGIONS[where][1]);
+const LEVELS = { meadow: [2, 20], town: [2, 20], forest: [5, 25], shore: [5, 25], mountain: [10, 35], cave: [15, 40], sea: [25, 50] };
+
+// ---------- The world: one low-resolution picture that never stops ----------
+const TIMES = {
+  dawn:  { sky: ['#86aeca', '#a5bfca', '#cfcabb', '#f2cfa4', '#fbe5b8'], orb: '#fff3cf', far: '#8fa3a0', near: '#6b8a7c', tree: '#41685a', field: '#7fa765', grass: ['#6d9a58', '#578a4d', '#437843', '#326539', '#23502f', '#183d26'], ink: '#152638' },
+  day:   { sky: ['#5aa7dd', '#75b8e4', '#97cce9', '#bfe2ec', '#e2f3e4'], orb: '#fffbe0', far: '#86b7b5', near: '#5f9c86', tree: '#35735a', field: '#86bf5c', grass: ['#73b04f', '#5b9f47', '#448a40', '#317539', '#215c30', '#164627'], ink: '#0f2a40' },
+  dusk:  { sky: ['#23395b', '#4a5073', '#8f5561', '#e08a5c', '#f7c27a'], orb: '#ffe3a1', far: '#6d5668', near: '#4a4659', tree: '#2d3848', field: '#5f6b47', grass: ['#526142', '#43573d', '#344b37', '#274031', '#1c332a', '#122620'], ink: '#fff3de' },
+  night: { sky: ['#0b1526', '#10213a', '#173150', '#20456a', '#2f6280'], orb: '#f3f1d6', far: '#1d4259', near: '#173547', tree: '#0f2735', field: '#1f4a45', grass: ['#1d4540', '#193e38', '#153630', '#112e29', '#0d2521', '#091c19'], ink: '#eaf4f0' },
+};
+const byClock = () => { const h = new Date().getHours(); return h < 5 || h >= 19 ? 'night' : h < 8 ? 'dawn' : h < 17 ? 'day' : 'dusk'; };
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const [x, y] = [rgb(a), rgb(b)]; return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const LIGHT = { dawn: ['#f2b27a', .16], day: ['#ffffff', 0], dusk: ['#2f2440', .45], night: ['#08182c', .64] };
+const lit = hex => mix(hex, ...LIGHT[name]);
+// What each place looks like when a Pokemon stands in front of you. "tall" is the height of the grass.
+const SCENES = {
+  meadow: { tall: 1 },
+  forest: { tall: .9, field: '#5c9a4c', grass: ['#4f8a45', '#3f7a40', '#336a3a', '#285a34', '#1d4a2d', '#143a24'] },
+  shore: { tall: .9, field: '#74c4da', grass: ['#66b9d4', '#58adcb', '#4a9fc0', '#3f91b4', '#3482a6', '#2f6b45'] },
+  sea: { tall: .9, field: '#3c86b8', grass: ['#3a82b2', '#3274a4', '#2a6594', '#235683', '#1c4770', '#163a5e'] },
+  room: { tall: 0 },
+  mountain: { tall: .4, field: '#b8a47e', grass: ['#b09a74', '#9d8663', '#877255', '#6f5f48', '#594c3b', '#463c30'] },
+  cave: { tall: .22, field: '#4b4659', grass: ['#454053', '#3d394b', '#353142', '#2c2938', '#23212d', '#1a1922'] },
+  town: { tall: .38, field: '#8cc46a', grass: ['#7fb861', '#6da956', '#5b974c', '#4a8443', '#3a7039', '#2b5a2f'] },
+};
+let place = 'meadow', aura = false;
+const wetPlace = () => place === 'shore' || place === 'sea';
+const back = $('back').getContext('2d'), front = $('front').getContext('2d');
+let W, H, cell, name, P, sky, off = 0, speed = 0, clock = 0, rustle = 0;
+const pokes = [], bits = [];
+const hash = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+const horizon = () => Math.round(H * .54), feet = () => Math.round(H * .685);
+
+function resize() {
+  cell = innerWidth < 700 ? 3 : 4;
+  W = Math.ceil(innerWidth / cell); H = Math.ceil(innerHeight / cell);
+  for (const c of [back, front]) { c.canvas.width = W; c.canvas.height = H; }
+  zoom = innerWidth < 700 ? 2.5 : 3; ground.canvas.width = Math.ceil(innerWidth / zoom); ground.canvas.height = Math.ceil(innerHeight / zoom);
+  paintSky(); fit(); if (calm) draw();
+}
+function setTime() {
+  name = $('time').value || byClock(); P = { ...TIMES[name] }; const look = SCENES[place];
+  if (look.grass) { const paint = place === 'cave' ? hex => hex : lit; P.field = paint(look.field); P.grass = look.grass.map(paint); }
+  if (place === 'cave') Object.assign(P, { sky: ['#14131c', '#191823', '#1f1d2a', '#262433', '#2e2b3d'], ink: '#eaf4f0', orb: '#8fd6d0', far: '#262433', near: '#211f2c', tree: '#1b1924' });
+  // A legend brings its own light, at any time of the day.
+  if (aura) Object.assign(P, { sky: ['#0a1c2a', '#10394a', '#2a7472', '#d3a047', '#fbe3a0'], ink: '#fff6d8', orb: '#fff3c0', far: '#1d4a55', near: '#173b45', tree: '#102b33' });
+  if (place === 'room') Object.assign(P, { sky: ['#2b1d18', '#38261e', '#4a3327', '#5d4131', '#70503c'], ink: '#fff3de', orb: '#ffd98a', field: '#b98350', grass: Array(6).fill('#8f6238') });
+  document.documentElement.style.setProperty('--ink', P.ink); document.documentElement.style.setProperty('--sky', P.sky[1]);
+  if (W) { paintSky(); if (calm) draw(); }
+  if (land) paintLand();
+}
+function paintSky() {
+  sky = new OffscreenCanvas(W, H); const c = sky.getContext('2d'), hz = horizon();
+  const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  for (let y = 0; y < hz; y++) for (let x = 0; x < W; x++) {
+    const at = y / hz * 4, i = Math.min(3, Math.floor(at));
+    c.fillStyle = P.sky[(at - i - .5) * 2.2 + .5 > (bayer[(y % 4) * 4 + x % 4] + .5) / 16 ? i + 1 : i]; c.fillRect(x, y, 1, 1);
+  }
+  if (place === 'cave') { c.fillStyle = '#0d0c13'; for (let x = 0; x < W; x++) { const h = 3 + Math.abs(Math.sin(x * .19) * 9 * hash(x / 17 | 0)) + hash(x) * 3; c.fillRect(x, 0, 1, h); } return; }
+  if (place === 'room') return;
+  if (name === 'night' || aura) for (let i = 0; i < W * .5; i++) { c.fillStyle = i % 5 ? '#7fa3bd' : '#f3f1d6'; c.fillRect(hash(i) * W | 0, hash(i, 3) * hz * .8 | 0, 1, 1); }
+  const low = name === 'dawn' || name === 'dusk', r = low ? 13 : 8, cx = Math.round(W * .78), cy = Math.round(hz * (low ? .84 : .74));
+  c.fillStyle = P.orb; // At night a second circle cuts the crescent out.
+  for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r && !(name === 'night' && (x - 4) ** 2 + (y + 3) ** 2 <= 40)) c.fillRect(cx + x, cy + y, 1, 1);
+}
+const ridge = (x, seed, big) => Math.sin(x * .021 + seed) * big + Math.sin(x * .057 + seed * 2) * big * .4 + Math.sin(x * .13 + seed) * big * .12;
+function hills(color, base, part, seed, big) {
+  back.fillStyle = color; for (let x = 0; x < W; x++) { const y = Math.round(base - big - ridge(x + off * part, seed, big)); back.fillRect(x, y, 1, H - y); }
+}
+function clouds() {
+  if (place === 'cave') return;
+  back.fillStyle = name === 'night' ? '#1b3a59' : P.sky[4]; back.globalAlpha = name === 'night' ? 1 : .8;
+  for (let i = 0; i < 5; i++) {
+    const span = W + 90, x = Math.round(((hash(i, 9) * span - off * .05 - clock * (.7 + i * .15)) % span + span) % span - 60), y = Math.round(horizon() * (.62 + hash(i, 4) * .22)), w = 22 + hash(i, 5) * 26 | 0;
+    back.fillRect(x, y, w, 3); back.fillRect(x + 5, y - 2, w - 13, 2); back.fillRect(x + 9, y - 4, w - 24 > 4 ? w - 24 : 4, 2); back.fillRect(x - 4, y + 2, w + 9, 1);
+  }
+  back.globalAlpha = 1;
+}
+function houses() {
+  const gap = 34, first = Math.floor(off * .3 / gap) - 1;
+  for (let i = first; i < first + W / gap + 3; i++) { const x = Math.round(i * gap - off * .3 + hash(i) * 8), w = 18 + hash(i, 1) * 8 | 0, h = 11 + hash(i, 2) * 6 | 0, b = horizon() + 2;
+    back.fillStyle = lit(['#e6d8bb', '#cfdcd8', '#e3c7b0'][Math.abs(i) % 3]); back.fillRect(x, b - h, w, h); back.fillStyle = lit(['#b5503f', '#3f6f8c', '#6b7f4a'][Math.abs(i) % 3]); for (let y = 0; y < 6; y++) back.fillRect(x - 2 + y, b - h - y, w + 4 - y * 2, 1);
+    back.fillStyle = name === 'day' || name === 'dawn' ? lit('#54788a') : '#ffd873'; back.fillRect(x + 3, b - h + 4, 3, 3); back.fillRect(x + w - 6, b - h + 4, 3, 3); }
+}
+function trunks() {
+  for (let i = Math.floor(off * .4 / 27) - 1, end = i + W / 27 + 3; i < end; i++) { const x = Math.round(i * 27 - off * .4 + hash(i, 7) * 12), top = Math.round(horizon() * .66);
+    back.fillStyle = lit('#4a3b2c'); back.fillRect(x - 1, top, 7, horizon() - top + 5); back.fillStyle = lit(i % 2 ? '#2f6a40' : '#285d3a'); const r = 13 + hash(i, 8) * 5 | 0; for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y) * 1.4 + hash(i, y) * 3); back.fillRect(x + 2 - w, top + y, w * 2, 1); } }
+}
+function peaks() {
+  back.fillStyle = lit('#8d8794'); const hz = horizon(); for (let x = 0; x < W; x++) { const u = (x + off * .1) / 46, k = Math.floor(u), h = (1 - Math.abs(u - k - .5) * 2) * hz * (.16 + hash(k, 6) * .16) + hash(x + 9) * 2; back.fillRect(x, hz - h, 1, h + 2); if (h > hz * .19) { back.fillStyle = lit('#f1f4f5'); back.fillRect(x, hz - h, 1, 3 + hash(x) * 3); back.fillStyle = lit('#8d8794'); } }
+}
+function water(c, base, color, part) {
+  c.fillStyle = color; c.fillRect(0, base, W, H - base); c.fillStyle = mix(color, '#ffffff', .35);
+  for (let i = 0; i < W / 14; i++) c.fillRect(Math.round((hash(i, part * 9) * W + Math.sin(clock * .8 + i) * 5 - off * part % W + W) % W), base + 1 + Math.round(hash(i, 3 + part) * 14), 4 + hash(i, 5) * 7 | 0, 1);
+}
+function trees() {
+  const part = .3, gap = 9, first = Math.floor(off * part / gap) - 1; back.fillStyle = P.tree;
+  for (let i = first; i < first + W / gap + 3; i++) {
+    const x = Math.round(i * gap - off * part + hash(i) * 6), h = 8 + hash(i, 1) * 13 | 0, b = horizon() + 2;
+    if (hash(i, 2) > .45) for (let y = 0; y < h; y++) { const w = 1 + (y * .42 + (y % 4)) * .7 | 0; back.fillRect(x - w, b - h + y, w * 2 + 1, 1); }
+    else { const r = h * .45 | 0; for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y)); back.fillRect(x - w, b - h + r + y, w * 2 + 1, 1); } back.fillRect(x, b - r, 1, r); }
+  }
+  back.fillRect(0, horizon() - 1, W, 4);
+}
+function blades(c, row, base, tall, color, part) {
+  const gap = row > 3 ? 3 : 2, first = Math.floor(off * part / gap) - 8; c.fillStyle = color; c.fillRect(0, base, W, H - base);
+  for (let i = first; i < first + W / gap + 16; i++) {
+    const x = i * gap - off * part + hash(i, row), h = tall * (.55 + hash(i, row + 20) * .6);
+    let bend = calm ? 1 : (Math.sin(clock * 1.5 + i * .16 + row) + Math.sin(clock * .6 + i * .05) * 1.3) * h * .13 + speed * h * .012;
+    for (const p of pokes) { const d = x - p.x, reach = 20; if (Math.abs(d) < reach && Math.abs(base - p.y) < 34) bend += Math.sign(d || 1) * (1 - Math.abs(d) / reach) * p.power * h * .7; }
+    const s = h / 3 + 1;
+    c.fillRect(Math.round(x), Math.round(base - s), 2, Math.ceil(s) + 1);
+    c.fillRect(Math.round(x + bend * .4), Math.round(base - s * 2), 1 + (h > 12), Math.ceil(s) + 1);
+    c.fillRect(Math.round(x + bend), Math.round(base - h), 1, Math.ceil(s) + 1);
+  }
+}
+function draw() {
+  back.drawImage(sky, 0, 0); if (place === 'room') return drawRoom(); clouds(); if (aura) curtains(back, W, H * .4);
+  const hz = horizon(); hills(P.far, hz, .06, 2, H * .035); if (place === 'mountain') peaks(); if (!wetPlace()) hills(P.near, hz + 2, .14, 5, H * .02);
+  if (place === 'town') houses(); else if (!wetPlace() && place !== 'mountain' && place !== 'cave') trees(); if (place === 'forest') trunks();
+  back.fillStyle = P.field; back.fillRect(0, hz + 2, W, H - hz);
+  const wet = wetPlace(), tall = SCENES[place].tall;
+  if (wet) { water(back, hz + 2, P.grass[0], .5); water(back, Math.round(H * .62), P.grass[1], .65); }
+  else { blades(back, 0, hz + 9, 6 * tall, P.grass[0], .5); blades(back, 1, Math.round(H * .62), 8 * tall, P.grass[1], .65); blades(back, 2, feet() - 2, 9 * tall, P.grass[2], .8); }
+  front.clearRect(0, 0, W, H);
+  if (wet) { water(front, feet() - 3, P.grass[2], 1); water(front, Math.round(H * .79), P.grass[3], 1.25); }
+  else { blades(front, 3, feet() + 9, 11 * tall, P.grass[3], 1); blades(front, 4, Math.round(H * .79), 17 * tall, P.grass[4], 1.25); }
+  if (place === 'sea') water(front, Math.round(H * .9), P.grass[4], 1.6); else blades(front, 5, Math.round(H * .9), 22 * tall, P.grass[5], 1.6);
+  for (const b of bits) { front.fillStyle = b.color; front.fillRect(Math.round(b.x), Math.round(b.y), b.size, b.size); }
+}
+function seeds(x, y, many, color) { for (let i = 0; i < many; i++) bits.push({ x, y, vx: (Math.random() - .5) * 50, vy: -20 - Math.random() * 45, life: 1.4, size: Math.random() > .7 ? 2 : 1, color: color ?? pick([P.grass[0], P.orb, '#ffd23f']) }); }
+// Slow bands of light in the sky, only when a legend is near.
+function curtains(c, w, h) {
+  for (let band = 0; band < 3; band++) { c.fillStyle = ['#9ff0dc', '#ffe39a', '#f4fff2'][band]; c.globalAlpha = .11;
+    for (let x = 0; x < w; x += 2) { const y = h * (.22 + band * .2) + Math.sin(x * .03 + clock * .5 + band * 2) * h * .12 + Math.sin(x * .011 - clock * .3) * h * .1; c.fillRect(x, Math.round(y), 2, Math.round(h * (.2 + .1 * Math.sin(x * .05 + clock + band)))); } }
+  c.globalAlpha = 1;
+}
+// The battle room: an old hall with lamps. Both trainers land in it, so nobody has to walk there.
+let arrived = 0, guest = '';
+const SPOTS2 = () => [[W * .2, H * .72], [W * .8, H * .5]];
+function drawRoom() {
+  const hz = Math.round(H * .42); back.fillStyle = '#7a5539'; back.fillRect(0, hz, W, H - hz); front.clearRect(0, 0, W, H);
+  for (let y = hz, k = 0; y < H; y += 5 + k++) { back.fillStyle = k % 2 ? '#a87446' : '#b27d4c'; back.fillRect(0, y, W, 5 + k); back.fillStyle = '#80552f'; back.fillRect(0, y, W, 1); for (let i = 0; i < 6; i++) back.fillRect((hash(i, k) * W) | 0, y, 1, 5 + k); }
+  back.fillStyle = '#241611'; back.fillRect(0, hz - 3, W, 4); for (let x = 12; x < W; x += 46) { back.fillStyle = '#241611'; back.fillRect(x, 0, 5, hz); const l = x + 25; back.fillStyle = '#ffd98a'; back.globalAlpha = .14 + .03 * Math.sin(clock * 3 + x); for (let r = 15; r > 4; r -= 4) back.fillRect(l - r, hz * .55 - r, r * 2, r * 2); back.globalAlpha = 1; back.fillStyle = '#fff0c0'; back.fillRect(l - 3, hz * .55 - 4, 6, 9); back.fillStyle = '#3a241b'; back.fillRect(l - 4, hz * .55 - 6, 8, 2); back.fillRect(l - 4, hz * .55 + 5, 8, 2); }
+  SPOTS2().forEach(([x, y], i) => { back.fillStyle = i ? '#3f6f8c' : '#b5503f'; for (let r = 0; r < 9; r++) { const w = Math.sqrt(81 - r * r) * 4.2; back.fillRect(x - w, y - r, w * 2, 1); back.fillRect(x - w, y + r, w * 2, 1); } back.fillStyle = '#f0dcae'; for (let r = 0; r < 6; r++) { const w = Math.sqrt(36 - r * r) * 4.2; back.fillRect(x - w, y - r, 2, 1); back.fillRect(x + w - 2, y - r, 2, 1); back.fillRect(x - w, y + r, 2, 1); back.fillRect(x + w - 2, y + r, 2, 1); } });
+  const t = calm ? 1 : Math.max(0, Math.min(1, (clock - arrived) / .7)), drop = calm ? 0 : (1 - t) ** 2 * H * .6;
+  SPOTS2().forEach(([x, y], i) => { const side = i ? 27 : -20, X = Math.round(x + (W < 200 ? side * .6 : side)), Y = Math.round(y - 5 - drop); if (t < 1) { back.fillStyle = '#fff3c0'; back.globalAlpha = .5 * (1 - t); back.fillRect(X - 9, 0, 18, y); back.globalAlpha = 1; } person(back, X, Y, i ? 'left' : 'right', i ? { y: '#4f8fb8', o: '#2f6688', r: '#e0b23a' } : {}); });
+  for (const b of bits) { front.fillStyle = b.color; front.fillRect(Math.round(b.x), Math.round(b.y), b.size, b.size); }
+}
+function person(c, cx, y, way, other = {}) { const x0 = Math.round(cx - 6); TRAINER.side.forEach((row, j) => [...row].forEach((k, i) => { const ink = other[k] ?? INK[k]; if (ink) { c.fillStyle = ink; c.fillRect(x0 + (way === 'left' ? 11 - i : i), y - 15 + j, 1, 1); } })); c.fillStyle = '#23262e'; c.fillRect(x0 + 3, y - 3, 2, 3); c.fillRect(x0 + 7, y - 3, 2, 3); }
+let last = 0;
+function frame(now) {
+  requestAnimationFrame(frame); if (now - last < 30) return;
+  const dt = Math.min(.1, (now - last) / 1000); last = now; clock += dt;
+  if (!$('map').hidden) { stepLand(dt); return drawLand(); }
+  if (rustle > 0) { const x = W / 2 + Math.sin(clock * 1.7) * W * .22; if (Math.random() < dt * 7 * rustle) { pokes.push({ x, y: feet() + 12, power: .8 * rustle }); if (Math.random() < .35) seeds(x, feet() + 2, 2); } }
+  for (let i = pokes.length; i--;) if ((pokes[i].power *= 1 - dt * 3.2) < .04) pokes.splice(i, 1);
+  for (let i = bits.length; i--;) { const b = bits[i]; b.life -= dt; b.vy += 55 * dt; b.vx *= 1 - dt; b.x += (b.vx - speed * .6) * dt; b.y += b.vy * dt; if (b.life < 0) bits.splice(i, 1); }
+  if (place !== 'room' && bits.length < 14 && Math.random() < dt * 2) bits.push({ x: Math.random() * W, y: H * (.5 + Math.random() * .3), vx: 6 - Math.random() * 12, vy: -12, life: 1.6, size: 1, color: name === 'night' ? '#ffe98a' : P.orb });
+  draw();
+}
+$('world').addEventListener('pointerdown', touch); $('world').addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'mouse') touch(e, true); });
+function touch(e, soft) {
+  if (calm || !$('map').hidden || place === 'room') return; const x = e.clientX / cell, y = e.clientY / cell; if (y < horizon()) return;
+  if (soft && pokes.length > 10) return; pokes.push({ x, y: y + 6, power: soft === true ? .45 : 1.3 }); if (soft !== true) seeds(x, y, 7);
+}
+
+// ---------- The land: one map for each region, and a cave below it ----------
+const TILE = 16, HOME = [37, 33], MOUTH = [39, 9];
+const PLACES = {
+  meadow: ['Meadow', 'the grass'], forest: ['Forest', 'the ferns'], shore: ['Shore', 'the shallow water'], sea: ['Deep water', 'the deep water'],
+  mountain: ['Mountain', 'the loose stones'], cave: ['Cave', 'the dark'], town: ['Town', 'the hedge'],
+};
+const ground = $('map').getContext('2d');
+let COLS = 96, ROWS = 64, tiles = [], map, zoom, land, tops, spots = [], here = '', waitHint = 0, held = false, stride = 0, facing = 'down', path = [];
+const me = { x: 0, y: 0 }, keys = new Set();
+const at = (x, y) => y * COLS + x;
+// The same plan for each region, seen from another side and with another coast.
+const TURN = { Kanto: (x, y) => [x, y], Johto: (x, y) => [95 - x, y], Hoenn: (x, y) => [x, 63 - y] };
+function makeLand(of) {
+  const cols = 96, rows = 64, seed = Object.keys(REGIONS).indexOf(of) * 31, turn = TURN[of], list = [], houses = [[28, 51], [35, 55], [42, 51], [31, 58], [44, 58]].map(([x, y]) => of === 'Johto' ? [92 - x, y] : of === 'Hoenn' ? [x, 61 - y] : [x, y]);
+  const wave = (x, y) => Math.sin(x * .31 + y * .17) * 1.6 + Math.sin(y * .43 - x * .11) * 1.4 + Math.sin(x * .9 + y * .7) * .5;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const [u, v] = turn(x, y), n = wave(u + seed, v), luck = hash(x + seed, y), rock = Math.hypot((u - MOUTH[0]) * .62, v - 7) < 4.4 && v <= MOUTH[1]; let where = 'meadow', kind = 'floor', solid = false;
+    if (u + n > (of === 'Hoenn' ? 50 : 54)) where = 'shore'; else if (u + n < 21) where = 'forest'; else if (v + n < 19) where = 'mountain'; else if (v + n * .6 > 47) where = 'town';
+    const road = Math.abs(u - 37 - Math.round(Math.sin(v * .22) * 2)) < 1.2 && v > 8 && v < 56 || Math.abs(v - 33 - Math.round(Math.sin(u * .2) * 2)) < 1.2 && u > 8 && u < 56 && where !== 'shore', wet = of === 'Hoenn' ? 53 : 58;
+    if (rock) { where = 'mountain'; kind = v === MOUTH[1] && Math.abs(u - MOUTH[0]) < 2 ? 'door' : 'wall'; solid = kind === 'wall'; }
+    else if (where === 'shore') { if (u + n > wet + 6 || u > 74) { where = 'sea'; kind = 'deep'; solid = u > 94 || v < 1 || v > 62; if (luck > .985) { kind = 'reef'; solid = true; } } else if (u + n > wet) kind = 'shallow'; else if (luck > .97) { kind = 'stone'; solid = true; } }
+    else if (road) kind = 'road';
+    else if (where === 'forest') { if (luck > .76) { kind = 'tree'; solid = true; } else if (luck < .3) kind = 'tuft'; }
+    else if (where === 'mountain') { if (luck > .9) { kind = 'stone'; solid = true; } }
+    else if (where === 'meadow') { if (Math.sin(u * .55 + 1) + Math.sin(v * .6 + u * .15) > .55) kind = 'tuft'; else if (luck > .97) { kind = 'tree'; solid = true; } else if (luck < .06) kind = 'flower'; }
+    else if (luck > .95) { kind = 'tree'; solid = true; } else if (luck < .1) kind = 'flower';
+    if (where !== 'shore' && where !== 'sea' && (u < 2 || v < 2 || v > rows - 3)) { kind = where === 'mountain' ? 'stone' : 'tree'; solid = true; }
+    list.push({ where, kind, solid });
+  }
+  for (const [hx, hy] of houses) for (let y = -1; y < 4; y++) for (let x = -1; x < 5; x++) { const body = x >= 0 && x < 4 && y >= 0 && y < 3; Object.assign(list[(hy + y) * cols + hx + x], { kind: body ? 'house' : 'road', solid: body, where: 'town' }); }
+  const [hx, hy] = turn(...HOME); for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) Object.assign(list[(hy + y) * cols + hx + x], { solid: false, kind: 'road' });
+  return { of, cols, rows, tiles: list, houses, spots: [], many: { meadow: 8, forest: 8, shore: 8, sea: 10, mountain: 8, town: 8 }, start: [hx, hy], mouth: turn(MOUTH[0], MOUTH[1] + 2) };
+}
+function makeCave(of) {
+  const cols = 48, rows = 44, seed = Object.keys(REGIONS).indexOf(of) * 3 + 1, list = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const n = Math.sin(x * .55 + seed) + Math.sin(y * .6 + seed * 2) + Math.sin((x - y) * .33), way = Math.abs(x - 24 - Math.sin(y * .3) * 5) < 1.8 && y > 4 || Math.hypot(x - 24, y - 39) < 4, edge = x < 2 || y < 2 || x > cols - 3 || y > rows - 3;
+    const door = y === rows - 2 && Math.abs(x - 24) < 2, open = door || !edge && (way || n < .75), stone = open && !way && !door && hash(x + seed, y) > .94;
+    list.push({ where: 'cave', kind: door ? 'door' : !open ? 'wall' : stone ? 'stone' : 'floor', solid: !open || stone });
+  }
+  return { of, dark: true, cols, rows, tiles: list, houses: [], spots: [], many: { cave: 9 }, start: [24, 39] };
+}
+const landOf = {}, caveOf = {};
+function load(next, [x, y] = next.start) {
+  map = next; ({ cols: COLS, rows: ROWS, tiles, spots } = map); me.x = (x + .5) * TILE; me.y = (y + .5) * TILE; path = []; held = false; here = ''; omen = undefined; paintLand();
+  for (const [where, many] of Object.entries(map.many)) for (let i = spots.filter(s => s.where === where).length; i < many; i++) grow(where);
+}
+
+const LOOK = { Kanto: { leaf: ['#2e6b3c', '#4a9147'] }, Johto: { leaf: ['#a8542f', '#cf8a3a'], meadow: '#9ab04c', forest: '#8a7a3c', town: '#a9b45a' }, Hoenn: { leaf: ['#1f7a55', '#3fae62'], meadow: '#5fbc63', forest: '#3a9058', shore: '#f0dfb0', town: '#77cc74', shallow: '#74d6d6', deep: '#2f93b8', mountain: '#b98d6c' } };
+const BASE = { meadow: '#74b653', forest: '#4d8b46', shore: '#e4d199', mountain: '#b29c76', cave: '#565064', town: '#8cc46a', road: '#dcc89c', shallow: '#72c6da', deep: '#3f8fc0', sea: '#3f8fc0', reef: '#3f8fc0', door: '#0b0a12' };
+let COLOR = BASE;
+function paintLand() {
+  COLOR = { ...BASE, ...LOOK[map.of] }; const LEAF = LOOK[map.of].leaf;
+  const make = () => { const c = new OffscreenCanvas(COLS * TILE, ROWS * TILE).getContext('2d'); return c; }; const g = make(), t = make();
+  const dot = (c, color, x, y, w = 1, h = 1) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+  const disc = (c, color, cx, cy, r, flat = 1) => { c.fillStyle = color; for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y)); c.fillRect(cx - w, cy + Math.round(y * flat), w * 2, 1); } };
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const { where, kind } = tiles[at(x, y)], X = x * TILE, Y = y * TILE, L = where === 'cave' ? hex => mix(hex, '#0b0a12', .1) : lit;
+    const base = COLOR[kind] ?? COLOR[where], h = i => hash(x * 7 + i, y * 13 + i); dot(g, L(base), X, Y, TILE, TILE);
+    for (let i = 0; i < 5; i++) dot(g, L(mix(base, i % 2 ? '#ffffff' : '#000000', .1)), X + h(i) * 14 | 0, Y + h(i + 9) * 15 | 0, 2, 1);
+    // A ragged edge where two grounds meet.
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const o = tiles[at(x + dx, y + dy)]; if (x + dx < 0 || x + dx >= COLS || !o) continue; const other = COLOR[o.kind] ?? COLOR[o.where]; if (other === base || kind === 'deep' || kind === 'reef' || kind === 'door' || o.kind === 'door' || o.kind === 'reef') continue;
+      for (let i = 0; i < 16; i += 2) if (h(i + dx * 3 + dy * 5) > .5) { const d = 1 + (h(i + 40) * 3 | 0); dot(g, L(other), dx ? (dx > 0 ? X + 16 - d : X) : X + i, dy ? (dy > 0 ? Y + 16 - d : Y) : Y + i, dx ? d : 2, dy ? d : 2); } }
+    if (kind === 'tuft') { dot(g, L(mix(base, '#123d1e', .22)), X, Y, 16, 16); for (const row of [4, 9, 14]) for (let i = 0; i < 16; i += 2) { const tall = 3 + (hash(X + i, Y + row) * 4 | 0); dot(g, L(mix(base, '#123d1e', hash(X + i, row) > .5 ? .42 : .08)), X + i, Y + row - tall + 2, 1, tall); } }
+    if (kind === 'flower') { const c = ['#ffffff', '#ffd23f', '#f08a7a'][h(1) * 3 | 0]; for (const [a, b] of [[4, 5], [11, 10]]) { dot(g, L(c), X + a - 1, Y + b, 3, 1); dot(g, L(c), X + a, Y + b - 1, 1, 3); dot(g, L('#d98b1f'), X + a, Y + b); } }
+    if (kind === 'stone') { const c = where === 'cave' ? '#7a7389' : where === 'shore' ? '#a8a294' : '#8b7a63'; disc(g, L(mix(c, '#000000', .35)), X + 8, Y + 10, 7, .75); disc(g, L(c), X + 8, Y + 8, 6, .8); dot(g, L(mix(c, '#ffffff', .3)), X + 4, Y + 5, 5, 1); }
+    if (kind === 'reef') { disc(g, L('#2b6f93'), X + 8, Y + 9, 8, .7); disc(g, L('#8a8f92'), X + 8, Y + 7, 5, .8); dot(g, L('#c9d6d6'), X + 5, Y + 4, 5, 1); }
+    if (kind === 'wall') { dot(g, L('#3a3546'), X, Y, 16, 16); dot(g, L('#2c2837'), X, Y + 11, 16, 5); dot(g, L('#4a4458'), X + (h(2) * 9 | 0), Y + 3, 6, 2); }
+    if (kind === 'tree') { const dark = where === 'forest'; disc(g, L(mix(COLOR[where], '#000000', .3)), X + 8, Y + 14, 7, .4); dot(g, L('#5b4430'), X + 6, Y + 6, 4, 9);
+      const leaf = LEAF[dark ? 0 : 1]; disc(t, L(mix(leaf, '#000000', .3)), X + 8, Y - 1, 10); disc(t, L(leaf), X + 8, Y - 3, 9); disc(t, L(mix(leaf, '#ffffff', .16)), X + 6, Y - 6, 4); }
+  }
+  map.houses.forEach(([hx, hy], i) => { const X = hx * TILE, Y = hy * TILE, roof = ['#b5503f', '#3f6f8c', '#6b7f4a'][i % 3]; dot(g, lit('#eadfc6'), X, Y + 16, 64, 32); dot(g, lit('#cbbd9f'), X, Y + 45, 64, 3);
+    dot(g, lit('#6a4a34'), X + 27, Y + 30, 10, 18); dot(g, lit('#e5b94a'), X + 34, Y + 39, 1, 2); const glass = name === 'day' || name === 'dawn' ? lit('#6fa5b8') : '#ffd873'; for (const w of [8, 46]) { dot(g, lit('#8a7458'), X + w - 1, Y + 28, 12, 10); dot(g, glass, X + w, Y + 29, 10, 8); dot(g, lit('#8a7458'), X + w + 5, Y + 29, 1, 8); }
+    for (let y = 0; y < 26; y++) dot(t, lit(y % 5 === 4 ? mix(roof, '#000000', .25) : roof), X - 3 + (y < 6 ? 6 - y : 0), Y - 4 + y, 70 - (y < 6 ? (6 - y) * 2 : 0), 1); });
+  land = g.canvas; tops = t.canvas;
+}
+const shade = new OffscreenCanvas(1, 1).getContext('2d');
+// In the cave there is only the light of a lamp. The eyes in the dark are drawn after it.
+function lamp(w, h, x, y) {
+  if (shade.canvas.width !== w || shade.canvas.height !== h) { shade.canvas.width = w; shade.canvas.height = h; }
+  shade.globalCompositeOperation = 'source-over'; shade.clearRect(0, 0, w, h); shade.fillStyle = 'rgb(9 8 14 / .93)'; shade.fillRect(0, 0, w, h); shade.globalCompositeOperation = 'destination-out'; shade.fillStyle = 'rgb(0 0 0 / .42)';
+  for (const r of [66, 52, 40, 28]) { const R = r + (calm ? 0 : Math.sin(clock * 5 + r) * 1.2); for (let b = -r; b <= r; b += 2) { const a = Math.sqrt(Math.max(0, R * R - b * b)); shade.fillRect(Math.round(x - a), Math.round(y - 6 + b), Math.round(a * 2), 2); } }
+  ground.drawImage(shade.canvas, 0, 0);
+}
+function tuft(c, x, y, lean, [light, dark]) { for (let i = 0; i < 9; i++) { const h = 5 + (i * 5 % 4), a = Math.round(lean); c.fillStyle = i % 2 ? light : dark; c.fillRect(x + i, y - (h >> 1), 1, (h >> 1) + 1); c.fillRect(x + i + a, y - h, 1, h - (h >> 1)); } }
+
+const TRAINER = {
+  down: ['...yyyyyy...', '..yyyyyyyy..', '..yyyyyyyy..', '.oooooooooo.', '..hssssssh..', '..hskssksh..', '...ssssss...', '..wwwwwwww..', '.swwrwwrwws.', '.swwrwwrwws.', '..wwwwwwww..', '..nnnnnnnn..'],
+  up: ['...yyyyyy...', '..yyyyyyyy..', '..yyyyyyyy..', '..yyyyyyyy..', '..hhhhhhhh..', '..hhhhhhhh..', '...hhhhhh...', '..wrrrrrrw..', '.swrrrrrrws.', '.swrrrrrrws.', '..wrrrrrrw..', '..nnnnnnnn..'],
+  side: ['...yyyyyy...', '..yyyyyyyy..', '..yyyyyyyy..', '..yyyyooooo.', '..hhhsssss..', '..hhhssks...', '...hsssss...', '..rrwwwww...', '.rrrwswww...', '.rrrwswww...', '..rrwwwww...', '...nnnnnn...'],
+};
+const INK = { y: '#ffd23f', o: '#d99a14', h: '#4a2f1f', s: '#f0c39a', k: '#1b1d22', w: '#f4f6f2', r: '#c8503c', n: '#2b4a78' };
+function trainer(cx, cy) {
+  const rows = TRAINER[facing === 'left' || facing === 'right' ? 'side' : facing], step = Math.sin(stride * 11), going = stride > 0, bob = going && Math.abs(step) > .6 ? 1 : 0, x0 = Math.round(cx - 6), y0 = Math.round(cy - 15) - bob;
+  const under = tiles[at(Math.floor(me.x / TILE), Math.floor(me.y / TILE))].kind, boat = under === 'deep'; if (boat) return sail(rows, x0, Math.round(cy)); const wet = under === 'shallow'; ground.fillStyle = 'rgb(0 0 0 / .22)'; if (!wet) ground.fillRect(x0 + 1, Math.round(cy) - 1, 10, 2);
+  if (!wet) { ground.fillStyle = '#23262e'; ground.fillRect(x0 + 3, y0 + 12, 2, going && step > 0 ? 2 : 3 + bob); ground.fillRect(x0 + 7, y0 + 12, 2, going && step < 0 ? 2 : 3 + bob); }
+  rows.forEach((row, y) => { if (wet && y > 9) return; [...row].forEach((c, x) => { if (INK[c]) { ground.fillStyle = name === 'night' ? mix(INK[c], '#08182c', .25) : INK[c]; ground.fillRect(x0 + (facing === 'left' ? 11 - x : x), y0 + y + (wet ? 4 : 0), 1, 1); } }); });
+  if (wet) { ground.fillStyle = '#e9fbff'; ground.fillRect(x0 - 1, y0 + 14, 14, 1); }
+}
+function sail(rows, x0, y) {
+  const up = calm ? 0 : Math.round(Math.sin(clock * 2.2)); y += up; ground.fillStyle = lit('#bfe6f2'); ground.fillRect(x0 - 9, y + 4 - up, 30, 1); ground.fillRect(x0 - 5, y + 6 - up, 22, 1);
+  rows.slice(0, 10).forEach((row, j) => [...row].forEach((c, x) => { if (INK[c]) { ground.fillStyle = name === 'night' ? mix(INK[c], '#08182c', .25) : INK[c]; ground.fillRect(x0 + (facing === 'left' ? 11 - x : x), y - 14 + j, 1, 1); } }));
+  for (let j = 0; j < 7; j++) { ground.fillStyle = lit(j === 0 ? '#e0b277' : j < 4 ? '#a5673a' : '#7c4a29'); const w = 28 - j * 2 - (j > 4 ? 3 : 0); ground.fillRect(x0 + 6 - (w >> 1), y - 4 + j, w, 1); }
+}
+function spotAt(s, X, Y) {
+  const near = s === target ? 2.2 : 1, shake = calm ? 0 : Math.sin(clock * 13 * near + s.seed) * Math.max(0, Math.sin(clock * 1.9 + s.seed)) * 2.4 * near, x = Math.round(X), y = Math.round(Y);
+  if (s.where === 'shore') { for (let i = 0; i < 2; i++) { const k = (clock * .7 + i * .5 + s.seed) % 1, w = 3 + k * 9; ground.globalAlpha = 1 - k; ground.fillStyle = '#ffffff'; ground.fillRect(x - w, y, 3, 1); ground.fillRect(x + w - 3, y, 3, 1); ground.fillRect(x - w * .6, y - w * .35, w * 1.2, 1); ground.fillRect(x - w * .6, y + w * .35, w * 1.2, 1); } ground.globalAlpha = 1; ground.fillStyle = lit('#1d5b80'); if (Math.sin(clock * 2 + s.seed) > 0) ground.fillRect(x - 3, y - 1, 6, 2); }
+  else if (s.where === 'sea') { const sway = calm ? 0 : Math.round(Math.sin(clock * .8 + s.seed) * 5); ground.fillStyle = lit('#1c4f74'); for (const [a, w] of [[-4, 12], [-3, 20], [-2, 25], [-1, 28], [0, 28], [1, 26], [2, 21], [3, 13]]) ground.fillRect(x + sway - (w >> 1), y + a, w, 1); ground.fillRect(x + sway + 12, y - 4, 5, 3); ground.fillRect(x + sway + 12, y + 1, 5, 3);
+    if (Math.sin(clock * 1.1 + s.seed) > -.2) { ground.fillStyle = lit('#24323f'); for (let j = 0; j < 7; j++) ground.fillRect(x + sway - 3 + (j >> 1), y - 4 - j + Math.round(shake * .3), 7 - j, 1); ground.fillStyle = lit('#e3f6fb'); ground.fillRect(x + sway - 6, y - 3, 13, 1); } }
+  else if (s.where === 'cave') { ground.fillStyle = '#0b0a12'; ground.fillRect(x - 7, y - 7, 14, 10); ground.fillRect(x - 5, y - 9, 10, 13); if ((clock + s.seed) % 2.6 > .2) { ground.fillStyle = '#ffe98a'; ground.fillRect(x - 3 + shake, y - 4, 2, 2); ground.fillRect(x + 2 + shake, y - 4, 2, 2); } }
+  else if (s.where === 'mountain') { for (const [a, b, c] of [[-6, 0, 5], [1, 1, 6], [-2, -4, 5]]) { ground.fillStyle = lit('#6f5f4c'); ground.fillRect(x + a, y + b, c, 4); ground.fillStyle = lit('#9a8871'); ground.fillRect(x + a + Math.round(shake * .6), y + b - 1, c, 3); } }
+  else { const c = s.where === 'town' ? ['#4f9a4a', '#2f6f38'] : s.where === 'forest' ? ['#7cbf5a', '#1f5530'] : ['#3f8a3c', '#246030']; for (const [a, b] of [[-9, -2], [-3, -3], [3, -2], [-7, 3], [-1, 4], [4, 3]]) tuft(ground, x + a, y + b, shake, c.map(lit)); }
+  if (!calm && Math.random() < .02 * near) bits.push({ x: x + Math.random() * 8 - 4, y: y - 5, vx: Math.random() * 24 - 12, vy: -24, life: .7, size: 1, color: s.where === 'shore' || s.where === 'sea' ? '#ffffff' : s.where === 'mountain' || s.where === 'cave' ? '#c9b48e' : '#bfe08a' });
+}
+function drawLand() {
+  const w = ground.canvas.width, h = ground.canvas.height, cx = Math.round(Math.max(0, Math.min(COLS * TILE - w, me.x - w / 2))), cy = Math.round(Math.max(0, Math.min(ROWS * TILE - h, me.y - h * .54)));
+  ground.fillStyle = lit(COLOR.deep); ground.fillRect(0, 0, w, h); ground.drawImage(land, cx, cy, w, h, 0, 0, w, h);
+  for (let ty = cy >> 4; ty <= cy + h >> 4; ty++) for (let tx = cx >> 4; tx <= cx + w >> 4; tx++) { const t = tiles[at(tx, ty)]; if (t?.kind !== 'deep' && t?.kind !== 'shallow' || tx >= COLS) continue; const k = hash(tx, ty); if (k < .4) { ground.fillStyle = lit(t.kind === 'deep' ? '#69b0d6' : '#b4e6ee'); ground.fillRect(tx * TILE - cx + Math.round(Math.sin(clock + k * 30) * 3 + k * 20), ty * TILE - cy + (k * 30 | 0), 5, 1); } }
+  const shown = omen ? [] : spots.filter(s => Math.abs(s.x - cx - w / 2) < w && Math.abs(s.y - cy - h / 2) < h);
+  for (const s of shown) if (s.y <= me.y) spotAt(s, s.x - cx, s.y - cy);
+  trainer(me.x - cx, me.y - cy); for (const s of shown) if (s.y > me.y) spotAt(s, s.x - cx, s.y - cy);
+  ground.drawImage(tops, cx, cy, w, h, 0, 0, w, h);
+  if (map.dark) { lamp(w, h, me.x - cx, me.y - cy); for (const s of shown) if (s.where === 'cave' && (clock + s.seed) % 2.6 > .2) { ground.fillStyle = '#ffe98a'; const x = Math.round(s.x - cx), y = Math.round(s.y - cy); ground.fillRect(x - 3, y - 4, 2, 2); ground.fillRect(x + 2, y - 4, 2, 2); } }
+  if (omen) drawOmen(cx, cy, w, h);
+  if (path.length && !held) { const [x, y] = path.at(-1); ground.fillStyle = '#ffd23f'; const r = 4 + Math.round(Math.sin(clock * 6)); for (const [a, b] of [[-r, 0], [r, 0], [0, -r], [0, r]]) ground.fillRect(x - cx + a - 1, y - cy + b - 1, 2, 2); }
+  for (const b of bits) { ground.fillStyle = b.color; ground.fillRect(Math.round(b.x), Math.round(b.y), b.size, b.size); }
+  if (mode === 'bump') { const x = Math.round(me.x - cx), y = Math.round(me.y - cy) - 31; ground.fillStyle = '#10261f'; ground.fillRect(x - 5, y, 10, 12); ground.fillStyle = '#ffd23f'; ground.fillRect(x - 1, y + 2, 2, 5); ground.fillRect(x - 1, y + 8, 2, 2); }
+  view = { cx, cy, w, h };
+}
+let view = { cx: 0, cy: 0 }, target, again = 0;
+const free = (x, y) => [[-4, -3], [4, -3], [-4, 1], [4, 1]].every(([a, b]) => { const tx = Math.floor((x + a) / TILE), ty = Math.floor((y + b) / TILE); return tx >= 0 && tx < COLS && ty >= 0 && ty < ROWS && !tiles[at(tx, ty)].solid; });
+// All tiles that can be reached, nearest first. The way goes around trees, so nobody gets stuck.
+function reach() {
+  const from = at(Math.floor(me.x / TILE), Math.floor(me.y / TILE)), came = new Map([[from, -1]]), line = [from], open = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS && !tiles[at(x, y)].solid;
+  for (const i of line) { const x = i % COLS, y = i / COLS | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const n = at(x + a, y + b); if (open(x + a, y + b) && !came.has(n) && (!a || !b || open(x + a, y) && open(x, y + b))) { came.set(n, i); line.push(n); } } }
+  return { came, line };
+}
+function walkTo(x, y) {
+  const { came, line } = reach(), far = i => Math.hypot((i % COLS + .5) * TILE - x, ((i / COLS | 0) + .5) * TILE - y); let goal = line[0]; for (const i of line) if (far(i) < far(goal)) goal = i;
+  path = []; for (let i = goal; i !== line[0]; i = came.get(i)) path.unshift([(i % COLS + .5) * TILE, ((i / COLS | 0) + .5) * TILE]);
+}
+function stepLand(dt) {
+  // The map moves under a finger that stays, so look again where it points.
+  if (held && mode === 'walk' && (again -= dt) < 0) { again = .15; walkTo(...spotOf(held)); }
+  let dx = 0, dy = 0; const pace = (here === 'sea' ? 84 : 68) * dt;
+  if (mode === 'walk') {
+    if (keys.size) { path = []; dx = keys.has('right') - keys.has('left'); dy = keys.has('down') - keys.has('up'); const n = Math.hypot(dx, dy) || 1; dx *= pace / n; dy *= pace / n; }
+    else if (path.length) { const [x, y] = path[0], d = Math.hypot(x - me.x, y - me.y); if (d <= pace) { dx = x - me.x; dy = y - me.y; path.shift(); } else { dx = (x - me.x) / d * pace; dy = (y - me.y) / d * pace; } }
+  }
+  if (dx || dy) { facing = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up'; stride += dt; const steered = keys.size > 0; if (!steered || free(me.x + dx, me.y)) me.x += dx; if (!steered || free(me.x, me.y + dy)) me.y += dy; } else stride = 0;
+  for (let i = bits.length; i--;) { const b = bits[i]; b.life -= dt; b.vy += 60 * dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.life < 0) bits.splice(i, 1); }
+  if (mode !== 'walk') return;
+  if (tiles[at(Math.floor(me.x / TILE), Math.floor(me.y / TILE))].kind === 'door') return void through();
+  if (omen) return stepOmen(dt);
+  const hit = spots.find(s => Math.hypot(s.x - me.x, s.y - me.y) < 11); if (hit) return bump(hit);
+  const now = tiles[at(Math.floor(me.x / TILE), Math.floor(me.y / TILE))].where; if (now !== here) { here = now; const news = { sea: 'You took the little boat. The strong ones live out here', cave: 'Only your lamp is on. Look for eyes' }[here]; waitHint = news ? 4 : 0; say(PLACES[here][0], news); }
+  if ((waitHint -= dt) < 0) { waitHint = 2.5; hint(); }
+}
+function hint() {
+  const s = spots.toSorted((a, b) => (b.where === here) - (a.where === here) || Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0], all = speciesOf(region).filter(d => d[3] === here), have = all.filter(d => caught.has(d[0])).length; let line = 'It is quiet here';
+  if (s) { const dx = s.x - me.x, dy = s.y - me.y, seenNow = Math.abs(dx) < ground.canvas.width / 2 && Math.abs(dy) < ground.canvas.height * .4, way = [Math.abs(dy) > Math.abs(dx) * .5 ? dy < 0 ? 'north' : 'south' : '', Math.abs(dx) > Math.abs(dy) * .5 ? dx < 0 ? 'west' : 'east' : ''].join('');
+    line = seenNow ? `Something moves in ${PLACES[s.where][1]}` : `A sound to the ${way}`; }
+  const text = `${line}. ${have} of ${all.length} caught`; if ($('line').textContent !== text) $('line').textContent = text;
+}
+function grow(where) {
+  const good = { meadow: ['tuft'], forest: ['tuft', 'floor'], shore: ['shallow'], sea: ['deep'], mountain: ['floor'], cave: ['floor'], town: ['floor', 'flower'] }[where];
+  const { came } = reach(), options = [...came.keys()].filter(i => tiles[i].where === where && good.includes(tiles[i].kind)).map(i => ({ x: (i % COLS + .5) * TILE, y: ((i / COLS | 0) + .6) * TILE })).filter(o => Math.hypot(o.x - me.x, o.y - me.y) > 70 && spots.every(s => Math.hypot(s.x - o.x, s.y - o.y) > 56));
+  if (options.length) spots.push({ ...pick(options), where, seed: Math.random() * 9 });
+}
+// Through the mouth of the cave and out again.
+async function through() {
+  mode = 'still'; keys.clear(); path = []; held = false; show(null); const out = map.dark;
+  await wipe(true); if (out) load(landOf[region], landOf[region].mouth); else load(caveOf[region] ??= makeCave(region)); drawLand(); trail(out ? 'Fresh air again' : 'Only your lamp is on. Look for eyes'); waitHint = 4; await wipe(false);
+}
+const wipe = shut => { const x = innerWidth / 2, y = innerHeight * .54, big = `circle(150% at ${x}px ${y}px)`, none = `circle(0 at ${x}px ${y}px)`; return $('world').animate({ clipPath: shut ? [big, none] : [none, big] }, { duration: calm ? 1 : 420, easing: shut ? 'cubic-bezier(.7, 0, .84, 0)' : 'cubic-bezier(.16, 1, .3, 1)', fill: shut ? 'forwards' : 'none' }).finished.then(a => { if (!shut) for (const one of $('world').getAnimations()) one.cancel(); return a; }); };
+
+// ---------- A legend: the sky changes, everything gets quiet, and lights show a way ----------
+let omen, forced = false, lastLegend = -Infinity;
+function legendsNear() {
+  const all = speciesOf(region), legends = all.filter(d => d[3] === 'legend'), common = all.length - legends.length, have = all.filter(d => d[3] !== 'legend' && caught.has(d[0])).length, missing = legends.filter(d => !caught.has(d[0]));
+  if (forced && missing.length) return missing;
+  return Math.min(legends.length, Math.floor(have * (legends.length + 1) / common)) > legends.length - missing.length && Date.now() - lastLegend > 3600e3 ? missing : [];
+}
+function startOmen() {
+  const { came, line } = reach(), far = line.filter(i => !['sea', 'shore'].includes(tiles[i].where) && Math.hypot(i % COLS - me.x / TILE, (i / COLS | 0) - me.y / TILE) > 16 && tiles[i].kind !== 'door'); let goal = pick(far.slice(0, 500)); if (goal === undefined) return;
+  const way = []; for (let i = goal; i !== line[0]; i = came.get(i)) way.unshift([(i % COLS + .5) * TILE, ((i / COLS | 0) + .5) * TILE]);
+  omen = { lights: way.filter((_, i) => i % 4 === 3).slice(0, -1).concat([way.at(-1)]), i: 0, since: clock }; waitHint = 6; show(null, 'Follow the lights'); say('The air changed', 'Everything is quiet. There are lights between the trees');
+}
+function stepOmen(dt) {
+  const [x, y] = omen.lights[omen.i], d = Math.hypot(x - me.x, y - me.y); if (!calm && Math.random() < dt * 14) bits.push({ x: x - view.cx + Math.random() * 10 - 5, y: y - view.cy, vx: Math.random() * 10 - 5, vy: -40, life: 1.1, size: 1, color: '#ffe39a' });
+  if (d < 14) { if (omen.i === omen.lights.length - 1) return meetLegend(); omen.i++; navigator.vibrate?.(12); say(null, ['It is this way', 'The lights go on', 'Not far now', 'Something is waiting'][Math.min(3, Math.floor(omen.i / omen.lights.length * 4))]); waitHint = 5; }
+  else if ((waitHint -= dt) < 0) { waitHint = 3; const dx = x - me.x, dy = y - me.y; $('line').textContent = `A light to the ${Math.abs(dy) > Math.abs(dx) * .5 ? dy < 0 ? 'north' : 'south' : ''}${Math.abs(dx) > Math.abs(dy) * .5 ? dx < 0 ? 'west' : 'east' : ''}`; }
+}
+function drawOmen(cx, cy, w, h) {
+  const t = calm ? 1 : Math.min(1, (clock - omen.since) / 1.6); ground.globalAlpha = .4 * t; ground.fillStyle = '#0a2230'; ground.fillRect(0, 0, w, h); ground.globalAlpha = 1; curtains(ground, w, h * .45);
+  omen.lights.forEach(([x, y], i) => { if (i < omen.i || i > omen.i + 1) return; const X = Math.round(x - cx), Y = Math.round(y - cy), end = i === omen.lights.length - 1, r = (i === omen.i ? 5 : 2) + Math.round(Math.sin(clock * 4 + i)); if (i === omen.i) { ground.globalAlpha = .16; ground.fillStyle = '#ffe9a8'; for (const a of end ? [15, 9, 4] : [6, 3]) ground.fillRect(X - a, 0, a * 2, Y); ground.globalAlpha = 1; } ground.fillStyle = '#fff6d0'; ground.fillRect(X - r, Y - 1, r * 2, 2); ground.fillRect(X - 1, Y - r, 2, r * 2); });
+}
+async function meetLegend() {
+  const mine = ++trip, options = legendsNear().length ? legendsNear() : speciesOf(region).filter(d => d[3] === 'legend'), scene = tiles[at(Math.floor(me.x / TILE), Math.floor(me.y / TILE))].where; mode = 'still'; path = []; keys.clear(); held = false; show(null); say('Do not move', '');
+  try {
+    const [found] = await Promise.all([server(() => { const [id, called, rate] = pick(options); return { id, called, rate, level: 50, legend: true }; }), sleep(calm ? 200 : 1100)]);
+    wild.src = calm ? `${SPRITES}${found.id}.png` : `${SPRITES}animated/${found.id}.gif`; await wild.decode(); if (mine !== trip) return;
+    foe = found; throws = 0; forced = false; lastLegend = Date.now(); omen = undefined; aura = true; place = scene; setTime(); document.body.classList.remove('walking'); say('', ''); await wipe(true); $('map').hidden = true; await wipe(false);
+    fit(); seen.add(foe.id); mode = 'still'; wild.alt = 'Somebody in the light'; wild.style.visibility = 'visible'; for (const a of wild.getAnimations()) a.cancel(); say('Something very old', 'It is looking at you');
+    await move(wild, [{ transform: 'translateY(-70%) scale(1.25)', filter: 'brightness(0)', opacity: 0 }, { transform: 'translateY(-34%) scale(1.25)', filter: 'brightness(0)', opacity: 1, offset: .5 }, { transform: 'translateY(-26%) scale(1.25)', filter: 'brightness(0)' }], { duration: 2600, easing: 'ease-out' });
+    navigator.vibrate?.([30, 60, 90]); seeds(W / 2, feet() - 20, 70, '#ffe39a'); pokes.push({ x: W / 2, y: feet() + 8, power: 3 });
+    move(wild, [{ transform: 'translateY(-26%) scale(1.25)', filter: 'brightness(8)' }, { transform: 'none', filter: 'brightness(1)' }], { duration: 700, easing: 'ease-out' }); wild.alt = foe.called; say(foe.called, 'Level 50. There is only one, and it chose to show itself'); mode = 'meet'; ready();
+  } catch { if (mine === trip) { mode = 'lost'; retry = meetLegend; say('The light is weak', 'Your connection dropped. It is still waiting'); show('Try again'); } }
+}
+
+const spotOf = e => [e.clientX / zoom + view.cx, e.clientY / zoom + view.cy];
+$('map').addEventListener('pointerdown', e => { if (mode !== 'walk') return; $('map').setPointerCapture(e.pointerId); held = e; walkTo(...spotOf(e)); });
+$('map').addEventListener('pointermove', e => { if (held) held = e; });
+for (const end of ['pointerup', 'pointercancel']) $('map').addEventListener(end, () => held = false);
+const KEY = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+addEventListener('keydown', e => { if (KEY[e.code] && mode === 'walk' && !document.querySelector('dialog[open]') && e.target.tagName !== 'SELECT') { keys.add(KEY[e.code]); e.preventDefault(); } }); addEventListener('keyup', e => keys.delete(KEY[e.code])); addEventListener('blur', () => keys.clear());
+
+// ---------- The invented server ----------
+async function server(answer) { const wait = +$('net').value; if (wait < 0) { await sleep(2500); throw new Error('offline'); } await sleep(wait * (.8 + Math.random() * .4)); return answer(); }
+// Only the server knows who is in a spot. The client learns it at the bump, so nobody can look first.
+const lookIn = where => server(() => { const list = speciesOf(region).filter(d => d[3] === where); let roll = Math.random() * list.reduce((sum, d) => sum + d[2], 0); const [id, called, rate] = list.find(d => (roll -= d[2]) < 0) ?? list[0], [low, high] = LEVELS[where]; return { id, called, rate, level: low + Math.floor(Math.random() * (high - low + 1)) }; });
+const thrown = rate => server(() => Math.random() < .1 + .8 * rate / 255 ? 'Caught' : Math.random() < .15 ? 'Fled' : 'Missed');
+
+// ---------- The game ----------
+const AWAY = 'The light is gone. It comes near again in an hour';
+const seen = new Set(), caught = new Set();
+let mode = 'start', foe, trip = 0, throws = 0, busy = false;
+const wild = $('wild'), ball = $('ball');
+function say(head, line = '') { if (head !== null) $('head').textContent = head; $('line').textContent = line; }
+function show(go, second) { $('nav').hidden = mode !== 'walk'; $('fight').hidden = mode !== 'turn'; $('go').textContent = go ?? ''; $('go').hidden = !go; $('back2').hidden = !second; $('back2').textContent = second ?? ''; }
+function fit() { wild.style.top = `${feet() * cell}px`; if (wild.naturalWidth) wild.style.width = `${wild.naturalWidth * cell}px`; ball.firstElementChild.style.width = `${14 * cell}px`; }
+const move = (el, frames, options) => el.animate(frames, { fill: 'forwards', ...options, duration: calm ? 1 : options.duration }).finished;
+
+function trail(line) {
+  if (aura || place === 'room') { aura = false; place = 'meadow'; setTime(); }
+  mode = 'walk'; rustle = 0; ball.hidden = true; wild.style.visibility = 'hidden'; $('map').hidden = false; document.body.classList.remove('indoors'); document.body.classList.add('walking'); bits.length = 0; pokes.length = 0; held = false; keys.clear(); path = [];
+  here = tiles[at(Math.floor(me.x / TILE), Math.floor(me.y / TILE))].where; say(PLACES[here][0], line ?? 'Touch the place where you want to go'); waitHint = 3.5; show(null, omen ? 'Follow the lights' : 'Follow the nearest sound');
+  if (!omen && !map.dark && legendsNear().length) setTimeout(() => { if (mode === 'walk' && !omen && !map.dark) startOmen(); }, 2500);
+}
+function enter() { $('home').showModal(); }
+
+const STORY = [[1800, 'It has not noticed you yet'], [4500, 'It is moving around in there'], [8000, 'Stay very still'], [11500, 'Your connection is slow, but it is still there']];
+async function bump(s) {
+  const mine = ++trip; mode = 'bump'; target = s; path = []; keys.clear(); held = false; navigator.vibrate?.(25); say('Wait', `Something is in ${PLACES[s.where][1]}`); show(null, 'Step back');
+  const began = performance.now(); let next = 0; const talk = setInterval(() => { if (next < STORY.length && performance.now() - began > STORY[next][0]) say(null, STORY[next++][1]); }, 200);
+  try {
+    const [found] = await Promise.all([lookIn(s.where), sleep(calm ? 200 : 700)]); if (mine !== trip) return;
+    wild.src = calm ? `${SPRITES}${found.id}.png` : `${SPRITES}animated/${found.id}.gif`; await wild.decode(); if (mine !== trip) return;
+    foe = found; throws = 0; spots.splice(spots.indexOf(s), 1); target = undefined; const from = map; setTimeout(() => map === from && grow(s.where), 10_000);
+    place = s.where; setTime(); const x = (me.x - view.cx) * zoom, y = (me.y - view.cy - 8) * zoom; bits.length = 0; mode = 'still'; show(null); document.body.classList.remove('walking'); say('', '');
+    await $('map').animate({ clipPath: [`circle(150% at ${x}px ${y}px)`, `circle(0 at ${x}px ${y}px)`] }, { duration: calm ? 1 : 460, easing: 'cubic-bezier(.7, 0, .84, 0)' }).finished; $('map').hidden = true; meet();
+  } catch { if (mine === trip) { mode = 'lost'; retry = () => bump(s); say('Lost the sound', 'Your connection dropped. It is still in there'); show('Try again', 'Step back'); } }
+  finally { clearInterval(talk); }
+}
+let retry;
+function stepBack() { trip++; const s = target; target = undefined; if (s) { const d = Math.hypot(me.x - s.x, me.y - s.y) || 1; for (let r = 26; r > 12; r -= 2) for (let a = 0; a < 12; a++) { const turn = Math.atan2(me.y - s.y, me.x - s.x) + (a % 2 ? 1 : -1) * a * .26, x = s.x + Math.cos(turn) * r, y = s.y + Math.sin(turn) * r; if (free(x, y)) { me.x = x; me.y = y; return trail('You stepped back. It is still in there'); } } } trail(); }
+function follow() { const { line } = reach(), near = spots.map(s => [line.indexOf(at(Math.floor(s.x / TILE), Math.floor(s.y / TILE))), s]).filter(o => o[0] >= 0).sort((a, b) => (b[1].where === here) - (a[1].where === here) || a[0] - b[0])[0]; if (near) walkTo(near[1].x, near[1].y); }
+function meet() {
+  mode = 'meet'; const fresh = !seen.has(foe.id); seen.add(foe.id); fit(); wild.alt = foe.called; wild.style.visibility = 'visible';
+  for (const a of wild.getAnimations()) a.cancel();
+  seeds(W / 2, feet(), 26, wetPlace() ? '#ffffff' : undefined); pokes.push({ x: W / 2, y: feet() + 8, power: 2 });
+  move(wild, [{ transform: 'translateY(30%) scale(.7, .5)' }, { transform: 'translateY(-34%) scale(.95, 1.08)', offset: .45 }, { transform: 'translateY(0) scale(1.06, .92)', offset: .8 }, { transform: 'none' }], { duration: 620, easing: 'ease-out' });
+  say(`A wild ${foe.called}`, `Level ${foe.level}. ${fresh ? 'You have never seen one before' : 'You know this one'}`); ready();
+}
+function ready() { busy = false; for (const a of ball.getAnimations()) a.cancel(); ball.hidden = false; show('Throw', 'Leave it alone'); }
+async function toss() {
+  if (mode !== 'meet' || busy) return; busy = true; throws++; show(null); const reply = thrown(foe.rate).catch(() => 'Lost');
+  const from = ball.getBoundingClientRect(), size = wild.getBoundingClientRect(), up = feet() * cell - size.height * .5 - (from.top + from.height / 2), down = feet() * cell - from.height * .4 - (from.top + from.height / 2);
+  const arc = Array.from({ length: 13 }, (_, i) => { const t = i / 12; return { transform: `translate(${Math.sin(t * 3.14) * 26}px, ${up * t - Math.sin(t * 3.14) * 90}px) rotate(${t * 540}deg) scale(${1.5 - t * .5})` }; });
+  await move(ball, arc, { duration: 520, easing: 'linear' }); navigator.vibrate?.(15);
+  move(wild, [{ filter: 'brightness(1)', transform: 'none' }, { filter: 'brightness(6)', transform: 'scale(.9)', offset: .4 }, { filter: 'brightness(6)', transform: 'translateY(-40%) scale(0)' }], { duration: 300, easing: 'ease-in' });
+  await move(ball, [{ transform: `translateY(${up}px)` }, { transform: `translateY(${down}px)`, offset: .6 }, { transform: `translateY(${down - 14}px)`, offset: .8 }, { transform: `translateY(${down}px)` }], { duration: 480, easing: 'ease-in' });
+  // The ball shakes until the server knows. A slow answer is only a longer fight.
+  say('Come on', ''); let answer; reply.then(a => answer = a);
+  for (let shake = 1; ; shake++) {
+    const side = shake % 2 ? 1 : -1; navigator.vibrate?.(8); pokes.push({ x: W / 2, y: feet() + 8, power: .7 });
+    await move(ball, [0, 20, -14, 6, 0].map(d => ({ transform: `translate(${side * d * .3}px, ${down}px) rotate(${side * d}deg)` })), { duration: 480, easing: 'ease-in-out' }); await sleep(260);
+    if (answer && shake >= (answer === 'Caught' ? 3 : 1 + throws % 2)) break;
+    if (shake === 4) say('It is fighting', 'Hold on'); if (shake === 9) say('What a fight', 'Your connection is slow. The ball is holding');
+  }
+  if (answer === 'Caught') return got();
+  ball.hidden = true; for (const a of wild.getAnimations()) a.cancel(); seeds(W / 2, feet() - 8, 18, '#ffffff'); pokes.push({ x: W / 2, y: feet() + 8, power: 1.6 });
+  if (answer === 'Fled') {
+    say(`${foe.called} ran away`, 'It was faster than you this time'); mode = 'still';
+    await move(wild, [{ transform: 'none' }, { transform: 'translate(-12%, -20%)', offset: .2 }, { transform: 'translate(140vw, 0)' }], { duration: 700, easing: 'ease-in' }); wild.style.visibility = 'hidden'; await sleep(700);
+    for (const a of wild.getAnimations()) a.cancel(); return trail(foe.legend ? AWAY : `${foe.called} is out there somewhere`);
+  }
+  move(wild, [{ transform: 'scale(0)', filter: 'brightness(6)' }, { transform: 'scale(1.08)', filter: 'brightness(1)', offset: .7 }, { transform: 'none', filter: 'none' }], { duration: 320, easing: 'ease-out' });
+  if (answer === 'Lost') say(`${foe.called} is still here`, 'Your connection dropped, so that throw did not count. Throw again');
+  else say(pick(['So close', 'It broke free', 'Almost']), `${foe.called} is still looking at you`);
+  ready();
+}
+async function got() {
+  navigator.vibrate?.([20, 40, 60]); const fresh = !caught.has(foe.id); caught.add(foe.id); if (foe.legend) post({ kind: 'legend', who: WHO, a: foe.id }); mode = 'still';
+  say('Got it', ''); seeds(W / 2, feet() - 4, 50, null); await sleep(calm ? 200 : 750);
+  $('cardName').textContent = `${foe.called} is yours`;
+  $('cardText').textContent = `${foe.legend ? 'A legend, and it chose you. ' : ''}Level ${foe.level}, ${throws === 1 ? 'with the first ball' : `after ${throws} balls`}. ${fresh ? `Number ${caught.size} in your Pokédex` : 'You had one already, so this one can be a gift or a trade'}`;
+  await photo(); ball.hidden = true; $('card').showModal();
+}
+async function photo() {
+  const c = $('photo').getContext('2d'), s = 1080; c.imageSmoothingEnabled = false; const side = Math.min(W, 120), x = (W - side) / 2, y = Math.max(0, feet() - side * .74);
+  c.drawImage(back.canvas, x, y, side, side, 0, 0, s, s); const k = s / side, w = wild.naturalWidth * k, h = wild.naturalHeight * k;
+  c.drawImage(wild, (s - w) / 2, (feet() - y) * k - h, w, h); c.drawImage(front.canvas, x, y, side, side, 0, 0, s, s);
+  await document.fonts.load('100px "Jersey 25"').catch(() => {}); c.fillStyle = P.ink; c.font = '400 128px "Jersey 25", sans-serif'; c.fillText(foe.called, 56, 140);
+  c.fillStyle = '#ffffff'; c.font = '400 40px "Atkinson Hyperlegible Next", sans-serif'; c.fillText(`Level ${foe.level}, caught ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, 58, 1024);
+  $('photo').setAttribute('aria-label', `${foe.called} in the grass`);
+}
+$('save').onclick = () => $('photo').toBlob(async blob => {
+  const file = new File([blob], `${foe.called.toLowerCase()}.png`, { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) return navigator.share({ files: [file] }).catch(() => {});
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file.name }); a.click(); URL.revokeObjectURL(a.href);
+});
+$('walk').onclick = () => $('card').close(); $('card').addEventListener('close', () => trail(`${foe.called} is walking with you now`));
+let shelf;
+$('openDex').onclick = () => { shelf = region; openShelf(); $('dex').showModal(); };
+// One Pokedex for each region, and one for the whole world.
+function openShelf() {
+  const list = shelf === 'World' ? DEX : speciesOf(shelf), have = set => list.filter(d => set.has(d[0])).length; $('dexText').textContent = `${have(caught)} caught and ${have(seen)} seen, out of ${list.length}`;
+  $('dexTabs').replaceChildren(...[...Object.keys(REGIONS), 'World'].map(name => button(name, () => { shelf = name; openShelf(); $('dexTabs').querySelector('[aria-pressed=true]').focus(); }, { pressed: name === shelf })));
+  $('grid').replaceChildren(...list.map(([id, known]) => { const li = document.createElement('li'); if (!seen.has(id)) { li.textContent = id; return li; }
+    li.className = caught.has(id) ? 'caught' : 'seen'; li.append(Object.assign(new Image(), { loading: 'lazy', src: `${SPRITES}${id}.png`, alt: caught.has(id) ? known : `${known}, seen but not caught` })); return li; }));
+}
+function button(text, act, { pressed, name = 'quiet' } = {}) { const one = Object.assign(document.createElement('button'), { className: name, textContent: text, onclick: act }); if (pressed !== undefined) one.setAttribute('aria-pressed', pressed); return one; }
+const el = (tag, name, ...inside) => { const one = document.createElement(tag); if (name) one.className = name; one.append(...inside); return one; };
+
+// ---------- Hometown and passport ----------
+const WHO = 'Wren', ID = String(10_000_000 + Math.floor(Math.random() * 90_000_000)), open = new Set(); let home;
+const done = of => { const list = speciesOf(of); return list.filter(d => caught.has(d[0])).length * 2 > list.length; };
+$('homes').append(...Object.entries(REGIONS).map(([name, [first, , text]]) => { const one = button('', () => { home = region = name; open.add(name); $('home').close(); load(landOf[name] ??= makeLand(name)); trail(`Welcome home to ${name}. Touch the place where you want to go`); });
+  one.append(el('span', '', el('b', '', name), text), el('span', '', el('span', '', ...[0, 3, 6].map(i => Object.assign(new Image(), { src: `${SPRITES}${first + i}.png`, alt: '' }))))); return one; }));
+function face(c, look = {}) { TRAINER.down.slice(0, 11).forEach((row, y) => [...row].forEach((k, x) => { const ink = look[k] ?? INK[k]; if (ink) { c.fillStyle = ink; c.fillRect(x + (c.canvas.width - 12 >> 1), y + c.canvas.height - 11, 1, 1); } })); }
+function openPassport(fresh) {
+  $('passWho').textContent = WHO; $('passId').textContent = ID.replace(/(....)(....)/, '$1 $2'); $('passHome').textContent = home; face($('face').getContext('2d'));
+  const ready = [...open].every(done), short = [...open].find(of => !done(of));
+  $('visas').replaceChildren(...Object.keys(REGIONS).map(of => { const list = speciesOf(of), have = list.filter(d => caught.has(d[0])).length, here = of === region, stamp = open.has(of) ? el('div', `stamp ${of}${of === fresh ? ' new' : ''}`, of, el('small', '', of === home ? 'home' : 'entry')) : ''; const act = here ? '' : open.has(of) || ready ? button(open.has(of) ? `Go to ${of}` : `Open ${of}`, () => travel(of)) : '';
+    return el('div', 'visa', el('div', '', el('h3', '', of), el('small', '', here ? `You are here. ${have} of ${list.length} caught` : open.has(of) ? `${have} of ${list.length} caught` : ready ? 'Your stamp is ready' : `Closed. Catch more than half of ${short} first`)), el('div', 'entry', stamp, act)); }));
+  $('strip').textContent = `P<${home.toUpperCase()}<<${WHO.toUpperCase()}<<<<${ID}<<<<<<<<<<<<<<<<<<<<`; if (!$('passport').open) $('passport').showModal();
+}
+async function travel(to) {
+  const first = !open.has(to); open.add(to); if (first) { openPassport(to); post({ kind: 'region', who: WHO, region: to }); await sleep(calm ? 200 : 1100); }
+  $('passport').close(); mode = 'still'; show(null); say(`On the way to ${to}`, ''); await wipe(true); region = to; load(landOf[to] ??= makeLand(to)); drawLand(); trail(first ? `${REGIONS[to][2]}. Nobody here knows you yet` : 'Good to be back'); waitHint = 5; await wipe(false);
+}
+$('openPass').onclick = () => openPassport(); $('closePass').onclick = () => $('passport').close();
+
+// ---------- Friends and their news ----------
+const PEOPLE = { Mika: { on: true, look: { y: '#4f8fb8', o: '#2f6688' }, team: [130, 65, 59] }, Tomo: { on: true, look: { y: '#7cb85a', o: '#4f8a3a', h: '#22242c' }, team: [181, 217, 160] }, Lou: { on: false, look: { y: '#d2705c', o: '#9e4636', h: '#c98d3f' }, team: [282, 306, 260] } };
+let asks = ['Rowan']; const ROWAN = { y: '#8a8f9c', o: '#5d626f' }; const NEWS = [{ kind: 'legend', who: 'Lou', a: 244, ago: 4 }, { kind: 'trade', who: 'Mika', other: 'Tomo', a: 93, b: 67, ago: 26 }, { kind: 'battle', who: 'Tomo', other: 'Lou', ago: 95 }, { kind: 'gift', who: 'Mika', other: WHO, a: 133, ago: 180 }, { kind: 'region', who: 'Tomo', region: 'Johto', ago: 1500 }];
+function post(one) { NEWS.unshift({ ...one, when: Date.now() }); }
+const nameOf = id => DEX[id - 1][1], ago = n => { const m = n.ago ?? Math.floor((Date.now() - n.when) / 60000); return m < 1 ? 'Now' : m < 60 ? `${m} minutes ago` : m < 1440 ? `${Math.round(m / 60)} hours ago` : 'Yesterday'; };
+const you = (who, start) => who === WHO ? start ? 'You' : 'you' : who;
+const TELL = { legend: n => `${you(n.who, true)} caught ${nameOf(n.a)}`, trade: n => `${you(n.who, true)} gave ${nameOf(n.a)} to ${you(n.other)} and got ${nameOf(n.b)}`, battle: n => `${you(n.who, true)} won a battle against ${you(n.other)}`, gift: n => `${you(n.who, true)} gave ${nameOf(n.a)} to ${you(n.other)}`, region: n => `${you(n.who, true)} arrived in ${n.region}` };
+const head2 = who => { const c = Object.assign(document.createElement('canvas'), { width: 12, height: 12 }); c.setAttribute('aria-hidden', 'true'); face(c.getContext('2d'), PEOPLE[who]?.look ?? (who === 'Rowan' ? ROWAN : {})); return c; };
+function openFriends() {
+  $('known').replaceChildren(...asks.map(who => el('li', '', head2(who), el('div', '', who, el('small', '', 'Wants to know you')), button('Say yes', () => { asks = []; PEOPLE[who] = { on: true, look: ROWAN, team: [94, 131, 68] }; openFriends(); }))),
+    ...Object.entries(PEOPLE).sort((a, b) => b[1].on - a[1].on).map(([who, one]) => el('li', '', head2(who), el('div', '', who, el('small', one.on ? 'here' : '', one.on ? 'Online now' : 'Not online, so no battle')), one.on ? button('Battle', () => challenge(who)) : '')));
+  $('news').replaceChildren(...NEWS.slice(0, 20).map(n => el('li', '', head2(n.who), el('div', '', TELL[n.kind](n), el('small', '', ago(n))), el('div', 'pics', ...[n.a, n.b].filter(Boolean).map(id => Object.assign(new Image(), { src: `${SPRITES}${id}.png`, alt: '' })))))); if (!$('friends').open) $('friends').showModal();
+}
+$('openFriends').onclick = openFriends; $('closeFriends').onclick = () => $('friends').close();
+
+// ---------- The battle room ----------
+let fight;
+const fighter = id => { const d = DEX[id - 1], stat = v => v + 20; return { id, called: d[1], types: [d[4], d[5]].filter(Boolean), max: d[6] + 75, hp: d[6] + 75, atk: stat(d[7]), def: stat(d[8]), speed: stat(d[9]) }; };
+async function challenge(who) {
+  if (!caught.size) { $('friends').close(); return trail('Catch a Pokémon first, then you can fight'); }
+  $('friends').close(); mode = 'still'; show(null); say(`Calling ${who}`, 'The battle room is getting ready'); drawLand();
+  try { await Promise.all([server(() => 1), sleep(calm ? 0 : 700)]); } catch { return trail('Your connection dropped. Nobody was called'); }
+  say(`${who} said yes`, ''); await wipe(true); $('map').hidden = true; document.body.classList.replace('walking', 'indoors'); place = 'room'; guest = who; arrived = clock + .25; setTime(); bits.length = 0; await wipe(false); await sleep(calm ? 0 : 700); navigator.vibrate?.(40);
+  const best = [...caught].sort((a, b) => DEX[b - 1][6] + DEX[b - 1][7] - DEX[a - 1][6] - DEX[a - 1][7]).slice(0, 3); fight = { who, me: best.map(fighter), it: PEOPLE[who].team.slice(0, best.length).map(fighter) };
+  say(`You and ${who}`, 'Everybody fights at level 50'); await sleep(calm ? 200 : 900); await Promise.all([send('mine'), send('rival')]); turn();
+}
+async function send(side) {
+  const one = side === 'mine' ? fight.me[0] : fight.it[0], img = $(side), [x, y] = SPOTS2()[side === 'mine' ? 0 : 1], folder = `${SPRITES}${calm ? '' : 'animated/'}${side === 'mine' ? 'back/' : ''}`; img.style.visibility = 'hidden';
+  img.src = `${folder}${one.id}.${calm ? 'png' : 'gif'}`; img.alt = one.called; await img.decode().catch(() => {}); if (place !== 'room') return; img.style.left = `${x * cell + (side === 'mine' ? 30 : -24)}px`; img.style.top = `${y * cell + 8}px`; img.style.width = `${img.naturalWidth * cell * (side === 'mine' ? .95 : .8)}px`; bars(); img.style.visibility = 'visible';
+  await move(img, [{ transform: 'scale(0)', filter: 'brightness(6)' }, { transform: 'scale(1.08)', filter: 'brightness(1)', offset: .7 }, { transform: 'none', filter: 'none' }], { duration: 340, easing: 'ease-out' });
+}
+function bars() { for (const [side, team] of [['mine', fight.me], ['rival', fight.it]]) { const box = $(`${side}Hp`), one = team[0], left = one.hp / one.max; box.hidden = false; box.replaceChildren(el('b', '', one.called), `${one.hp} of ${one.max} HP`, el('i', '')); box.style.setProperty('--left', left); box.classList.toggle('low', left < .3);
+  const [x, y] = SPOTS2()[side === 'mine' ? 0 : 1], wide = innerWidth > 700; box.style.top = `${y * cell - (side === 'mine' ? 78 : 40)}px`; box.style[side === 'mine' ? 'left' : 'right'] = wide ? `${side === 'mine' ? x * cell + 210 : innerWidth - x * cell + 190}px` : 'auto'; box.style[side === 'mine' ? 'right' : 'left'] = wide ? 'auto' : '20px'; } }
+function turn() {
+  const one = fight.me[0]; mode = 'turn'; say(`What will ${one.called} do?`, `${fight.who} is choosing too`);
+  $('fight').replaceChildren(...[['Quick', 'Normal, first'], ...one.types.map(t => [t, 'Strong'])].map(([type, text], i) => { const b = button('', () => play(i ? type : 'Quick'), { name: 'go' }); b.append(type, el('small', '', text)); return b; })); show(null, 'Leave the battle');
+}
+async function play(mine) {
+  mode = 'still'; show(null); say('Waiting', `${fight.who} has not chosen yet`);
+  try { await server(() => 1); } catch { turn(); return say('Your connection dropped', 'Nothing happened. Choose again'); }
+  const its = Math.random() < .3 ? 'Quick' : pick(fight.it[0].types), order = [['mine', mine], ['rival', its]].sort((a, b) => (b[1] === 'Quick') - (a[1] === 'Quick') || (b[0] === 'mine' ? fight.me : fight.it)[0].speed - (a[0] === 'mine' ? fight.me : fight.it)[0].speed);
+  for (const [side, type] of order) {
+    if (place !== 'room') return; const [from, to, other] = side === 'mine' ? [fight.me, fight.it, 'rival'] : [fight.it, fight.me, 'mine'], hit = type === 'Quick' || Math.random() < .9, way = side === 'mine' ? 1 : -1; say(`${from[0].called} attacks`, type === 'Quick' ? 'Fast and light' : `${type}, with all it has`);
+    await move($(side), [{ transform: 'none' }, { transform: `translate(${-8 * way}px, 4px)`, offset: .3 }, { transform: `translate(${34 * way}px, ${-14 * way}px)`, offset: .6 }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out' });
+    if (!hit) { say('It missed', ''); await sleep(calm ? 300 : 800); continue; }
+    const damage = Math.max(1, Math.round((22 * (type === 'Quick' ? 40 : 80) * from[0].atk / to[0].def / 50 + 2) * (type === 'Quick' ? 1 : 1.5) * (.85 + Math.random() * .15))); to[0].hp = Math.max(0, to[0].hp - damage); navigator.vibrate?.(20); bars();
+    const [x, y] = SPOTS2()[side === 'mine' ? 1 : 0]; seeds(x, y - 14, 14, '#fff3c0'); await move($(other), [0, 9, -8, 5, 0].map((d, i) => ({ transform: `translateX(${d}px)`, filter: i % 2 ? 'brightness(3)' : 'none' })), { duration: 340 }); await sleep(calm ? 300 : 500);
+    if (!to[0].hp) {
+      say(`${to[0].called} is out`, ''); await move($(other), [{ transform: 'none', opacity: 1 }, { transform: 'translateY(30%) scale(.8)', opacity: 0 }], { duration: 420, easing: 'ease-in' }); to.shift(); if (!to.length) return over(side === 'mine'); await sleep(300); for (const a of $(other).getAnimations()) a.cancel(); await send(other); break;
+    }
+  }
+  turn();
+}
+async function over(won) { post({ kind: 'battle', who: won ? WHO : fight.who, other: won ? fight.who : WHO }); mode = 'over'; say(won ? 'You won' : `${fight.who} won`, won ? 'Your friends will read about it' : 'It was close enough to try again'); if (won) seeds(W / 2, H * .5, 60); show('Back to the map'); }
+async function leaveRoom(line) { mode = 'still'; show(null); await wipe(true); for (const id of ['mine', 'rival']) { for (const a of $(id).getAnimations()) a.cancel(); $(id).style.visibility = 'hidden'; $(`${id}Hp`).hidden = true; } trail(line); drawLand(); await wipe(false); }
+
+$('closeDex').onclick = () => $('dex').close();
+$('go').onclick = () => ({ start: enter, lost: () => retry(), meet: toss, over: () => leaveRoom(`${guest} waves and goes home too`) })[mode]?.();
+$('back2').onclick = () => mode === 'turn' ? leaveRoom('You left the battle, so it counts as lost') : mode === 'walk' && omen ? walkTo(...omen.lights[omen.i]) : mode === 'walk' ? follow() : mode === 'meet' ? (trip++, trail(foe.legend ? AWAY : `${foe.called} watches you go`)) : stepBack();
+let grab; ball.addEventListener('pointerdown', e => { grab = e.clientY; ball.setPointerCapture(e.pointerId); e.stopPropagation(); });
+ball.addEventListener('pointermove', e => { if (grab !== undefined && !busy) { ball.style.transform = `translateY(${Math.max(-60, Math.min(30, e.clientY - grab))}px)`; } });
+ball.addEventListener('pointerup', () => { grab = undefined; ball.style.transform = ''; }); ball.addEventListener('pointercancel', () => { grab = undefined; ball.style.transform = ''; });
+ball.addEventListener('click', toss);
+$('time').onchange = setTime;
+$('jump').onchange = async () => {
+  const to = $('jump').value; $('jump').value = ''; if (!to || mode !== 'walk') return; if (to === 'cave') { if (!map.dark) through(); return; }
+  if (map.dark) load(landOf[region], landOf[region].mouth);
+  const { line } = reach(), all = line.filter(i => tiles[i].where === to && !tiles[i].solid), mid = all.reduce((sum, i) => [sum[0] + i % COLS / all.length, sum[1] + (i / COLS | 0) / all.length], [0, 0]), far = i => Math.hypot(i % COLS - mid[0], (i / COLS | 0) - mid[1]), goal = all.reduce((a, b) => far(b) < far(a) ? b : a); me.x = (goal % COLS + .5) * TILE; me.y = ((goal / COLS | 0) + .5) * TILE; path = []; held = false; here = '';
+};
+$('skip').onchange = () => { const to = $('skip').value; $('skip').value = ''; if (mode !== 'walk') return; if (to === 'half') { const list = speciesOf(region).filter(d => d[3] !== 'legend'); for (const [id] of list.slice(0, Math.floor(speciesOf(region).length / 2) + 1)) { seen.add(id); caught.add(id); } lastLegend = Date.now(); trail('Your passport is ready for a new stamp'); } if (to === 'legend') { forced = true; if (map.dark) load(landOf[region], landOf[region].mouth); startOmen(); } };
+addEventListener('resize', resize);
+
+const b = ball.firstElementChild.getContext('2d');
+for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) { const d = Math.hypot(x - 6.5, y - 6.5), m = Math.hypot(x - 6.5, y - 6.5); if (d > 7) continue;
+  b.fillStyle = d > 5.9 ? '#1b1d22' : m < 1.3 ? '#ffffff' : m < 2.6 || y === 6 || y === 7 ? '#1b1d22' : y < 7 ? (x < 5 && y < 5 ? '#ff7b6b' : '#e2372f') : (x > 8 && y > 9 ? '#c3cdd1' : '#f7fafa'); b.fillRect(x, y, 1, 1); }
+setTime(); resize(); load(landOf.Kanto = makeLand('Kanto')); say('Ready for an adventure?', 'Three regions, 386 Pokémon, and a few that nobody can look for'); show("Let's go");
+if (calm) { draw(); setInterval(() => { if ($('map').hidden) draw(); }, 1000); let was = performance.now(); setInterval(() => { const t = performance.now(), dt = Math.min(.1, (t - was) / 1000); was = t; if (!$('map').hidden) { stepLand(dt); drawLand(); } }, 40); } else requestAnimationFrame(frame);
+</script>
+</body>
+</html>
