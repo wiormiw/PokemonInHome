@@ -62,9 +62,9 @@ export class Game {
 	go = $state("Let's go");
 	second = $state('');
 	onMap = $state(false);
-	private readonly radio = new Radio(() => tuneOf({ place: this.voyage ? 'Sea' : this.here, isInCave: this.inCave, isInBattle: !!this.fight, isBumping: this.mode === 'bump', isOmen: this.drama === 'omen' || (this.onMap && this.lights), foe: this.drama === 'omen' ? undefined : this.drama }));
+	private readonly radio = new Radio(() => tuneOf({ place: this.voyage ? 'Sea' : this.here, isInCave: this.inCave, isInBattle: !!this.fight, isBumping: this.mode === 'bump', isOmen: this.drama === 'omen' || (this.onMap && this.lights), isCaught: this.drama === 'joy', foe: typeof this.drama === 'string' ? undefined : this.drama }));
 	/** What the music is about, more than the place: a legend that comes, or the Pokémon that stands there. */
-	private drama?: 'omen' | Foe;
+	private drama?: 'omen' | 'joy' | Foe;
 	volume = $state.raw(readVolume());
 	/** How many of the kind that stands there are in the box. */
 	inBox = $state(0);
@@ -259,6 +259,11 @@ export class Game {
 	/** Steps are never two times the same. */
 	sound(effect: Effect, isLoose = false) {
 		this.radio.sound(effect, isLoose ? 0.88 + Math.random() * 0.24 : 1);
+	}
+
+	/** The page goes away. */
+	quiet() {
+		this.radio.stop();
 	}
 
 	/** A browser plays nothing before the first press. */
@@ -554,7 +559,11 @@ export class Game {
 		this.view.draw();
 		// The other land and its cave are painted before the trip starts, so nothing stops the boat on its way.
 		this.view.paint(this.land(region, true), this.time);
-		if (!calm) await new Promise<void>((done) => (this.voyage = { to: region, by: pick(['boat', 'plane']), done }));
+		if (!calm) {
+			const by = pick(['boat', 'plane'] as const);
+			this.sound(by);
+			await new Promise<void>((done) => (this.voyage = { to: region, by, done }));
+		}
 		this.voyage = undefined;
 		this.trail(isNew ? `${REGION_WORDS[region]}. Nobody here knows you yet` : 'Good to be back');
 		this.need('me');
@@ -1154,7 +1163,7 @@ export class Game {
 
 	private async got(foe: Foe, pokemonId: string) {
 		navigator.vibrate?.([20, 40, 60]);
-		this.drama = undefined;
+		this.drama = 'joy';
 		this.sound('caught');
 		this.hold();
 		this.say('Got it');

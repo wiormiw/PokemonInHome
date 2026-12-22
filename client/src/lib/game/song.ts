@@ -67,6 +67,12 @@ const legendRises: Part = {
 	lead: ['c6:4 g#5:4', 'd6:4 a#5:4', 'd#6:3 d6:3 c6:2', 'g5:6 a#5:2', 'g#5:2 c6:2 d#6:4', 'f6:3 d6:3 a#5:2', 'b5:4 d6:2 g5:2', 'b5:2 d6:2 f6:2 -:2']
 };
 
+/** It is yours. */
+const joy: Part = {
+	chords: ['g2 b3 d4 g4', 'c3 g3 c4 e4', 'd3 a3 d4 f#4', 'g2 b3 d4 g4', 'e2 b3 e4 g4', 'c3 g3 c4 e4', 'd3 a3 d4 f#4', 'g2 b3 d4 g4'],
+	lead: ['g5:1 g5:1 g5:1 d5:1 g5:2 b5:2', 'c6:3 b5:1 a5:2 g5:2', 'a5:1 a5:1 f#5:1 d5:1 a5:2 c6:2', 'b5:6 -:2', 'b5:2 g5:1 b5:1 e6:2 d6:2', 'c6:2 e5:1 g5:1 c6:4', 'a5:2 d5:1 f#5:1 a5:2 c6:2', 'g5:4 d5:2 -:2']
+};
+
 /** Something is in the grass: each note is a little higher than the one before. */
 const hush: Part = {
 	chords: ['d2 a2 d3 f3', 'd#2 a#2 d#3 f#3', 'e2 b2 e3 g3', 'a2 e3 a3 c#4'],
@@ -84,6 +90,7 @@ export const SONGS = {
 	rare: { ...song(146, 3, 'fast', wild, wildHope), builds: true },
 	shiny: { ...song(146, 3, 'fast', wild, wildHope), builds: true, sparkles: true },
 	legend: { ...song(160, 3, 'fast', legend, legendRises), builds: true },
+	joy: { ...song(132, 2, 'fast', joy), builds: true, sparkles: true },
 	hush: { ...song(140, 0, 'fast', hush), builds: true, rolls: true },
 	/** The song of a legend from far away: the same notes at half the speed. */
 	omen: { ...song(80, 0, 'slow', legend, legendRises), builds: true }
@@ -91,8 +98,9 @@ export const SONGS = {
 export type Tune = keyof typeof SONGS;
 
 /** What plays now. A place has a song, and a Pokémon in front of the player is more important than the place. */
-export function tuneOf({ place, isInCave, isInBattle, isBumping, isOmen, foe }: { place?: string; isInCave: boolean; isInBattle: boolean; isBumping: boolean; isOmen: boolean; foe?: { isLegend: boolean; isRare: boolean; isShiny: boolean } }): Tune {
+export function tuneOf({ place, isInCave, isInBattle, isBumping, isOmen, isCaught, foe }: { place?: string; isInCave: boolean; isInBattle: boolean; isBumping: boolean; isOmen: boolean; isCaught: boolean; foe?: { isLegend: boolean; isRare: boolean; isShiny: boolean } }): Tune {
 	if (isInBattle) return 'rare';
+	if (isCaught) return 'joy';
 	if (foe) return foe.isLegend ? 'legend' : foe.isShiny ? 'shiny' : foe.isRare ? 'rare' : 'common';
 	if (isBumping) return 'hush';
 	if (isOmen) return 'omen';
@@ -103,6 +111,8 @@ export function tuneOf({ place, isInCave, isInBattle, isBumping, isOmen, foe }: 
 const MEETINGS: Tune[] = ['common', 'rare', 'shiny', 'legend'];
 /** In seconds: how long the old song goes out, when the new one starts, and how long that one comes in. */
 export function fadesOf(from: Tune | undefined, to: Tune): { out: number; wait: number; come: number } {
+	// The short tune of the catch comes first.
+	if (to === 'joy') return { out: 0.6, wait: 0.9, come: 0.4 };
 	if (to === 'hush') return { out: 0.7, wait: 0.25, come: 0.5 };
 	if (MEETINGS.includes(to)) return from === 'hush' || from === 'omen' ? { out: 0.5, wait: 0, come: 0.3 } : { out: 0.8, wait: 0.7, come: 0.5 };
 	// Two songs in two keys at once sound wrong, so the first one ends before the second one starts.

@@ -46,7 +46,10 @@
 			game.step(Math.min(0.1, (now - last) / 1000));
 			last = now;
 		});
-		return () => cancelAnimationFrame(next);
+		return () => {
+			cancelAnimationFrame(next);
+			game.quiet();
+		};
 	});
 
 	function key(event: KeyboardEvent, down: boolean) {

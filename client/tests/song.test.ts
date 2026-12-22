@@ -21,7 +21,7 @@ describe.each(Object.entries<Song>(SONGS))('%s', (_, song) => {
 });
 
 describe('what plays now', () => {
-	const calm = { isInCave: false, isInBattle: false, isBumping: false, isOmen: false };
+	const calm = { isInCave: false, isInBattle: false, isBumping: false, isOmen: false, isCaught: false };
 	const foe = { isLegend: false, isRare: false, isShiny: false };
 
 	it('follows the place', () => {
@@ -38,12 +38,13 @@ describe('what plays now', () => {
 	it('holds its breath before a meeting', () => {
 		expect(tuneOf({ ...calm, isBumping: true, place: 'Forest' })).toBe('hush');
 		expect(tuneOf({ ...calm, isOmen: true, place: 'Forest' })).toBe('omen');
+		expect(tuneOf({ ...calm, isCaught: true, place: 'Forest' })).toBe('joy');
 		expect(tuneOf({ ...calm, isOmen: true, foe: { ...foe, isLegend: true } })).toBe('legend');
 	});
 
 	it('goes slowly from place to place and back, and fast into a meeting', () => {
 		// The first one ends before the second one starts.
-		for (const [from, to] of [['road', 'sea'], ['cave', 'road'], ['legend', 'forest'], ['road', 'omen']] as const) expect(fadesOf(from, to), `${from} to ${to}`).toEqual({ out: 2, wait: 2, come: 1.8 });
+		for (const [from, to] of [['road', 'sea'], ['joy', 'road'], ['cave', 'road'], ['legend', 'forest'], ['road', 'omen']] as const) expect(fadesOf(from, to), `${from} to ${to}`).toEqual({ out: 2, wait: 2, come: 1.8 });
 		for (const [from, to] of [['road', 'hush'], ['hush', 'common'], ['omen', 'legend'], ['town', 'rare']] as const) expect(fadesOf(from, to).wait, `${from} to ${to}`).toBeLessThan(1);
 	});
 

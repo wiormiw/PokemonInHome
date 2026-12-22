@@ -22,11 +22,25 @@ export const EFFECTS = {
 	legend: [{ wave: 'triangle', from: 130, to: 36, long: 1.1, loud: 0.4 }, { wave: 'noise', from: 600, long: 0.8, loud: 0.12 }],
 	sparkle: run('sine', 0.06, 0.07, 1568, 1976, 2349, 3136),
 
+	/** The horn of the boat two times, and waves along its side. A trip takes 4 seconds. */
+	boat: [
+		...[0.1, 0.75].flatMap((at) => [110, 165].map((from) => ({ wave: 'square' as const, from, to: from * 0.96, at, long: at < 0.5 ? 0.7 : 1.6, loud: 0.07 }))),
+		...[0.3, 1.2, 2.1, 3].map((at) => ({ wave: 'noise' as const, from: 700, at, long: 0.9, loud: 0.05 }))
+	],
+	/** Two notes in the cabin, and an engine that goes faster and faster. */
+	plane: [
+		{ wave: 'sine', from: 659, at: 0.05, long: 0.6, loud: 0.09 },
+		{ wave: 'sine', from: 523, at: 0.35, long: 0.9, loud: 0.09 },
+		...Array.from({ length: 30 }, (_, i) => ({ wave: 'triangle' as const, from: 70 + i * 3, at: 0.2 + i * 0.12, long: 0.2, loud: 0.13 })),
+		{ wave: 'noise', from: 1200, at: 0.5, long: 3.3, loud: 0.05 }
+	],
+
 	throw: [{ wave: 'square', from: 280, to: 950, long: 0.3, loud: 0.05 }, { wave: 'noise', from: 1800, long: 0.25, loud: 0.03 }],
 	shut: [{ wave: 'square', from: 1200, to: 240, long: 0.12, loud: 0.07 }],
 	wobble: [{ wave: 'triangle', from: 240, to: 170, long: 0.08, loud: 0.2 }, { wave: 'noise', from: 2600, at: 0.02, long: 0.03, loud: 0.05 }],
 	free: [{ wave: 'square', from: 260, to: 1100, long: 0.16, loud: 0.07 }, { wave: 'noise', from: 900, long: 0.18, loud: 0.07 }],
-	fled: [{ wave: 'square', from: 900, to: 180, long: 0.35, loud: 0.06 }],
+	/** Quick small feet, and then it is gone. */
+	fled: [...[0, 1, 2, 3, 4, 5].map((i) => ({ wave: 'noise' as const, from: 1600 + i * 500, at: i * 0.07, long: 0.04, loud: 0.12 - i * 0.016 })), { wave: 'square', from: 880, to: 150, at: 0.1, long: 0.55, loud: 0.07 }],
 	caught: run('square', 0.11, 0.08, 587, 587, 784, 988, 1175),
 
 	hit: [{ wave: 'noise', from: 500, long: 0.12, loud: 0.13 }, { wave: 'square', from: 210, to: 70, long: 0.12, loud: 0.09 }],

@@ -145,9 +145,18 @@ export class Radio {
 		this.music.connect(ctx);
 		this.effects.connect(ctx);
 		this.set(volume);
-		setInterval(() => ctx.state === 'running' && this.step(ctx), 60);
-		document.addEventListener('visibilitychange', () => void (document.hidden ? ctx.suspend() : ctx.resume()));
+		const timer = setInterval(() => ctx.state === 'running' && this.step(ctx), 60);
+		const look = () => void (document.hidden ? ctx.suspend() : ctx.resume());
+		document.addEventListener('visibilitychange', look);
+		this.stop = () => {
+			clearInterval(timer);
+			document.removeEventListener('visibilitychange', look);
+			void ctx.close();
+		};
 	}
+
+	/** Without it the old page plays on behind the new one. */
+	stop = () => {};
 
 	set({ music, effects, isMuted }: Volume) {
 		this.music.set(isMuted ? 0 : music);
@@ -184,8 +193,8 @@ export class Radio {
 			// The last sound is a whole beat, and the new song starts right after it.
 			const beat = barOf(old.song) / 4;
 			const end = wait < out ? now + out : old.next - Math.floor((old.next - now - out) / beat) * beat;
-			this.fade(old, 0, now, end - now);
 			old.quietAt = end;
+			this.fade(old, 0, now, end - now);
 			if (wait >= out) start = end;
 		}
 
