@@ -26,6 +26,9 @@ type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasEleme
  */
 type Kept = { region: Region; dark: boolean; tile: [number, number]; known?: string; opened?: string[]; read?: Record<string, string> };
 
+/** Milliseconds from the map to a Pokémon. */
+const CAMERA = 700;
+
 const PLACES: Record<Place, { name: string; hides: string; stopped: string; news?: string }> = {
 	Meadow: { name: 'Meadow', hides: 'the grass', stopped: 'in the meadow' },
 	Forest: { name: 'Forest', hides: 'the ferns', stopped: 'in the forest' },
@@ -549,7 +552,7 @@ export class Game {
 	pressSecond() {
 		if (this.mode === 'meet') {
 			this.trip++;
-			return this.trail(this.foe!.isLegend ? 'The light is gone. It comes near again in an hour' : `${this.foe!.name} watches you go`);
+			return this.comeBack(this.foe!.isLegend ? 'The light is gone. It comes near again in an hour' : `${this.foe!.name} watches you go`);
 		}
 		this.stepBack();
 	}
@@ -841,10 +844,17 @@ export class Game {
 		this.fit();
 		wild.style.visibility = 'hidden';
 		for (const one of wild.getAnimations()) one.cancel();
-		if (!map.hidden) await this.wipe(true, map);
+		if (!map.hidden) {
+			const arrived = this.camera(true);
+			// The Pokémon comes up while the camera still moves, so it is one move and not two.
+			await sleep(calm ? 0 : CAMERA * 0.55);
+			void arrived.then(() => {
+				if (this.onMap) return;
+				map.hidden = true;
+				for (const one of map.getAnimations()) one.cancel();
+			});
+		}
 		if (mine !== this.trip) return;
-		map.hidden = true;
-		for (const one of map.getAnimations()) one.cancel();
 		this.view.target = undefined;
 		this.onMap = false;
 		wild.style.visibility = 'visible';
@@ -865,11 +875,11 @@ export class Game {
 			this.scene.burst(26);
 			this.scene.poke(2);
 			void move(wild, [
-				{ transform: 'translateY(30%) scale(.7, .5)' },
-				{ transform: 'translateY(-34%) scale(.95, 1.08)', offset: 0.45 },
-				{ transform: 'translateY(0) scale(1.06, .92)', offset: 0.8 },
-				{ transform: 'none' }
-			], 620);
+				{ transform: 'translateY(34%) scale(.9, .8)', filter: 'brightness(0)', opacity: 0 },
+				{ transform: 'translateY(10%) scale(.96, .96)', filter: 'brightness(0)', opacity: 1, offset: 0.35 },
+				{ transform: 'translateY(-10%) scale(.99, 1.03)', filter: 'brightness(.6)', offset: 0.65 },
+				{ transform: 'none', filter: 'brightness(1)' }
+			], 760);
 			if (foe.isRare) {
 				navigator.vibrate?.([15, 40, 15]);
 				this.scene.burst(26, { y: this.scene.feet - 10, color: '#ffe39a' });
@@ -880,6 +890,36 @@ export class Game {
 		if (foe.isShiny) void this.glitter(foe);
 		this.save();
 		this.ready();
+	}
+
+	/** Into the grass, or back out of it: the map comes closer and fades, and the scene behind it settles. */
+	private async camera(isIn: boolean) {
+		const { map, back, front } = this.stage;
+		const { me } = this.walk;
+		const { target } = this.view;
+		const [x, y] = this.view.onScreen(target?.x ?? me.x, target?.y ?? me.y - 8);
+		map.style.transformOrigin = `${x}px ${y}px`;
+		const far = { transform: 'none', opacity: 1 };
+		const path = [far, { transform: calm ? 'none' : 'scale(1.7)', opacity: 1, offset: 0.4 }, { transform: calm ? 'none' : 'scale(2.4)', opacity: 0 }];
+		const how = { duration: calm ? 160 : isIn ? CAMERA : CAMERA * 0.7, easing: 'cubic-bezier(.45, 0, .2, 1)' };
+		if (isIn && !calm) for (const layer of [back, front]) {
+			layer.style.transformOrigin = `50% ${this.scene.feet * this.scene.cell}px`;
+			layer.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: CAMERA * 1.3, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+		}
+		// A sign-out in the middle cancels it. That is no error.
+		await map.animate(isIn ? path : [path[2], far], { ...how, fill: isIn ? 'forwards' : 'none' }).finished.catch(() => {});
+	}
+
+	/** Back on the map after a meeting. The player can walk at once. */
+	private comeBack(line: string) {
+		const { wild } = this.stage;
+		const wasThere = wild.style.visibility === 'visible';
+		this.trail(line);
+		this.view.draw();
+		if (wasThere) wild.style.visibility = 'visible';
+		void this.camera(false).then(() => {
+			if (this.onMap) wild.style.visibility = 'hidden';
+		});
 	}
 
 	private async glitter(foe: Foe) {
@@ -977,7 +1017,7 @@ export class Game {
 			wild.style.visibility = 'hidden';
 			await sleep(700);
 			for (const one of wild.getAnimations()) one.cancel();
-			return this.trail(foe.isLegend ? 'The light is gone. It comes near again in an hour' : `${foe.name} is out there somewhere`);
+			return this.comeBack(foe.isLegend ? 'The light is gone. It comes near again in an hour' : `${foe.name} is out there somewhere`);
 		}
 		void move(wild, [{ transform: 'scale(0)', filter: 'brightness(6)' }, { transform: 'scale(1.08)', filter: 'brightness(1)', offset: 0.7 }, { transform: 'none', filter: 'none' }], 320);
 		if (outcome === 'Lost') this.say(`${foe.name} is still here`, 'Your connection dropped, so that throw did not count. Throw again');
@@ -1014,7 +1054,7 @@ export class Game {
 	closeCard() {
 		if (this.dialog !== 'card') return;
 		this.dialog = null;
-		this.trail(`${this.prize!.name} is walking with you now`);
+		this.comeBack(`${this.prize!.name} is walking with you now`);
 	}
 
 	// ---------- The picture ----------
@@ -1052,7 +1092,8 @@ export class Game {
 		if (this.wildWidth) wild.style.width = `${this.wildWidth * this.scene.cell}px`;
 	}
 
-	private async wipe(shut: boolean, what: HTMLElement = this.stage.world) {
+	private async wipe(shut: boolean) {
+		const what = this.stage.world;
 		const [x, y] = this.view.onScreen(this.walk.me.x, this.walk.me.y - 8);
 		const [big, none] = [`circle(150% at ${x}px ${y}px)`, `circle(0 at ${x}px ${y}px)`];
 		await what.animate({ clipPath: shut ? [big, none] : [none, big] }, { duration: calm ? 1 : 440, easing: shut ? 'cubic-bezier(.7, 0, .84, 0)' : 'cubic-bezier(.16, 1, .3, 1)', fill: shut ? 'forwards' : 'none' }).finished;

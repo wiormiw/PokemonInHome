@@ -100,12 +100,12 @@
 	</div>
 	<div class="ui">
 		{#if game.onMap}
-			<h1 class="sign">{game.place.name}<small aria-label={`${game.place.count.replace('/', ' of ')} caught`}>{game.place.count}</small></h1>
+			<h1 class="sign" in:fade={{ duration: calm ? 0 : 240 }}>{game.place.name}<small aria-label={`${game.place.count.replace('/', ' of ')} caught`}>{game.place.count}</small></h1>
 		{:else}
-			<div class="talk" aria-live="polite"><h1>{game.head}</h1><p>{game.line}</p></div>
+			<div class="talk" aria-live="polite" in:fade={{ duration: calm ? 0 : 240 }}><h1>{game.head}</h1><p>{game.line}</p></div>
 		{/if}
 		<div class="act">
-			{#if game.go}<button class="go" onclick={() => game.press()}>{game.go}</button>{/if}
+			{#if game.go}<button class="go" in:fade={{ duration: calm ? 0 : 160 }} onclick={() => game.press()}>{game.go}</button>{/if}
 			{#if game.second}<button class="quiet" onclick={() => game.pressSecond()}>{game.second}</button>{/if}
 			{#if game.mode === 'walk'}<Dock {game} />{/if}
 		</div>

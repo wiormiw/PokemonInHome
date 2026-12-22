@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { api, type Member, type Role } from '#lib/api.ts';
 	import { desk, Task } from '#lib/desk.svelte.ts';
+	import Wait from '#lib/Wait.svelte';
 
 	const task = new Task();
 	let staff = $state.raw<Member[]>();
@@ -28,26 +29,31 @@
 <h1>Staff</h1>
 <p class="trouble" aria-live="assertive">{task.trouble}</p>
 {#if staff}
-	<ul class="list">
-		{#each staff as one (one.id)}
-			<li class="one">
-				<div><h2>{one.email}</h2><small>{one.role}</small></div>
-				{#if one.email === desk.me?.email}<small>You</small>
-				{:else if sure === one.id}<div class="row"><button class="stop" disabled={task.busy} onclick={() => remove(one)}>Yes, remove</button><button onclick={() => (sure = undefined)}>Cancel</button></div>
-				{:else}<button class="stop" onclick={() => (sure = one.id)}>Remove</button>{/if}
-			</li>
-		{/each}
-	</ul>
-{/if}
+	<table>
+		<thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col"><span hidden>Actions</span></th></tr></thead>
+		<tbody>
+			{#each staff as one (one.id)}
+				<tr>
+					<td><b>{one.email}</b></td>
+					<td>{one.role}</td>
+					<td><div class="row do">
+						{#if one.email === desk.me?.email}<span class="soft">You</span>
+						{:else if sure === one.id}<button class="stop" disabled={task.busy} onclick={() => remove(one)}>Yes, remove</button><button onclick={() => (sure = undefined)}>Cancel</button>
+						{:else}<button class="stop" onclick={() => (sure = one.id)}>Remove</button>{/if}
+					</div></td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+{:else if !task.trouble}<Wait />{/if}
 <form onsubmit={add}>
 	<h2>Add somebody</h2>
 	<label>Email<input type="email" bind:value={email} autocomplete="off" required maxlength="254" /><small>Not the email of a player account</small></label>
-	<label>First password<input type="text" bind:value={password} autocomplete="off" required minlength="10" maxlength="128" /><small>10 characters or more. They change it under "Your account"</small></label>
+	<label>First password<input type="text" bind:value={password} autocomplete="off" required minlength="10" maxlength="128" /><small>10 characters or more. They change it under "You"</small></label>
 	<label>Role<select bind:value={role}><option value="Moderator">Moderator: reports, and suspensions up to 7 days</option><option value="Admin">Admin: everything</option></select></label>
 	<div><button class="main" disabled={task.busy}>Add</button></div>
 </form>
 
 <style>
-	.one { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 	form { max-width: 480px; }
 </style>

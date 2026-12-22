@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import { api, day, type Player, until } from '#lib/api.ts';
 	import { desk, Task } from '#lib/desk.svelte.ts';
 	import Suspend from '#lib/Suspend.svelte';
+	import Wait from '#lib/Wait.svelte';
 
 	const task = new Task();
-	let search = $state('');
+	let search = $state(page.url.searchParams.get('search') ?? '');
 	let players = $state.raw<Player[]>();
 	let open = $state<{ id: string; what: 'suspend' | 'delete' }>();
 	let typed = $state('');
@@ -15,6 +18,8 @@
 	function find(event: SubmitEvent) {
 		event.preventDefault();
 		open = undefined;
+		// A colleague can open the same list from a link.
+		replaceState(search ? `?search=${encodeURIComponent(search)}` : '/players', {});
 		void load();
 	}
 	function turn(id: string, what: 'suspend' | 'delete') {
@@ -41,35 +46,47 @@
 </form>
 <p class="trouble" aria-live="assertive">{task.trouble}</p>
 {#if players?.length}
-	<ul class="list">
-		{#each players as one (one.id)}
-			<li>
-				<div class="row"><h2>{one.trainerName}</h2>{#if one.isOnline}<small>Online now</small>{/if}{#if one.suspendedUntil}<span class="out">Suspended {until(one.suspendedUntil)}</span>{/if}</div>
-				<small class="num">Trainer ID {one.trainerId}, in {one.region}, since {day(one.since)}{#if one.email}<br />{one.email}{/if}{#if one.suspensionReason}<br />Reason: {one.suspensionReason}{/if}</small>
-				{#if open?.id === one.id && open.what === 'suspend'}
-					<Suspend playerId={one.id} name={one.trainerName} ondone={changed} onclose={() => (open = undefined)} />
-				{:else if open?.id === one.id}
-					<form class="sure" onsubmit={(event) => remove(event, one)}>
-						<p>This deletes the account, chats, friends and Pokémon of {one.trainerName} for ever. Nobody can take it back</p>
-						<label>Type {one.trainerName} to be sure<input bind:value={typed} autocomplete="off" required /></label>
-						<div class="row"><button class="stop" disabled={task.busy || typed !== one.trainerName}>Delete for ever</button><button type="button" onclick={() => (open = undefined)}>Cancel</button></div>
-					</form>
-				{:else}
-					<div class="row">
-						<button class="stop" onclick={() => turn(one.id, 'suspend')}>{one.suspendedUntil ? 'Change suspension' : 'Suspend'}</button>
-						{#if one.suspendedUntil}<button disabled={task.busy} onclick={() => comeBack(one)}>End suspension</button>{/if}
-						{#if desk.may('DeletePlayers')}<button class="stop" onclick={() => turn(one.id, 'delete')}>Delete account</button>{/if}
-					</div>
+	<table>
+		<thead><tr><th scope="col">Trainer</th><th scope="col">Trainer ID</th><th scope="col">Is in</th><th scope="col">Since</th><th scope="col">State</th><th scope="col"><span hidden>Actions</span></th></tr></thead>
+		<tbody>
+			{#each players as one (one.id)}
+				<tr>
+					<td><b>{one.trainerName}</b>{#if one.email}<small>{one.email}</small>{/if}</td>
+					<td data-name="Trainer ID">{one.trainerId}</td>
+					<td data-name="Is in">{one.region}</td>
+					<td data-name="Since">{day(one.since)}</td>
+					<td>{#if one.suspendedUntil}<span class="out">Suspended {until(one.suspendedUntil)}</span><small>{one.suspensionReason}</small>{:else if one.isOnline}Online now{:else}<span class="soft">Not online</span>{/if}</td>
+					<td>
+						<div class="row do">
+							{#if one.suspendedUntil}<button disabled={task.busy} onclick={() => comeBack(one)}>End suspension</button>{/if}
+							<button onclick={() => turn(one.id, 'suspend')}>{one.suspendedUntil ? 'Change' : 'Suspend'}</button>
+							{#if desk.may('DeletePlayers')}<button class="stop" onclick={() => turn(one.id, 'delete')}>Delete</button>{/if}
+						</div>
+					</td>
+				</tr>
+				{#if open?.id === one.id}
+					<tr class="more"><td colspan="6">
+						{#if open.what === 'suspend'}
+							<Suspend playerId={one.id} name={one.trainerName} ondone={changed} onclose={() => (open = undefined)} />
+						{:else}
+							<form class="sure" onsubmit={(event) => remove(event, one)}>
+								<p>This deletes the account, chats, friends and Pokémon of {one.trainerName} for ever. Nobody can take it back</p>
+								<label>Type {one.trainerName} to be sure<input bind:value={typed} autocomplete="off" required /></label>
+								<div class="row"><button class="stop" disabled={task.busy || typed !== one.trainerName}>Delete for ever</button><button type="button" onclick={() => (open = undefined)}>Cancel</button></div>
+							</form>
+						{/if}
+					</td></tr>
 				{/if}
-			</li>
-		{/each}
-	</ul>
+			{/each}
+		</tbody>
+	</table>
 	{#if players.length === 50}<p class="soft">These are the newest 50. Search to find others</p>{/if}
 {:else if players}
 	<p class="soft">Nobody fits. A name is found by its first letters</p>
-{/if}
+{:else if !task.trouble}<Wait />{/if}
 
 <style>
-	.find { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+	.find { grid-template-columns: minmax(0, 480px) auto; justify-content: start; align-items: end; gap: 8px; }
 	.sure { max-width: 420px; }
+	@media (max-width: 760px) { .find { grid-template-columns: minmax(0, 1fr) auto; } }
 </style>
