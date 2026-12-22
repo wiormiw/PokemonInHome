@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using PokemonInHome.Infrastructure.Persistence;
 
 namespace PokemonInHome.Api.Tests.Integration;
 
@@ -119,32 +121,50 @@ public sealed class RegionTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task A_legend_comes_near_after_enough_different_catches_and_returns_after_an_hour()
+    public async Task A_legend_is_earned_with_catches_and_then_comes_near_by_luck()
     {
         var clock = new ShiftedClock();
         await using var host = factory.WithServices(services => services.AddSingleton<TimeProvider>(clock));
         using var player = await host.CreatePlayerAsync();
+        async Task Walk(string luck)
+        {
+            clock.Offset += TimeSpan.FromSeconds(4);
+            await (await player.LookAsync("Meadow")).ShouldBe(HttpStatusCode.Created);
+            // The end of the number of a meeting is its luck.
+            await using var scope = host.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.ExecuteSqlAsync(
+                $"UPDATE encounters SET id = (left(id::text, 28) || {luck})::uuid WHERE player_id = {player.Id} AND state = 'Active'", Ct);
+        }
+
         // 146 common species and 5 legends: one legend for each 24.3 species.
         await host.KnowsAsync(player, Kanto(24));
-        (await LegendIsNear(player)).ShouldBeFalse();
+        await Walk(luck: "00000000");
+        (await LegendIsNear(player)).ShouldBeFalse("luck alone is not enough");
+        clock.Offset += TimeSpan.FromSeconds(4);
         (await (await MeetLegend(player)).ShouldBe(HttpStatusCode.Conflict)).Code().ShouldBe("encounter.no_legend");
 
         await host.KnowsAsync(player, [100]);
-
         (await LegendIsNear(player)).ShouldBeTrue();
+        clock.Offset += TimeSpan.FromSeconds(4);
         var met = await (await MeetLegend(player)).ShouldBe(HttpStatusCode.Created);
         KantoLegends.ShouldContain(met.GetProperty("speciesId").GetInt32());
         met.GetProperty("level").GetInt32().ShouldBe(50);
 
-        (await LegendIsNear(player)).ShouldBeFalse("it was here a moment ago");
-        clock.Offset = TimeSpan.FromMinutes(59);
-        (await (await MeetLegend(player)).ShouldBe(HttpStatusCode.Conflict)).Code().ShouldBe("encounter.no_legend");
-        clock.Offset = TimeSpan.FromMinutes(60);
-        (await LegendIsNear(player)).ShouldBeTrue();
+        clock.Offset += TimeSpan.FromHours(3);
+        (await LegendIsNear(player)).ShouldBeFalse("it does not come back with the clock");
+        await Walk(luck: "ffffffff");
+        (await LegendIsNear(player)).ShouldBeFalse("most meetings bring nothing");
 
-        await host.KnowsAsync(player, [KantoLegends.First(id => id != met.GetProperty("speciesId").GetInt32())]);
+        await Walk(luck: "00000000");
+        for (var others = 0; others < 4; others++) await Walk(luck: "ffffffff");
+        (await LegendIsNear(player)).ShouldBeTrue("it waits a little, also when something else jumps out on the way");
+        await Walk(luck: "ffffffff");
+        (await LegendIsNear(player)).ShouldBeFalse("it did not wait for ever");
+
+        await Walk(luck: "00000000");
+        await host.KnowsAsync(player, [KantoLegends[0]]);
         (await LegendIsNear(player)).ShouldBeFalse("the first legend is caught, and the second one needs more species");
         await host.KnowsAsync(player, Kanto(50).Skip(24));
-        await (await MeetLegend(player)).ShouldBe(HttpStatusCode.Created);
+        (await LegendIsNear(player)).ShouldBeTrue();
     }
 }

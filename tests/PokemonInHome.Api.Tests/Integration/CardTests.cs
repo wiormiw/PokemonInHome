@@ -29,10 +29,13 @@ public sealed class CardTests(ApiFactory factory)
         var card = await Read(stranger, code.ToLowerInvariant());
 
         card.EnumerateObject().Select(property => property.Name).ShouldBe(
-            ["code", "speciesId", "speciesName", "level", "isShiny", "isLegend", "isRare", "caughtBy", "trainerId", "caughtAt", "state"], ignoreOrder: true);
+            ["code", "speciesId", "speciesName", "level", "isShiny", "isLegend", "isRare", "type1", "caughtBy", "trainerId", "caughtAt", "state"], ignoreOrder: true);
         (card.GetProperty("speciesName").GetString(), card.GetProperty("level").GetInt32(), card.GetProperty("caughtBy").GetString()).ShouldBe(("Mewtwo", 5, ash.TrainerName));
         (card.GetProperty("isLegend").GetBoolean(), card.GetProperty("isRare").GetBoolean(), card.GetProperty("isShiny").GetBoolean()).ShouldBe((true, true, false));
+        card.GetProperty("type1").GetString().ShouldBe("Psychic");
         card.GetProperty("state").GetString().ShouldBe("WithTrainer");
+        var gyarados = await Read(stranger, await CodeOf(misty, await factory.CatchAsync(misty, 130)));
+        (gyarados.GetProperty("type2").GetString(), gyarados.GetProperty("place").GetString()).ShouldBe(("Flying", "Shore"));
 
         await (await ash.Client.PostAsJsonAsync($"/api/pokemon/{await factory.CatchAsync(ash, 16)}/gift", new { trainerName = misty.TrainerName }, Ct)).ShouldBe(HttpStatusCode.NoContent);
         await factory.CatchAsync(ash, 16);

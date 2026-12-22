@@ -260,7 +260,7 @@
 	{#if sides?.its.team.length}{@render health(sides.its, 'its')}{@render health(sides.mine, 'mine')}{/if}
 
 	<div class="ui">
-		<div class="talk" aria-live="polite"><h1 tabindex="-1" bind:this={title}>{head}</h1><p>{line}</p></div>
+		<div class="talk window" aria-live="polite"><h1 tabindex="-1" bind:this={title}>{head}</h1><p>{line}</p></div>
 		<div class="act">
 			{#if phase === 'over'}
 				<button class="go" onclick={() => game.endFight(`${other} waves and goes home too`)}>Back to the map</button>
@@ -322,9 +322,9 @@
 	.ui button { pointer-events: auto; }
 	h1 { font-size: 1rem; }
 	h1:focus { outline: none; }
-	.talk { place-self: start center; padding: 12px 18px 14px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); }
+	.talk { place-self: start center; padding: 4px 6px 6px; background: var(--panel); color: var(--panel-ink); }
 	.talk p { min-height: 1.45em; margin-top: 4px; }
-	.go { align-content: center; padding: 6px 8px; line-height: .9; overflow-wrap: anywhere; }
+	.go { align-content: center; padding: 4px; line-height: 1.15; overflow-wrap: anywhere; }
 	.go small { font: 400 1rem/1.2 var(--body); }
 	.quiet { padding: 6px 8px; }
 	.fuse { display: grid; grid-template-columns: 1fr 2ch; gap: 10px; align-items: center; padding: 8px 14px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-variant-numeric: tabular-nums; }

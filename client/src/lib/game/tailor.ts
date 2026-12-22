@@ -5,6 +5,10 @@ import { hash, mix } from './pixels.ts';
 // The body looks to +z, +y is up, and the feet stand at 0. One unit is one pixel of the big figure.
 
 export type Facing = 'up' | 'down' | 'left' | 'right';
+/** Float is swimming on the spot. */
+export type Move = 'stand' | 'walk' | 'run' | 'swim' | 'float' | 'row';
+/** The pictures in one round. */
+export const STEPS: Record<Move, number> = { stand: 4, walk: 8, run: 8, swim: 8, float: 8, row: 8 };
 export type Size = 'small' | 'big';
 export const SIZES = { small: { w: 30, h: 34, scale: 0.5 }, big: { w: 58, h: 72, scale: 1 } };
 
@@ -28,23 +32,37 @@ const ramp = (base: string): Ramp => [mix(base, '#1c1430', 0.72), mix(base, '#3a
 /** Skin gets red in the shadow, not blue. */
 const skinRamp = (base: string): Ramp => [mix(base, '#3a1420', 0.72), mix(base, '#a03c3c', 0.36), base, mix(base, '#fff0d8', 0.4), mix(base, '#fffaf0', 0.62)];
 
-const MATERIALS = ['skin', 'hair', 'top', 'inner', 'pants', 'shoe', 'sole', 'hat', 'trim', 'metal', 'stripe'] as const;
+const MATERIALS = ['skin', 'hair', 'top', 'inner', 'pants', 'shoe', 'sole', 'hat', 'trim', 'metal', 'stripe', 'flame'] as const;
 type Material = (typeof MATERIALS)[number];
 /** The color at a point of the body, or nothing where one looks through. */
 type Cloth = Material | ((x: number, y: number, z: number) => Material | null);
-type Ball = { x: number; y: number; z: number; rx: number; ry: number; rz: number; part: number; cloth: Cloth; rough: number };
+type Ball = { x: number; y: number; z: number; rx: number; ry: number; rz: number; part: number; cloth: Cloth; rough: number; /** How far the body leans out of its place. The clothes do not see it. */ dx: number; dz: number };
 
 let parts = 0;
-function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): { balls: Ball[]; head: [y: number, r: number] } {
+/** `lamp` is the arm that holds one: -1, 1, or 0 for nobody. */
+function shapes(look: TrainerLook, size: Size, move: Move, step: number, lamp: number): { balls: Ball[]; head: { y: number; r: number; dx: number; dz: number } } {
 	const balls: Ball[] = [];
-	// The small figure has a bigger head, or one could not see the face.
 	const broad = look.body === 1;
-	const [R, chin, hip] = size === 'big' ? [broad ? 10.6 : 11, broad ? 38 : 36, broad ? 21 : 20] : [broad ? 12.6 : 13, 27, 14];
+	// Who sits in the boat is shorter.
+	const seat = move === 'row' ? (size === 'big' ? 8 : 6) : 0;
+	// The small figure has a bigger head, or one could not see the face.
+	const [R, tall, legs] = size === 'big' ? [broad ? 10.6 : 11, broad ? 38 : 36, broad ? 21 : 20] : [broad ? 11.4 : 11.8, 29, 15.5];
+	const [chin, hip] = [tall - seat, legs - seat];
 	parts = 0;
-	const swing = walking ? [0, 1, 0, -1][step] : 0;
 	const px = 1 / SIZES[size].scale;
-	const bob = walking ? (step % 2 ? 0 : px) : step === 2 || step === 3 ? -px : 0;
-	const ball = (x: number, y: number, z: number, rx: number, ry: number, rz: number, cloth: Cloth, part: number, rough = 0) => balls.push({ x, y, z, rx, ry, rz, cloth, part, rough });
+	const big = size === 'big' ? 1.15 : 1;
+	const goes = move === 'walk' || move === 'run';
+	const wet = move === 'swim' || move === 'float';
+	const turn = (step / STEPS[move]) * Math.PI * 2;
+	const reach = move === 'run' ? 1.45 : move === 'walk' ? 1 : 0;
+	// Hair and skirts come a little later than the legs.
+	const swing = goes ? Math.cos(turn - 0.8) * reach : wet ? Math.sin(turn) * 0.5 : 0;
+	// The body is high when one leg passes the other, and goes over the leg that stands.
+	const passing = Math.abs(Math.sin(turn));
+	const bob = goes ? Math.round(passing * (move === 'run' ? 2 : 1)) * px : move === 'stand' && step > 1 ? -px : wet ? Math.round(Math.sin(turn) * 0.6) * px : 0;
+	const sway = goes ? Math.round(-Math.sin(turn) * 0.6) * px : move === 'swim' ? Math.round(Math.sin(turn) * 0.6) * px : 0;
+	const lean = { stand: 0, walk: 1, run: 4.5, swim: 9, float: 0, row: 1.5 + 2.5 * Math.cos(turn) }[move] * big;
+	const ball = (x: number, y: number, z: number, rx: number, ry: number, rz: number, cloth: Cloth, part: number, rough = 0) => balls.push({ x, y, z, rx, ry, rz, cloth, part, rough, dx: 0, dz: 0 });
 	const part = () => ++parts;
 	const line = (a: number[], b: number[], from: number, to: number, cloth: Cloth, id = part(), rough = 0) => {
 		const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / (Math.min(from, to) * 0.3 + from * 0.12 + 0.4)) + 1;
@@ -61,11 +79,16 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 	const wide = (size === 'big' ? 3.7 : 3.9) + (broad ? 0.5 : 0);
 	const thick = broad ? 0.45 : 0;
 	for (const side of [-1, 1]) {
-		const z = swing * side * (size === 'big' ? 7 : 6);
-		const up = walking && !swing && side === (step === 0 ? 1 : -1) ? 2.4 : 0;
+		const round = turn + (side > 0 ? Math.PI : 0);
+		// A foot goes back on the ground and comes forward in the air. In a run it leaves the ground early, behind the body.
+		let up = goes ? Math.max(0, -Math.sin(round + (move === 'run' ? 0.5 : 0.15))) * (move === 'run' ? 8 : 4) * big : 0;
+		let z = goes ? Math.cos(round) * reach * 5.6 * big : seat ? 9 : 0;
+		// Under water the legs go slowly around. In the crawl they lie behind the body, and the feet kick two times for one arm.
+		if (move === 'float') [z, up] = [Math.cos(round) * 5, 3 + Math.sin(round) * 3];
+		if (move === 'swim') [z, up] = [-19, hip - 2 + Math.sin(turn * 2 + 0.5 + (side > 0 ? Math.PI : 0)) * 5];
 		const x = side * wide;
 		const leg: Cloth = skirt ? 'skin' : shorts ? (_, y) => (y > hip * 0.52 + up ? 'pants' : y > hip * 0.52 + up - px ? 'trim' : 'skin') : look.pants === 3 ? (a) => (Math.abs(a) > wide + 2 ? 'stripe' : 'pants') : 'pants';
-		const knee = [x, hip * 0.52 + up, z * 0.5 + (up ? 2 : 0.4)];
+		const knee = move === 'swim' ? [x, (hip + up) / 2 + 1, z * 0.5] : [x, hip * 0.52 + up, z * 0.5 + up * 0.8 + (seat ? 4 : 0.4)];
 		const id = line([side * (wide - 0.5), hip - (skirt || look.shirt === 5 ? 4 : 0), 0], knee, (size === 'big' ? 4.5 : 4.2) + thick, 3.7 + thick, leg);
 		line(knee, [x, 4.4 + up, z], (skirt || shorts ? 3 : 3.7) + thick, (skirt || shorts ? 2.6 : 3.5) + thick, leg, id);
 		const foot = part();
@@ -76,6 +99,7 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 		if (boots) line([x, 4 + up, z - 0.2], [x, 8.5 + up, z - 0.2], 3.7, 4, (_, y) => (y > up + 10.2 ? 'trim' : 'shoe'), foot);
 	}
 
+	const upper = balls.length;
 	// The body. A coat and a skirt get wider to the bottom.
 	const top = chin + bob - 1;
 	// The broad one is wide at the shoulders and not at the hips.
@@ -111,10 +135,37 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 	// Arms: the sleeve ends at the elbow, or at the hand.
 	const long = shirt === 1 || shirt === 2 || shirt === 5 || shirt === 3;
 	for (const side of [-1, 1]) {
-		const z = -swing * side * (size === 'big' ? 6.5 : 5.5);
+		const round = turn + (side > 0 ? 0 : Math.PI);
+		const z = goes ? Math.cos(round) * reach * 5 * big : 0;
 		const shoulder = [side * (a + 1), top - 4, 0];
-		const elbow = [side * (a + 3.2), top - 4 - (top - hip) * 0.42, z * 0.4 - 0.6];
-		const hand = [side * (a + 3.4), hip + 0.6 + Math.abs(z) * 0.3, z + 0.8];
+		const down = top - 4 - (top - hip) * 0.42;
+		let elbow = [side * (a + 3.2), down, z * 0.4 - 0.6];
+		let hand = [side * (a + 3.4), hip + 0.6 + Math.abs(z) * 0.3 + Math.max(0, z) * 0.3, z + 0.8];
+		if (move === 'run') {
+			// The elbows stay bent, and the hands go from the hip to the chest.
+			elbow = [side * (a + 3.4), down + 0.6, z * 0.75 - 2];
+			hand = [side * (a + 2), down + 1 + z * 0.35, z * 0.75 + 5];
+		} else if (move === 'swim') {
+			// One arm after the other comes over the water, reaches forward and pulls back.
+			const [high, far] = [Math.sin(-round), Math.cos(-round)];
+			elbow = [side * (a + 7), top - 2 + high * 7, far * 8];
+			hand = [side * (a + 9 - Math.max(0, far) * 5), top - 3 + high * 13, far * 17 + 4];
+		} else if (move === 'float') {
+			const open = Math.cos(turn) * 2.4;
+			elbow = [side * (a + 5), top - 5, 1];
+			hand = [side * (a + 8.5 + open), top - 4.6, 3 - open];
+		} else if (move === 'row') {
+			elbow = [side * (a + 4), down + 1, Math.cos(turn) * 2.6 - 1];
+			hand = [side * (a + 1.6), hip + 8, 6 + Math.cos(turn) * 4];
+		}
+		if (side === lamp) {
+			// The arm goes forward and stays quiet. Only the lamp swings a little.
+			elbow = [side * (a + 3.6), down + 1, 3];
+			hand = [side * (a + 4.4), down + 3, 9];
+			const [lx, ly, lz] = [hand[0] + Math.sin(turn) * (goes ? 0.8 : 0.3), hand[1] - 8.5, hand[2] + 1.5];
+			const id = part();
+			ball(lx, ly, lz, 4.2, 4.6, 4.2, (_, y) => (y > ly + 2.6 || y < ly - 2.8 ? 'metal' : 'flame'), id);
+		}
 		const sleeve: Cloth = shirt === 4 ? 'inner' : shirt === 3 ? (_, y) => (Math.floor((y - hip) / 2.4) % 2 ? 'inner' : 'top') : 'top';
 		const id = line(shoulder, elbow, 3.3 + thick * 1.6, 3 + thick, sleeve);
 		line(elbow, hand, (long ? 3 : 2.3) + thick, (long ? 2.9 : 2.1) + thick, long ? (shirt === 1 || shirt === 2 ? (_, y) => (y < hand[1] + 2.6 ? 'trim' : 'top') : sleeve) : 'skin', long ? id : part());
@@ -225,15 +276,17 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 		if (soft) at(0, 1.36, 0, 0.3, 'inner', part(), 1);
 		if (look.hat === 3) ball(0, y0 + R * 0.36, 0, R * 1.75, R * 0.14, R * 1.66, 'hat', part(), 1);
 	}
-	return { balls, head: [y0, R] };
+	const leans = (y: number) => lean * Math.max(0, Math.min(1.7, (y - hip) / (chin - hip)));
+	for (const one of balls.slice(upper)) [one.dx, one.dz] = [sway, leans(one.y)];
+	return { balls, head: { y: y0, r: R, dx: sway, dz: leans(y0) } };
 }
 
 const bytes = (hex: string) => ((0xff << 24) | (parseInt(hex.slice(5, 7), 16) << 16) | (parseInt(hex.slice(3, 5), 16) << 8) | parseInt(hex.slice(1, 3), 16)) >>> 0;
 
 /** One frame, as colors in the order of ImageData. */
-export function sew(look: TrainerLook, size: Size, facing: Facing, step: number, walking: boolean): Uint32Array<ArrayBuffer> {
+export function sew(look: TrainerLook, size: Size, facing: Facing, move: Move, step: number, lamp = false): Uint32Array<ArrayBuffer> {
 	const { w, h, scale } = SIZES[size];
-	const { balls, head } = shapes(look, size, step, walking);
+	const { balls, head } = shapes(look, size, move, step, !lamp ? 0 : facing === 'right' ? -1 : 1);
 	const top = PARTS.shirtColor[look.shirtColor];
 	const ramps: Record<Material, Ramp> = {
 		skin: skinRamp(PARTS.skin[look.skin]),
@@ -246,9 +299,12 @@ export function sew(look: TrainerLook, size: Size, facing: Facing, step: number,
 		hat: ramp(look.hat === 3 ? '#e8c878' : top),
 		trim: ramp(mix(top, '#1c1840', 0.42)),
 		metal: ramp('#f0c040'),
-		stripe: ramp('#f4f0e6')
+		stripe: ramp('#f4f0e6'),
+		flame: ['#8a5a1c', '#ffc94a', '#ffe27a', '#fff3b8', '#ffffff']
 	};
 	const inks = MATERIALS.map((name) => ramps[name].map(bytes));
+	// Who swims away lies flat on the water, so the feet are lower in the picture than the head.
+	const flat = move === 'swim' && facing === 'up' ? 0.55 : 0.16;
 	const [depth, part, stuff, tone] = [new Float32Array(w * h).fill(-1e9), new Int16Array(w * h), new Int8Array(w * h).fill(-1), new Int8Array(w * h)];
 	const ground = h - (size === 'big' ? 4 : 2);
 	const turned = facing === 'left' || facing === 'right';
@@ -256,9 +312,9 @@ export function sew(look: TrainerLook, size: Size, facing: Facing, step: number,
 
 	for (const one of balls) {
 		// Where it is for the eye: sideways, and how near.
-		const [side, near] = turned ? [one.z * sign, -one.x * sign] : [one.x * sign, one.z * sign];
+		const [side, near] = turned ? [(one.z + one.dz) * sign, -(one.x + one.dx) * sign] : [(one.x + one.dx) * sign, (one.z + one.dz) * sign];
 		const [rs, rn] = turned ? [one.rz, one.rx] : [one.rx, one.rz];
-		const [cx, cy] = [w / 2 + side * scale, ground - (one.y - near * 0.16) * scale];
+		const [cx, cy] = [w / 2 + side * scale, ground - (one.y - near * flat) * scale];
 		const [ax, ay] = [rs * scale, one.ry * scale];
 		for (let y = Math.max(0, Math.floor(cy - ay)); y <= Math.min(h - 1, cy + ay); y++)
 			for (let x = Math.max(0, Math.floor(cx - ax)); x <= Math.min(w - 1, cx + ax); x++) {
@@ -270,7 +326,7 @@ export function sew(look: TrainerLook, size: Size, facing: Facing, step: number,
 				if (d <= depth[i]) continue;
 				const [s, n] = [side + u * rs, d];
 				const [bx, bz] = turned ? [-n * sign, s * sign] : [s * sign, n * sign];
-				const cloth = typeof one.cloth === 'string' ? one.cloth : one.cloth(bx, one.y - v * one.ry, bz);
+				const cloth = typeof one.cloth === 'string' ? one.cloth : one.cloth(bx - one.dx, one.y - v * one.ry, bz - one.dz);
 				if (!cloth) continue;
 				depth[i] = d;
 				part[i] = one.part;
@@ -295,12 +351,13 @@ export function sew(look: TrainerLook, size: Size, facing: Facing, step: number,
 			if (beside.some((j) => j < 0 || stuff[j] < 0)) t = 0;
 			out[i] = inks[stuff[i]][t];
 		}
-	if (facing !== 'up') face(out, stuff, part, look, size, facing, ground - head[0] * scale, head[1] * scale, inks);
+	const [side, near] = turned ? [head.dz * sign, -head.dx * sign] : [head.dx * sign, head.dz * sign];
+	if (facing !== 'up') face(out, stuff, look, size, facing, w / 2 + Math.round(side * scale), ground - (head.y - near * 0.16) * scale, head.r * scale, inks);
 	return out;
 }
 
 /** Eyes, brows and mouth are drawn by hand: round shapes are too coarse for them. Hair lies over them. */
-function face(out: Uint32Array, stuff: Int8Array, part: Int16Array, look: TrainerLook, size: Size, facing: Facing, y0: number, r: number, inks: number[][]) {
+function face(out: Uint32Array, stuff: Int8Array, look: TrainerLook, size: Size, facing: Facing, half: number, y0: number, r: number, inks: number[][]) {
 	const { w } = SIZES[size];
 	const iris = ramp(PARTS.eyes[look.eyes]).map(bytes);
 	const skin = inks[0];
@@ -311,7 +368,6 @@ function face(out: Uint32Array, stuff: Int8Array, part: Int16Array, look: Traine
 			const i = (y + j) * w + x + (flip ? row.length - 1 - k : k);
 			if (colors[one] !== undefined && stuff[i] === 0) out[i] = colors[one];
 		}));
-	const half = w / 2;
 	if (size === 'big') {
 		// The broad face has strong brows and narrow eyes without lashes.
 		const broad = look.body === 1;

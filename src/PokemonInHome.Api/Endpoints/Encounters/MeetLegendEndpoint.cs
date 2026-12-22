@@ -11,7 +11,7 @@ internal static class MeetLegendEndpoint
     public static void Map(IEndpointRouteBuilder encounters) => encounters
         .MapPost("/legend", Handle)
         .WithName("MeetLegend")
-        .WithSummary("Meet the legendary Pokémon that is near. One that gets away comes back after an hour.")
+        .WithSummary("Meet the legendary Pokémon that is near. One that gets away is gone, until luck brings one again.")
         .ProducesProblem(StatusCodes.Status409Conflict);
 
     private static async Task<Results<Created<EncounterResponse>, ProblemHttpResult>> Handle(

@@ -24,8 +24,8 @@ function shape() {
  * Shows a Pokémon and answers with the width of its picture. Firefox still tells the size of the old picture right after a new one,
  * so image.naturalWidth is wrong here: a small one after a big one was drawn as wide as the big one.
  */
-export async function loadSprite(image: HTMLImageElement, id: number, shiny: boolean, back = false): Promise<number> {
-	for (const src of [sprite(id, { shiny, moving: true, back }), sprite(id, { shiny, back }), shape()]) {
+export async function loadSprite(image: HTMLImageElement, id: number, shiny: boolean, back = false, still = false): Promise<number> {
+	for (const src of [...(still ? [] : [sprite(id, { shiny, moving: true, back })]), sprite(id, { shiny, back }), shape()]) {
 		const fresh = new Image();
 		fresh.crossOrigin = image.crossOrigin;
 		fresh.src = src;

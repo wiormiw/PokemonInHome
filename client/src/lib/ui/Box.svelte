@@ -1,17 +1,18 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { resolve } from '$app/paths';
-	import { api, type Attack, type Owned, post } from '#lib/api.ts';
+	import { api, type Attack, type Owned } from '#lib/api.ts';
 	import { attackOf, KNOWN, poolOf } from '#lib/battles.ts';
 	import { give, moreOf, release } from '#lib/collection.ts';
 	import { called as calledBy, type Game } from '#lib/game/game.svelte.ts';
 	import { lawn } from '#lib/game/ground.ts';
-	import { longDate, spacedCode } from '#lib/game/kinds.ts';
+	import { longDate } from '#lib/game/kinds.ts';
 	import { timeNow } from '#lib/game/light.ts';
 	import { sprite } from '#lib/game/sprites.ts';
 	import { pen } from '#lib/game/pixels.ts';
 	import { drawFace, FACE, lookOf } from '#lib/game/trainer.ts';
+	import CatchCard from './CatchCard.svelte';
 	import Sheet from './Sheet.svelte';
+	import type { Prize } from '#lib/game/card.ts';
 
 	let { game }: { game: Game } = $props();
 	const grass = $derived(`url(${lawn(game.passport!.region, timeNow())})`);
@@ -20,7 +21,7 @@
 	let one = $state.raw<Owned>();
 	let line = $state('');
 	let nickname = $state('');
-	let code = $state('');
+	let card = $state.raw<Prize>();
 	let asking = $state(false);
 	/** Choosing a friend for a gift, and then their name. */
 	let giving = $state(false);
@@ -70,7 +71,7 @@
 	async function show(next?: Owned) {
 		const from = one;
 		one = next;
-		line = code = '';
+		line = '';
 		asking = giving = false;
 		picked = undefined;
 		friend = '';
@@ -182,11 +183,7 @@
 			</form>
 			<div class="act">
 				<button class="quiet" onclick={() => pick(attacks(one!))}>Change its attacks<small>{attacks(one).map((each) => attackOf(each, typesOf(one!))[0]).join(', ')}</small></button>
-				{#if code}
-					<a class="quiet" href={resolve('/card/[[code]]', { code })} target="_blank">Open the card {spacedCode(code)}</a>
-				{:else}
-					<button class="quiet" disabled={busy} onclick={() => ask(async () => void ({ code } = await post<{ code: string }>(`/pokemon/${one!.id}/card`)))}>Its card, for everybody</button>
-				{/if}
+				<button class="quiet" disabled={busy} onclick={() => ask(async () => void (card = await game.cardOf(one!.id)))}>Trading card<small>See it, save the picture</small></button>
 				{#if total! > 1}
 					<button class="quiet" disabled={busy} onclick={() => step(true)}>Give it to a friend</button>
 					<button class="quiet" disabled={busy} onclick={() => ((asking = true), (line = ''))}>Let it go</button>
@@ -213,14 +210,15 @@
 		{/if}
 	{/if}
 	<div class="sticky">
-		{#if one}{#if !asking && !giving && !picked}<button class="go" onclick={() => show()}>Back to the box</button>{/if}{:else}<button class="go" onclick={() => game.closeDialog('box')}>Back to the map</button>{/if}
+		{#if one}{#if !asking && !giving && !picked}<button class="go" onclick={() => show()}>Back to the box</button>{/if}{:else}<button class="go" onclick={() => game.closeDialog('box')}>{game.way}</button>{/if}
 	</div>
 </Sheet>
+{#if card}<CatchCard {game} prize={card} back="Back to the box" onclose={() => (card = undefined)} />{/if}
 
 <style>
 	h2:focus { outline: none; }
 	.yard, .portrait { background-size: 192px 192px; image-rendering: pixelated; }
-	.yard { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin: 0 -20px 14px; padding: 14px 10px 26px; list-style: none; }
+	.yard { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin: 0 -12px 14px; padding: 14px 10px 26px; list-style: none; }
 	.yard li:nth-child(3n + 2) { translate: 0 14px; }
 	.yard li:nth-child(4n) { translate: 4px 5px; }
 	.yard button { display: grid; justify-items: center; width: 100%; padding: 0 0 6px; border: 0; background: none; color: var(--panel-ink); cursor: pointer; }
@@ -229,7 +227,7 @@
 	.sign { max-width: 100%; padding: 5px 10px 6px; background: var(--panel); clip-path: var(--notch); font-weight: 400; font-size: 1rem; line-height: 1.2; overflow-wrap: anywhere; }
 	.sign small { display: block; color: var(--panel-muted); font-size: 1rem; }
 	@media (hover: hover) { .yard button:hover .sign { background: var(--panel-2); } }
-	.portrait { display: grid; place-items: end center; height: 208px; margin: 14px -20px 18px; padding-bottom: 28px; }
+	.portrait { display: grid; place-items: end center; height: 208px; margin: 14px -12px 18px; padding-bottom: 28px; }
 	.portrait img { height: 150px; }
 	form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 14px; }
 	label { display: grid; gap: 4px; font-size: 1rem; }

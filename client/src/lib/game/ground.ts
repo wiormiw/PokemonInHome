@@ -57,7 +57,38 @@ export function paintGround(land: Land, time: Time) {
 			}
 		}
 	land.houses.forEach(([x, y], i) => house(ground, tops, x * TILE, y * TILE, ['#c05a45', '#4a7f9e', '#7b9150'][i % 3], light, time));
+	if (land.mouth) mouth(ground, (land.mouth[0] + 0.5) * TILE, (land.mouth[1] - 1) * TILE, inLight('#a8957c'), light);
 	return { ground: ground.canvas, tops: tops.canvas };
+}
+
+/** The way into the cave: an arch of stones, twice as high as a trainer, and the dark behind it. */
+function mouth(c: Ink, X: number, Y: number, stone: Ramp, light: (hex: string) => string) {
+	const [wide, tall] = [25, 58];
+	const half = (y: number, more: number) => (y < 32 ? wide + more : Math.round((wide + more) * Math.sqrt(Math.max(0, 1 - ((y - 32) / (tall + more - 32)) ** 2))));
+	for (let y = 0; y < tall + 9; y++) {
+		const [out, inner] = [half(y, 9), y < tall ? half(y, 0) : 0];
+		for (let x = -out; x < out; x++) {
+			const px = X + x;
+			const py = Y - y - 1;
+			if (Math.abs(x + 0.5) < inner) {
+				// The ground still has light at the front, and the walls end in the dark.
+				const deep = Math.min(1, y / 20 + (DITHER[(py & 3) * 4 + (px & 3)] + 0.5) * 0.16);
+				dot(c, light(mix('#5a4d42', '#0b0a12', Math.max(deep, 0.35 + (Math.abs(x) > inner - 4 ? 0.3 : 0)))), px, py);
+				continue;
+			}
+			// Around the arch the stones follow the curve, and at the sides they lie on each other.
+			const along = y < 32 ? y : 32 + Math.atan2(y - 32, Math.abs(x)) * 30;
+			const [row, at] = [Math.floor(along / 9), along % 9];
+			const rim = Math.abs(x + 0.5) > out - 1.5 || Math.abs(x + 0.5) < inner + 1.5;
+			dot(c, stone[rim || at < 1 ? 0 : at > 7 ? 4 : hash(row, x > 0 ? 3 : 8) > 0.5 ? 3 : 2], px, py);
+		}
+	}
+	// A post for a torch on each side. The flames are on the map view, because they move.
+	for (const side of [-1, 1]) {
+		dot(c, stone[0], X + side * 41 - 2, Y - 25, 4, 25);
+		dot(c, light('#8a6242'), X + side * 41 - 1, Y - 24, 2, 23);
+		dot(c, stone[0], X + side * 41 - 4, Y - 29, 8, 5);
+	}
 }
 
 /** Each pixel looks a little beside itself for its tile, so the edges are not squares. */
@@ -77,6 +108,7 @@ function paintFloor(c: Ink, land: Land, rampOf: (name: string) => Ramp, foam: st
 	const used = new Set(of);
 	const inks = names.map((name, i) => (used.has(i) ? rampOf(name).map(bytes) : []));
 	const white = bytes(foam);
+	const sunny = ['#c9b98a', '#dfd09c'].map(bytes);
 	const [WALL, DOOR, SHALLOW, DEEP, SHORE, ROAD] = ['wall', 'door', 'shallow', 'deep', 'Shore', 'road'].map((name) => names.indexOf(name));
 
 	// Only a tile beside another ground can have an edge. All others skip the search, which is most of the map.
@@ -111,7 +143,8 @@ function paintFloor(c: Ink, land: Land, rampOf: (name: string) => Ramp, foam: st
 			const h = high[m];
 			const grain = DITHER[(y & 3) * 4 + (x & 3)];
 			if (m === DOOR) {
-				out[y * W + x] = 0xff120a0b;
+				// Inside the cave the way out lies in the sun.
+				out[y * W + x] = land.dark ? sunny[hash(x, y) > 0.9 ? 1 : 0] : 0xff120a0b;
 				continue;
 			}
 			if (m === WALL) {

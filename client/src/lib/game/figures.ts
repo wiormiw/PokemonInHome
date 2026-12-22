@@ -34,6 +34,7 @@ export function drawGift(c: Ink) {
 }
 
 const ICONS = {
+	run: ['............', '....rrr.....', '....rrrr....', 'ww..rrrrr...', '....rrwrrr..', '.www.rrwrrr.', '....rrrrrrrr', 'ww.rrrrrrrrr', '...rrrrrrrrr', '...wwwwwwwww', '....wwwwwwww', '............'],
 	friends: ['...bbbbbb...', '..bbbbbbbb..', '..bbbbbbbb..', '.nnnnnnnnnn.', '..hssssssh..', '..hskssksh..', '...ssssss...', '..wwwwwwww..', '.swwrwwrwws.', '.swwrwwrwws.', '..wwwwwwww..', '..nnnnnnnn..'],
 	passport: ['.mmmmmmmmmm.', 'dmmmmmmmmmmm', 'dmmmmmmmmmmm', 'dmmmmyymmmmm', 'dmmmymmymmmm', 'dmmymyymymmm', 'dmmymyymymmm', 'dmmmymmymmmm', 'dmmmmyymmmmm', 'dmmmmmmmmmmm', 'dmmyyyyyymmm', 'dmmmmmmmmmmm', 'dmmmmmmmmmmm', '.wwwwwwwwww.'],
 	pokedex: ['.eeeeeeeeee.', 'ewbbwemeyefe', 'ebbbbeeeeeee', 'ewbbweeeeeee', 'eeeeeeeeeeee', 'dddddddddddd', 'eeeeeeeeeeee', 'ewwwwwwwwwwe', 'ewllllllllwe', 'ewllllllllwe', 'ewllllllllwe', 'ewwwwwwwwwwe', 'ekkeeeeeyyee', '.eeeeeeeeee.'],

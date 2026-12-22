@@ -48,4 +48,14 @@ public sealed class EncounterTests
         rolled.Min().ShouldBe(0);
         rolled.Max().ShouldBe(31);
     }
+
+    [Fact]
+    public void The_luck_of_meetings_is_spread_from_0_to_1()
+    {
+        var luck = Enumerable.Range(0, 10_000).Select(_ => EncounterId.New().Luck).ToArray();
+
+        luck.ShouldAllBe(one => one >= 0 && one < 1);
+        luck.Average().ShouldBeInRange(0.45, 0.55);
+        luck.Count(one => one < EncounterRules.LegendChance(1)).ShouldBeInRange(15, 110);
+    }
 }

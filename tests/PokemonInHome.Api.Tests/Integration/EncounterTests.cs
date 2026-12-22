@@ -16,6 +16,23 @@ public sealed class EncounterTests(ApiFactory factory)
     private static Task<HttpResponseMessage> Start(TestPlayer player) => player.LookAsync();
 
     [Fact]
+    public async Task A_meeting_says_how_many_of_the_same_kind_are_in_the_box()
+    {
+        var clock = new ShiftedClock();
+        await using var host = factory.WithServices(services => services.AddSingleton<TimeProvider>(clock));
+        using var player = await host.CreatePlayerAsync();
+        using var other = await host.CreatePlayerAsync();
+        var kinds = await (await player.Client.GetAsync("/api/species", Ct)).ShouldBe(HttpStatusCode.OK);
+        foreach (var kind in kinds.EnumerateArray().Where(one => one.GetProperty("region").GetString() == "Kanto" && one.TryGetProperty("place", out var place) && place.GetString() == "Meadow"))
+            for (var i = 0; i < 2; i++) await host.CatchAsync(player, kind.GetProperty("id").GetInt32());
+        clock.Offset = TimeSpan.FromSeconds(4);
+
+        (await (await player.LookAsync("Meadow")).ShouldBe(HttpStatusCode.Created)).GetProperty("inBox").GetInt32().ShouldBe(2);
+        (await (await other.LookAsync("Meadow")).ShouldBe(HttpStatusCode.Created)).GetProperty("inBox").GetInt32().ShouldBe(0);
+        (await player.Client.GetFromJsonAsync<EncounterResponse>("/api/encounters/active", Ct))!.InBox.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task Starting_an_encounter_marks_the_species_seen()
     {
         using var player = await factory.CreatePlayerAsync();
@@ -106,7 +123,7 @@ public sealed class EncounterTests(ApiFactory factory)
 
         var encounter = await (await Start(player)).ShouldBe(HttpStatusCode.Created);
 
-        encounter.EnumerateObject().Select(property => property.Name).ShouldBe(["id", "speciesId", "level", "expiresAt", "isShiny"], ignoreOrder: true);
+        encounter.EnumerateObject().Select(property => property.Name).ShouldBe(["id", "speciesId", "level", "expiresAt", "isShiny", "inBox"], ignoreOrder: true);
     }
 
     /// <summary>Real dice that run something before the first roll.</summary>

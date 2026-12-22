@@ -42,12 +42,13 @@
 	<div class="act">
 		{#if label}<button class="go" onclick={() => savePicture(photo, `trainer-${game.passport!.trainerName}`)}>Save picture</button>
 		{:else}<button class="go" disabled={busy} onclick={draw}>{trouble ? 'Try again' : 'One moment'}</button>{/if}
-		<button class="quiet" onclick={() => game.openDialog('passport')}>Back to the passport</button>
+		{#if game.mode === 'start'}<button class="quiet" onclick={() => game.closeDialog('trainer')}>{game.way}</button>
+		{:else}<button class="quiet" onclick={() => game.openDialog('passport')}>Back to the passport</button>{/if}
 	</div>
 </Sheet>
 
 <style>
-	canvas { display: block; max-width: 100%; max-height: 58dvh; margin: 0 auto 18px; }
+	canvas { display: block; max-width: 100%; max-height: 48dvh; margin: 0 auto 18px; }
 	/* It keeps its place, so nothing jumps when the numbers come. */
 	.empty { opacity: 0; }
 </style>

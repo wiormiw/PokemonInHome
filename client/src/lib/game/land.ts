@@ -43,6 +43,8 @@ export function makeLand(region: Region): Land {
 	const warm = region === 'Hoenn';
 	const wave = (x: number, y: number) => Math.sin(x * 0.31 + y * 0.17) * 1.6 + Math.sin(y * 0.43 - x * 0.11) * 1.4 + Math.sin(x * 0.9 + y * 0.7) * 0.5;
 	const tiles: Tile[] = [];
+	// The mouth looks at the player on each map. In Hoenn the mountain is in the south, and there it stands beside the road.
+	const [mx, my] = warm ? [45, 54] : turn(...MOUTH);
 
 	for (let y = 0; y < rows; y++) {
 		for (let x = 0; x < cols; x++) {
@@ -55,7 +57,7 @@ export function makeLand(region: Region): Land {
 			else if (v + n < 19) place = 'Mountain';
 			else if (v + n * 0.6 > 47) place = 'Town';
 
-			const rock = Math.hypot((u - MOUTH[0]) * 0.62, v - 7) < 4.4 && v <= MOUTH[1];
+			const rock = Math.hypot((x - mx) * 0.62, y - my + 2) < 4.4 && y <= my;
 			const down = Math.abs(u - 37 - Math.round(Math.sin(v * 0.22) * 2)) < 1.2 && v > 8 && v < 56;
 			const across = Math.abs(v - 33 - Math.round(Math.sin(u * 0.2) * 2)) < 1.2 && u > 8 && u < 56 && place !== 'Shore';
 			const wet = warm ? 53 : 58;
@@ -63,7 +65,7 @@ export function makeLand(region: Region): Land {
 
 			if (rock) {
 				place = 'Mountain';
-				kind = v === MOUTH[1] && Math.abs(u - MOUTH[0]) < 2 ? 'door' : 'wall';
+				kind = y === my && Math.abs(x - mx) < 2 ? 'door' : 'wall';
 			} else if (place === 'Shore') {
 				if (u + n > wet + 6 || u > 74) {
 					place = 'Sea';
@@ -94,6 +96,9 @@ export function makeLand(region: Region): Land {
 				tiles[(hy + y) * cols + hx + x] = { place: 'Town', kind: body ? 'house' : 'road', solid: body };
 			}
 
+	// A trodden place before the mouth, without stones.
+	for (let y = 1; y < 4; y++) for (let x = -2; x < 3; x++) tiles[(my + y) * cols + mx + x] = { place: 'Mountain', kind: Math.abs(x) + y < 5 ? 'road' : 'floor', solid: false };
+
 	const start = turn(...HOME);
 	for (let y = -1; y < 2; y++)
 		for (let x = -1; x < 2; x++) Object.assign(tiles[(start[1] + y) * cols + start[0] + x], { solid: false, kind: 'road' });
@@ -101,7 +106,7 @@ export function makeLand(region: Region): Land {
 	return {
 		region, dark: false, cols, rows, tiles, houses, spots: [], start,
 		many: { Meadow: 8, Forest: 8, Shore: 8, Sea: 10, Mountain: 8, Town: 8 },
-		mouth: turn(MOUTH[0], MOUTH[1] + 2)
+		mouth: [mx, my + 2]
 	};
 }
 
@@ -114,7 +119,7 @@ export function makeCave(region: Region): Land {
 			const n = Math.sin(x * 0.55 + seed) + Math.sin(y * 0.6 + seed * 2) + Math.sin((x - y) * 0.33);
 			const way = (Math.abs(x - 24 - Math.sin(y * 0.3) * 5) < 1.8 && y > 4) || Math.hypot(x - 24, y - 39) < 4;
 			const edge = x < 2 || y < 2 || x > cols - 3 || y > rows - 3;
-			const door = y === rows - 2 && Math.abs(x - 24) < 2;
+			const door = y >= rows - 2 && Math.abs(x - 24) < 3;
 			const open = door || (!edge && (way || n < 0.75));
 			const stone = open && !way && !door && hash(x + seed, y) > 0.94;
 			tiles.push({ place: 'Cave', kind: door ? 'door' : !open ? 'wall' : stone ? 'stone' : 'floor', solid: !open || stone });

@@ -194,12 +194,12 @@
 						{#if id && !mine}<b>{one.from}</b>{/if}
 						{#if one.pokemon}
 							{const shown = $derived(one.pokemon)}
-							<div class="shown">
+							<div class={['shown says', one.from === me && 'own']}>
 								<img src={sprite(shown.speciesId, { shiny: shown.isShiny })} alt="" />
 								<span>{called(game, shown)}<small>{shown.isShiny ? 'Shiny, level' : 'Level'} {shown.level}, caught by {shown.originalTrainer === me ? 'you' : shown.originalTrainer}</small></span>
 							</div>
 						{/if}
-						{#if one.text}<p>{one.text}</p>{/if}
+						{#if one.text}<p class={['says', one.from === me && 'own']}>{one.text}</p>{/if}
 						<small>{ago(one.at)}{#if !mine}<button disabled={busy || reported.includes(one.id)} onclick={() => report(one)}>{reported.includes(one.id) ? 'Reported, thank you' : 'Report'}</button>{/if}</small>
 					</li>
 				{/each}
@@ -241,14 +241,14 @@
 	.soft { margin-bottom: 12px; overflow-wrap: anywhere; }
 	.tools { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 	.tools .quiet { padding: 0 14px; }
-	.middle { margin: 0 -20px; padding: 12px 20px; overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid var(--panel-2); }
+	.middle { margin: 0 -12px; padding: 12px; overflow-y: auto; overscroll-behavior: contain; border-block: 1px solid var(--panel-2); }
 	.older { width: 100%; margin-bottom: 14px; }
 	.empty { color: var(--panel-muted); }
 	ol { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 	ol li { justify-self: start; max-width: 85%; min-width: 0; }
 	ol li.mine { justify-self: end; }
 	ol b { display: block; margin-bottom: 3px; font-weight: 600; font-size: 1rem; }
-	ol p, .shown { width: fit-content; padding: 8px 14px 9px; background: var(--panel-2); clip-path: var(--notch); line-height: 1.35; overflow-wrap: anywhere; }
+	ol p, .shown { width: fit-content; padding: 3px 8px 5px; background: var(--panel-2); line-height: 1.35; overflow-wrap: anywhere; }
 	.mine p, .mine .shown { margin-left: auto; background: var(--panel-ink); color: var(--panel); }
 	.shown + p { margin-top: 4px; }
 	.shown { display: flex; align-items: center; gap: 10px; }

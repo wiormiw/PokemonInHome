@@ -8,6 +8,14 @@
 	--notch: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px));
 }
 * { box-sizing: border-box; margin: 0; }
+/* The frames of the windows and of what somebody says. One pixel of a window is 3 pixels of the screen, and 2 in a bubble. */
+/* One window on top of another one: only the last one is there. */
+dialog:has(~ dialog[open]) { visibility: hidden; }
+/* Boards of wood that hang from the top of the screen. */
+.sign { border: 12px solid transparent; border-image: url('./lib/ui/frames/wood.svg') 5 / 15px; background: repeating-linear-gradient(#94592f 0 12px, #7c4a29 12px 15px) padding-box; color: #fff6e0; }
+dialog, .window { border: 18px solid transparent; border-image: url('./lib/ui/frames/window.svg') 9 / 27px; background-clip: padding-box !important; }
+.says { border: 8px solid transparent; border-image: url('./lib/ui/frames/bubble.svg') 7 / 14px; background-clip: padding-box !important; }
+.says.own { border-image-source: url('./lib/ui/frames/mine.svg'); }
 html, body { height: 100%; overflow-x: clip; background: var(--sky); }
 body { font: 400 1rem/1.45 var(--body); color: var(--panel-ink); -webkit-tap-highlight-color: transparent; }
 ::selection { background: var(--sun); color: var(--sun-ink); }
@@ -15,28 +23,32 @@ body { font: 400 1rem/1.45 var(--body); color: var(--panel-ink); -webkit-tap-hig
 
 h1, h2 { font: 400 clamp(1.5rem, 6vw, 2rem)/1.3 var(--display); text-wrap: balance; overflow-wrap: break-word; }
 button { font: 600 1rem/1 var(--body); }
-.go, .quiet { display: grid; place-items: center; min-height: 56px; padding: 0 20px; border: 0; clip-path: var(--notch); cursor: pointer; text-decoration: none; transition: background-color 120ms, transform 120ms var(--out); }
+/* Buttons stand out: light from above, and a shadow below that goes away under the finger. */
+.go, .quiet { display: grid; place-items: center; min-height: 56px; padding: 0 14px; border: 6px solid transparent; border-image: url('./lib/ui/frames/go.svg') 4 / 12px; background-clip: padding-box !important; cursor: pointer; text-decoration: none; transition: background-color 120ms, transform 120ms var(--out); }
+/* The key that does the same. */
+.quiet:has(kbd) { grid-template-columns: 1fr auto; justify-items: start; gap: 12px; }
+.quiet kbd { color: var(--panel-muted); font: 400 1rem/1 var(--body); }
+@media (pointer: coarse) { .quiet kbd { display: none; } }
 .go { background: var(--sun); color: var(--sun-ink); font: 400 1rem/1.4 var(--display); }
-.quiet { min-height: 44px; background: var(--panel); color: var(--panel-ink); font-weight: 600; }
-@media (hover: hover) { .go:hover { background: var(--sun-press); } .quiet:hover { background: var(--panel-2); } }
-.go:active, .quiet:active { transform: translateY(3px); }
-.go:disabled { background: var(--panel-2); color: var(--panel-muted); cursor: default; }
-:focus-visible { outline: 3px solid var(--sun); outline-offset: -7px; }
+.quiet { min-height: 48px; border-image-source: url('./lib/ui/frames/quiet.svg'); background: var(--panel-2); color: var(--panel-ink); font-weight: 600; }
+@media (hover: hover) { .go:hover { background: var(--sun-press); } .quiet:hover { background: #245041; } }
+.go:active, .quiet:active { transform: translateY(3px); filter: brightness(.92); }
+.go:disabled { border-image-source: url('./lib/ui/frames/quiet.svg'); background: var(--panel-2); color: var(--panel-muted); cursor: default; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: -9px; }
 .go:focus-visible { outline-color: var(--sun-ink); }
-input { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 0; background: var(--panel-ink); color: var(--panel); font: 400 1rem var(--body); }
-input:focus-visible { outline-offset: -3px; outline-color: #b3541e; }
+input:not([type='radio']) { width: 100%; min-width: 0; min-height: 50px; padding: 0 8px; border: 6px solid transparent; border-image: url('./lib/ui/frames/field.svg') 4 / 12px; background: #f7faf2 padding-box; color: var(--panel); font: 400 1rem var(--body); }
+input:not([type='radio']):focus-visible { border-image-source: url('./lib/ui/frames/field-on.svg'); outline: none; }
 .pair { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .act { display: grid; gap: 10px; }
 
-dialog { margin: auto auto 0; width: 100%; max-width: 560px; max-height: 92dvh; border: 0; padding: 24px 20px calc(24px + env(safe-area-inset-bottom)); background: var(--panel); color: var(--panel-ink); overscroll-behavior: contain; scrollbar-color: var(--panel-muted) var(--panel); }
+dialog { margin: auto auto 0; width: 100%; max-width: 560px; max-height: 92dvh; padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); background: var(--panel); color: var(--panel-ink); overscroll-behavior: contain; scrollbar-color: var(--panel-muted) var(--panel); }
 dialog.tall[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 92dvh; overflow: hidden; }
 dialog::backdrop { background: rgb(5 15 12 / .55); }
 dialog[open] { animation: rise 260ms var(--out); }
 dialog h2 { font-size: 1.5rem; }
-dialog .quiet { background: var(--panel-2); }
 .soft { margin: 6px 0 18px; color: var(--panel-muted); }
 @keyframes rise { from { transform: translateY(32px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } .go, .quiet { transition: none; } }
-.sticky { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); display: grid; margin: 0 -20px calc(-24px - env(safe-area-inset-bottom)); padding: 12px 20px calc(24px + env(safe-area-inset-bottom)); background: var(--panel); }
+.sticky { position: sticky; bottom: calc(-14px - env(safe-area-inset-bottom)); display: grid; margin: 0 -12px calc(-14px - env(safe-area-inset-bottom)); padding: 12px 12px calc(14px + env(safe-area-inset-bottom)); background: var(--panel); }
 .sticky:empty { display: none; }
 .tabs [aria-pressed='true'] { background: var(--panel-ink); color: var(--panel); }

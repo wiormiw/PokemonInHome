@@ -1,9 +1,10 @@
-import { api, ApiError, type BattleRecord, type BattleSummary, type Chats, type Encounter, explain, type Friend, type Gift, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
+import type { Craft } from './voyage.ts';
+import { api, ApiError, type BattleRecord, type BattleSummary, type Card, type Chats, type Encounter, explain, type Friend, type Gift, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
 import { EVERYTHING, gather, type Part, TOUCHES } from '#lib/ask.ts';
 import { isNewer } from '#lib/chats.ts';
 import { active, look, settle, type Throw, throwBall } from '#lib/encounters.ts';
 import { listen } from '#lib/live.ts';
-import type { Prize } from './card.ts';
+import { type Prize, printOf } from './card.ts';
 import { isRare } from './kinds.ts';
 import { type Land, makeCave, makeLand, type Place, type Region, REGION_WORDS, type Spot } from './land.ts';
 import { type Time, timeNow } from './light.ts';
@@ -58,6 +59,10 @@ export class Game {
 	go = $state("Let's go");
 	second = $state('');
 	onMap = $state(false);
+	/** How many of the kind that stands there are in the box. */
+	inBox = $state(0);
+	/** On the way to another region. */
+	voyage = $state.raw<{ to: Region; by: Craft; done: () => void }>();
 	inCave = $state(false);
 	/** The sign in the corner of the map. */
 	place = $state({ name: '', count: '' });
@@ -66,6 +71,11 @@ export class Game {
 	toward = $state('');
 	close = $state(false);
 	lights = $state(false);
+	/** Runs until the player presses again. Shift turns it around while it is down. */
+	running = $state(false);
+	private shift = false;
+	/** The trainer walks alone, into the cave or out of it. */
+	private strolls = false;
 	private gifts = $state.raw<Gift[]>([]);
 	private opened = $state.raw<string[]>([]);
 	/** The gifts that are still wrapped, the oldest first. */
@@ -73,6 +83,8 @@ export class Game {
 	/** The gifts, messages and invites that the player heard about. */
 	private readonly told = new Set<string>();
 	dialog = $state<Dialog | null>(null);
+	/** What the sign-in screen starts with. */
+	newcomer = true;
 	passport = $state.raw<Passport>();
 	pokedex = $state.raw<Pokedex>();
 	species = $state.raw(new Map<number, Species>());
@@ -214,6 +226,29 @@ export class Game {
 		}
 	}
 
+	/** From the start menu. The passport of somebody who is not signed in is not there, and `begin` asks for it. */
+	enter(isNew: boolean) {
+		this.newcomer = isNew;
+		void this.begin();
+	}
+
+	/** Back to the start menu. The trainer waits on the same tile. */
+	async pause() {
+		if (this.mode !== 'walk' || this.dialog) return;
+		this.save();
+		this.hold();
+		this.say('');
+		await this.wipe(true, 220);
+		this.onMap = false;
+		this.stage.map.hidden = true;
+		this.waiting = undefined;
+		this.paintScene('Meadow');
+		this.mode = 'start';
+		this.say('Take your time', `You stopped in ${this.passport!.region}, ${PLACES[this.walk.tile.place].stopped}`);
+		this.show('Go on');
+		await this.wipe(false, 260);
+	}
+
 	private async begin() {
 		this.show('');
 		this.say('One moment', 'Looking for your things');
@@ -274,7 +309,7 @@ export class Game {
 	// ---------- Passport, box and Pokédex ----------
 
 	openDialog(dialog: Dialog, deal: typeof this.deal = {}) {
-		if (this.mode !== 'walk') return;
+		if (this.mode !== 'walk' && !(this.mode === 'start' && this.passport)) return;
 		this.deal = deal;
 		this.stopWalking();
 		// Gifts come before the box, or the box would show what is in them.
@@ -285,6 +320,11 @@ export class Game {
 		await api('/passport/look', look, 'PUT');
 		this.passport = { ...this.passport!, look };
 		this.view.look = look;
+	}
+
+	/** Where a dialog goes back to. The start menu opens some of them too. */
+	get way() {
+		return this.mode === 'start' ? 'Back to the menu' : 'Back to the map';
 	}
 
 	/** Also comes from a dialog that closes because another one took its place. */
@@ -474,10 +514,14 @@ export class Game {
 
 	async arrive(region: Region, isNew: boolean) {
 		this.dialog = null;
-		this.say(`On the way to ${region}`);
+		this.say('');
 		await this.wipe(true);
 		this.enterLand(region, false);
 		this.view.draw();
+		// The other land and its cave are painted before the trip starts, so nothing stops the boat on its way.
+		this.view.paint(this.land(region, true), this.time);
+		if (!calm) await new Promise<void>((done) => (this.voyage = { to: region, by: pick(['boat', 'plane']), done }));
+		this.voyage = undefined;
 		this.trail(isNew ? `${REGION_WORDS[region]}. Nobody here knows you yet` : 'Good to be back');
 		this.need('me');
 		await this.wipe(false);
@@ -552,7 +596,7 @@ export class Game {
 	pressSecond() {
 		if (this.mode === 'meet') {
 			this.trip++;
-			return this.comeBack(this.foe!.isLegend ? 'The light is gone. It comes near again in an hour' : `${this.foe!.name} watches you go`);
+			return this.comeBack(this.foe!.isLegend ? 'The light is gone. Walk on, and maybe you see it again' : `${this.foe!.name} watches you go`);
 		}
 		this.stepBack();
 	}
@@ -584,6 +628,11 @@ export class Game {
 		this.view.show(walk, this.time);
 		this.view.omen = undefined;
 		this.inCave = dark;
+		// The other side of the cave is painted in a quiet moment, so nobody waits for it at the door.
+		const other = this.land(region, !dark);
+		const paint = () => this.walk.land.region === region && this.view.paint(other, this.time);
+		if (typeof requestIdleCallback === 'undefined') setTimeout(paint, 1500);
+		else requestIdleCallback(paint, { timeout: 4000 });
 		this.here = undefined;
 	}
 
@@ -653,10 +702,12 @@ export class Game {
 	private stepMap(dt: number) {
 		const { walk, view } = this;
 		view.step(dt);
+		if (this.strolls) return walk.step(dt);
 		if (this.mode !== 'walk') return;
 		if (this.line && (this.quietIn -= dt) < 0) this.line = '';
 		// The map moves under a finger that stays, so look again where it points.
 		if (this.finger && (this.lookAgain -= dt) < 0) this.pointTo(this.finger);
+		walk.running = this.running !== this.shift;
 		walk.step(dt);
 		if (walk.tile.kind === 'door') return void this.through();
 		const { place } = walk.tile;
@@ -678,12 +729,28 @@ export class Game {
 	/** Through the mouth of the cave and out again. */
 	private async through() {
 		const { region, dark } = this.walk.land;
+		const running = this.walk.running;
 		this.hold();
+		// The trainer goes on walking while the picture closes, and is already on the way when it opens.
+		const stroll = (far: number) => {
+			const { me } = this.walk;
+			this.walk.running = running;
+			this.walk.path = [[me.x, me.y + far]];
+			this.strolls = true;
+		};
+		this.say('');
+		stroll(dark ? 30 : -30);
 		await this.wipe(true);
 		this.enterLand(region, !dark, dark ? this.land(region, false).mouth : undefined);
+		this.walk.me.y += dark ? -34 : 44;
+		stroll(dark ? 34 : -44);
 		this.view.draw();
-		this.trail(dark ? 'Fresh air again' : PLACES.Cave.news);
+		// The new map is on the screen before it opens, so the first frame of the opening does not wait for it.
+		await new Promise(requestAnimationFrame);
 		await this.wipe(false);
+		while (this.walk.path.length && !calm) await sleep(30);
+		this.strolls = false;
+		this.trail(dark ? 'Fresh air again' : PLACES.Cave.news);
 	}
 
 	/** Nothing moves and no button is there, because the story goes on by itself. */
@@ -718,7 +785,12 @@ export class Game {
 		else if (this.mode === 'walk' && !this.dialog) this.walk.keys.add(way);
 	}
 
+	hurry(down: boolean) {
+		this.shift = down;
+	}
+
 	stopWalking() {
+		this.shift = false;
 		this.finger = undefined;
 		this.walk.stop();
 	}
@@ -836,6 +908,7 @@ export class Game {
 		const mine = this.trip;
 		const fresh = !this.seen.has(foe.speciesId);
 		this.foe = foe;
+		this.inBox = foe.inBox ?? 0;
 		this.known = foe.id;
 		this.throws = 0;
 		this.seen.add(foe.speciesId);
@@ -1017,7 +1090,7 @@ export class Game {
 			wild.style.visibility = 'hidden';
 			await sleep(700);
 			for (const one of wild.getAnimations()) one.cancel();
-			return this.comeBack(foe.isLegend ? 'The light is gone. It comes near again in an hour' : `${foe.name} is out there somewhere`);
+			return this.comeBack(foe.isLegend ? 'The light is gone. Walk on, and maybe you see it again' : `${foe.name} is out there somewhere`);
 		}
 		void move(wild, [{ transform: 'scale(0)', filter: 'brightness(6)' }, { transform: 'scale(1.08)', filter: 'brightness(1)', offset: 0.7 }, { transform: 'none', filter: 'none' }], 320);
 		if (outcome === 'Lost') this.say(`${foe.name} is still here`, 'Your connection dropped, so that throw did not count. Throw again');
@@ -1038,7 +1111,8 @@ export class Game {
 		const { speciesId, name, level, isShiny, isLegend, isRare } = foe;
 		// The catch counts without a code too. The card asks for it again when the player saves the picture.
 		const [code] = await Promise.all([this.codeOf(pokemonId).catch(() => undefined), sleep(calm ? 200 : 750)]);
-		this.prize = { pokemonId, speciesId, name, level, isShiny, isLegend, isRare, trainerName, trainerId, caughtAt: new Date(), story, code };
+		const { type1, type2, place } = this.species.get(speciesId)!;
+		this.prize = { pokemonId, speciesId, name, level, isShiny, isLegend, isRare, type1, type2, place, trainerName, trainerId, look: lookOf(this.passport), caughtAt: new Date(), story, code };
 		this.dialog = 'card';
 	}
 
@@ -1049,6 +1123,14 @@ export class Game {
 	/** The code on the picture. It throws when the connection drops. */
 	async needCode() {
 		if (this.prize && !this.prize.code) this.prize = { ...this.prize, code: await this.codeOf(this.prize.pokemonId) };
+		return this.prize!;
+	}
+
+	/** The card of one from the box, the same as on the day when it was caught. */
+	async cardOf(pokemonId: string): Promise<Prize> {
+		const card = await api<Card>(`/cards/${await this.codeOf(pokemonId)}`);
+		const isMine = card.trainerId === this.passport!.trainerId;
+		return { ...printOf(card), pokemonId, look: isMine ? lookOf(this.passport) : undefined, story: `Caught by ${isMine ? 'you' : card.caughtBy}. Anybody can check its code` };
 	}
 
 	closeCard() {
@@ -1092,11 +1174,11 @@ export class Game {
 		if (this.wildWidth) wild.style.width = `${this.wildWidth * this.scene.cell}px`;
 	}
 
-	private async wipe(shut: boolean) {
+	private async wipe(shut: boolean, duration = 440) {
 		const what = this.stage.world;
 		const [x, y] = this.view.onScreen(this.walk.me.x, this.walk.me.y - 8);
 		const [big, none] = [`circle(150% at ${x}px ${y}px)`, `circle(0 at ${x}px ${y}px)`];
-		await what.animate({ clipPath: shut ? [big, none] : [none, big] }, { duration: calm ? 1 : 440, easing: shut ? 'cubic-bezier(.7, 0, .84, 0)' : 'cubic-bezier(.16, 1, .3, 1)', fill: shut ? 'forwards' : 'none' }).finished;
+		await what.animate({ clipPath: shut ? [big, none] : [none, big] }, { duration: calm ? 1 : duration, easing: shut ? 'cubic-bezier(.7, 0, .84, 0)' : 'cubic-bezier(.16, 1, .3, 1)', fill: shut ? 'forwards' : 'none' }).finished;
 		if (!shut) for (const one of what.getAnimations()) one.cancel();
 	}
 

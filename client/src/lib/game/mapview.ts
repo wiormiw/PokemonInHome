@@ -1,9 +1,11 @@
 import { type Bit, curtains, drawBits, stepBits } from './bits.ts';
+import { drawBoat, drawOars, paintBoat } from './boat.ts';
 import { cornerOf } from './camera.ts';
 import { deepColor, paintGround } from './ground.ts';
-import type { Spot } from './land.ts';
+import type { Land, Spot } from './land.ts';
 import { lit, type Time } from './light.ts';
-import { calm, dot, hash, type Ink, pen, sheet } from './pixels.ts';
+import { calm, disc, dot, hash, type Ink, pen, sheet } from './pixels.ts';
+import type { Facing } from './tailor.ts';
 import { drawTrainer, lookOf, type Pose } from './trainer.ts';
 import { TILE, type Walk } from './walk.ts';
 
@@ -11,11 +13,18 @@ const EYES = '#ffe98a';
 /** The lights that show the way to a legend. */
 export type Omen = { lights: [number, number][]; i: number; since: number };
 
+const WAYS: Record<Facing, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
 /** Draws the map around the trainer. */
 export class MapView {
 	private readonly c: CanvasRenderingContext2D;
 	private readonly dark = sheet(1, 1);
+	private hole?: OffscreenCanvas;
 	private pictures!: ReturnType<typeof paintGround>;
+	/** The outside and the cave of the region, so the second visit does not paint them again. */
+	private readonly painted = new Map<Land, { time: Time; pictures: ReturnType<typeof paintGround> }>();
+	private readonly boats = new Map<string, ReturnType<typeof paintBoat>>();
+	private strides = 0;
 	private time: Time = 'day';
 	readonly bits: Bit[] = [];
 	/** The corner of the map that is at the corner of the screen. */
@@ -37,7 +46,18 @@ export class MapView {
 	show(walk: Walk, time: Time) {
 		this.walk = walk;
 		this.time = time;
-		this.pictures = paintGround(walk.land, time);
+		this.strides = 0;
+		this.pictures = this.paint(walk.land, time);
+	}
+
+	/** Paints a map before somebody goes there, or gives back the one that is ready. */
+	paint(land: Land, time: Time) {
+		const ready = this.painted.get(land);
+		if (ready?.time === time) return ready.pictures;
+		for (const old of this.painted.keys()) if (old.region !== land.region) this.painted.delete(old);
+		const pictures = paintGround(land, time);
+		this.painted.set(land, { time, pictures });
+		return pictures;
 	}
 
 	resize(width: number, height: number) {
@@ -63,6 +83,19 @@ export class MapView {
 	step(dt: number) {
 		this.clock += dt;
 		stepBits(this.bits, dt, 60);
+		// Something flies up each time that a foot or a hand comes down.
+		const strides = Math.floor(this.walk.stride * 2);
+		if (strides !== this.strides && strides && !calm) this.kick();
+		this.strides = strides;
+	}
+
+	private kick() {
+		const { me, move, facing, tile } = this.walk;
+		if (move !== 'run' && move !== 'swim') return;
+		const [a, b] = WAYS[facing];
+		const color = this.light(move === 'swim' ? '#f2fdff' : tile.kind === 'tuft' ? '#bfe08a' : tile.place === 'Meadow' || tile.place === 'Forest' || tile.place === 'Town' ? '#cfe0a0' : '#f0e2bc');
+		for (let i = 0; i < 4; i++)
+			this.bits.push({ x: me.x - a * (move === 'swim' ? 14 : 4) + Math.random() * 8 - 4, y: me.y - b * (move === 'swim' ? 10 : 3), vx: -a * 22 + Math.random() * 20 - 10, vy: -14 - Math.random() * 16, life: 0.42, size: move === 'run' && i < 2 ? 2 : 1, color });
 	}
 
 	draw() {
@@ -74,10 +107,13 @@ export class MapView {
 		dot(c, this.light(deepColor(land.region)), 0, 0, w, h);
 		this.picture(this.pictures.ground, cx, cy, w, h);
 		this.waves(cx, cy, w, h);
+		if (land.mouth) this.torches((land.mouth[0] + 0.5) * TILE - cx, (land.mouth[1] - 1) * TILE - cy);
 		const spots = omen ? [] : land.spots.filter((spot) => Math.abs(spot.x - cx - w / 2) < w && Math.abs(spot.y - cy - h / 2) < h);
-		for (const spot of spots) if (spot.y <= me.y) this.spot(spot, spot.x - cx, spot.y - cy);
+		// A shadow in the deep water is below the boat, also when it is nearer.
+		const isBelow = (spot: Spot) => spot.place === 'Sea' || spot.y <= me.y;
+		for (const spot of spots) if (isBelow(spot)) this.spot(spot, spot.x - cx, spot.y - cy);
 		this.trainer(me.x - cx, me.y - cy);
-		for (const spot of spots) if (spot.y > me.y) this.spot(spot, spot.x - cx, spot.y - cy);
+		for (const spot of spots) if (!isBelow(spot)) this.spot(spot, spot.x - cx, spot.y - cy);
 		this.picture(this.pictures.tops, cx, cy, w, h);
 
 		if (land.dark) {
@@ -125,34 +161,87 @@ export class MapView {
 
 	private trainer(cx: number, cy: number) {
 		const { c, walk, clock, look } = this;
-		const { facing, stride } = walk;
-		const kind = walk.tile.kind;
+		const { facing, stride, move } = walk;
+		const { kind } = walk.tile;
 		const [x, y] = [Math.round(cx), Math.round(cy)];
-		const walking = stride > 0;
-		const pose: Pose = { facing, walking, time: walking ? stride : calm ? 0 : clock, night: this.time === 'night' };
+		const night = this.time === 'night';
+		const { dark, mouth } = walk.land;
+		const pose: Pose = { facing, move, lamp: dark, time: stride || (calm || move === 'row' ? 0 : move === 'float' ? clock * 0.5 : clock), night };
 
-		if (kind === 'deep') {
-			const up = calm ? 0 : Math.round(Math.sin(clock * 2.2));
-			dot(c, this.light('#bfe6f2'), x - 17, y + 4, 34, 1);
-			dot(c, this.light('#bfe6f2'), x - 13, y + 6, 26, 1);
-			drawTrainer(c, look, x, y + up + 6, { ...pose, walking: false, rows: 26 });
-			for (let j = 0; j < 8; j++) {
-				const w = 32 - j * 2 - (j > 5 ? 3 : 0);
-				dot(c, this.light(j === 0 ? '#e0b277' : j < 4 ? '#a5673a' : '#7c4a29'), x - (w >> 1), y + up - 4 + j, w, 1);
-			}
-			return;
-		}
+		if (kind === 'deep') return this.boat(x, y, pose);
 		if (kind === 'shallow') {
-			drawTrainer(c, look, x, y + 5, { ...pose, rows: 28 });
-			dot(c, '#e9fbff', x - 8, y + 1, 16, 1);
+			this.wake(x, y, stride > 0, 7, 8);
+			const [a, b] = WAYS[facing];
+			// The feet kick up foam behind. Who comes nearer hides it with the head.
+			const foam = () => {
+				if (!stride || calm) return;
+				for (let i = 0; i < 4; i++) {
+					const beat = Math.sin(stride * Math.PI * 4 + i * 1.6);
+					const out = (i - 1.5) * 4;
+					dot(c, this.light('#f2fdff'), Math.round(x - a * (12 + i * 2) + b * out), Math.round(y - 1 - b * (b > 0 ? 13 : 9) - Math.max(0, beat) * 4 + a * (i % 2)), 2, 2);
+				}
+			};
+			if (b > 0) foam();
+			// The body shows through the water, and only the head, the shoulders and the arms are above it.
+			c.globalAlpha = 0.45;
+			drawTrainer(c, look, x, y + 9, pose);
+			c.globalAlpha = 1;
+			drawTrainer(c, look, x, y + 9, { ...pose, rows: 23 });
+			if (b <= 0) foam();
+			const wide = 9 + (calm ? 0 : Math.round(Math.sin(clock * 3)));
+			dot(c, this.light('#e9fbff'), x - wide, y - 1, wide * 2, 1);
+			dot(c, this.light('#b4e6ee'), x - wide + 3, y + 1, wide * 2 - 6, 1);
 			return;
 		}
+		// Who goes into the mouth of the cave walks out of the light.
+		if (kind === 'door' && mouth) c.globalAlpha = Math.max(0, Math.min(1, 1.15 - ((mouth[1] - 1) * TILE - walk.me.y) / 26));
 		// The high grass hides the feet.
 		if (kind === 'tuft') return drawTrainer(c, look, x, y + 1, { ...pose, rows: 29 });
 		c.fillStyle = 'rgb(0 0 0 / .24)';
 		c.fillRect(x - 7, y - 2, 14, 4);
 		c.fillRect(x - 5, y - 3, 10, 6);
 		drawTrainer(c, look, x, y + 1, pose);
+		c.globalAlpha = 1;
+	}
+
+	/** The trainer sits in it, and rows when it moves. */
+	private boat(x: number, y: number, pose: Pose) {
+		const { c, look, clock, walk } = this;
+		const facing = walk.facing;
+		const light = (color: string) => this.light(color);
+		const key = `${facing} ${this.time}`;
+		if (!this.boats.has(key)) this.boats.set(key, paintBoat(facing, light, !!pose.night));
+		const { behind, front } = this.boats.get(key)!;
+		const turned = facing === 'left' || facing === 'right';
+		const at = y - 4 + (calm ? 0 : Math.round(Math.sin(clock * 2.2)));
+		this.wake(x, y + (turned ? 6 : 4), walk.stride > 0, turned ? 26 : 11, turned ? 22 : 20);
+		drawOars(c, x, at, facing, walk.stride, light, true);
+		drawBoat(c, behind, x, at);
+		drawTrainer(c, look, x, at + (turned ? 7 : 5), pose);
+		drawBoat(c, front, x, at);
+		drawOars(c, x, at, facing, walk.stride, light, false);
+	}
+
+	/** Rings around who is still, and two lines of foam behind who moves. */
+	private wake(x: number, y: number, moves: boolean, wide: number, long: number) {
+		const { c, clock } = this;
+		const [a, b] = WAYS[this.walk.facing];
+		const foam = this.light('#e9fbff');
+		for (let i = 0; i < 4; i++) {
+			const k = calm ? 0.3 : (clock * (moves ? 1.3 : 0.35) + i / 4) % 1;
+			c.globalAlpha = (1 - k) * 0.8;
+			if (moves) for (const side of [-1, 1]) {
+				const [back, out] = [long * 0.7 + k * 26, (a ? 4 : wide * 0.8) + k * 9];
+				dot(c, foam, Math.round(x - a * back + b * side * out) - 2, Math.round(y - b * back + a * side * out), a ? 5 : 3, 1);
+			} else if (i < 2) {
+				const r = wide + 1 + k * 7;
+				for (const side of [-1, 1]) {
+					dot(c, foam, Math.round(x + side * r) - 2, y, 4, 1);
+					dot(c, foam, Math.round(x - r * 0.5), Math.round(y + side * r * 0.3) + 2, Math.round(r), 1);
+				}
+			}
+		}
+		c.globalAlpha = 1;
 	}
 
 	/** Eyes blink. */
@@ -183,15 +272,26 @@ export class MapView {
 			c.globalAlpha = 1;
 			if (Math.sin(clock * 2 + spot.seed) > 0) dot(c, this.light('#1d5b80'), x - 3, y - 1, 6, 2);
 		} else if (spot.place === 'Sea') {
+			// Only a shadow under the water, because anybody can live there. It changes its form a little, and air comes up from it.
 			const sx = x + (calm ? 0 : Math.round(Math.sin(clock * 0.8 + spot.seed) * 5));
-			const shadow = this.light('#1c4f74');
-			[12, 20, 25, 28, 28, 26, 21, 13].forEach((w, i) => dot(c, shadow, sx - (w >> 1), y + i - 4, w, 1));
-			dot(c, shadow, sx + 12, y - 4, 5, 3);
-			dot(c, shadow, sx + 12, y + 1, 5, 3);
-			if (Math.sin(clock * 1.1 + spot.seed) > -0.2) {
-				for (let j = 0; j < 7; j++) dot(c, this.light('#24323f'), sx - 3 + (j >> 1), y - 4 - j + Math.round(shake * 0.3), 7 - j, 1);
-				dot(c, this.light('#e3f6fb'), sx - 6, y - 3, 13, 1);
+			const beat = calm ? 0 : Math.sin(clock * 1.7 * near + spot.seed);
+			for (const [ink, more] of [['#2a6a94', 3], ['#1c4f74', 0]] as const) {
+				const [w, h] = [12 + beat + more, 8 - beat * 0.6 + more * 0.7];
+				for (let j = Math.ceil(-h); j < h; j++) {
+					const half = Math.round(Math.sqrt(1 - (j / h) ** 2) * w + Math.sin(j * 0.9 + clock * 2) * 0.8);
+					dot(c, this.light(ink), sx - half, y + j, half * 2, 1);
+				}
 			}
+			for (let i = 0; i < 3; i++) {
+				const k = calm ? 0.4 : (clock * 0.6 * near + i / 3 + spot.seed) % 1;
+				c.globalAlpha = 1 - k;
+				const size = k > 0.6 ? 2 : 1;
+				dot(c, this.light('#e3f6fb'), sx - 5 + i * 5 + Math.round(Math.sin(k * 9 + i) * 1.5), y - 2 - Math.round(k * 13), size, size);
+			}
+			c.globalAlpha = 0.55;
+			const ring = 15 + Math.round(((clock * 0.5 + spot.seed) % 1) * 6);
+			for (const side of [-1, 1]) dot(c, this.light('#9fd4ea'), sx + side * ring - 2, y, 4, 1);
+			c.globalAlpha = 1;
 		} else if (spot.place === 'Cave') {
 			dot(c, '#0b0a12', x - 7, y - 7, 14, 10);
 			dot(c, '#0b0a12', x - 5, y - 9, 10, 13);
@@ -217,30 +317,62 @@ export class MapView {
 		}
 	}
 
-	/** In the cave there is only the light of a lamp. The eyes in the dark are drawn after it. */
+	/** In the cave there is only the lamp in the hand. The eyes in the dark are drawn after it. */
 	private lamp(w: number, h: number, x: number, y: number) {
-		const c: Ink = this.dark;
-		// A new size also clears the canvas.
-		c.canvas.width = w;
-		c.canvas.height = h;
-		dot(c, 'rgb(9 8 14 / .93)', 0, 0, w, h);
-		c.globalCompositeOperation = 'destination-out';
-		for (const r of [66, 52, 40, 28]) {
-			const R = r + (calm ? 0 : Math.sin(this.clock * 5 + r) * 1.2);
-			for (let b = -r; b <= r; b += 2) {
-				const a = Math.sqrt(Math.max(0, R * R - b * b));
-				dot(c, 'rgb(0 0 0 / .42)', Math.round(x - a), Math.round(y - 6 + b), Math.round(a * 2), 2);
-			}
+		const { c, clock } = this;
+		const [a, b] = WAYS[this.walk.facing];
+		const [X, Y] = [x + (a ? a * 7 : b * 6), y - 9];
+		const d: Ink = this.dark;
+		if (d.canvas.width !== w || d.canvas.height !== h) [d.canvas.width, d.canvas.height] = [w, h];
+		// The hole in the dark is painted one time. Each frame only puts it at the lamp, a little bigger or smaller.
+		this.hole ??= (() => {
+			const one = sheet(200, 200);
+			for (const r of [92, 74, 56, 38]) disc(one, 'rgb(0 0 0 / .44)', 100, 100, r);
+			return one.canvas;
+		})();
+		const R = Math.round(100 + (calm ? 0 : Math.sin(clock * 5) * 1.6 + Math.sin(clock * 13.7) * 1.1));
+		d.globalCompositeOperation = 'copy';
+		dot(d, 'rgb(9 8 14 / .94)', 0, 0, w, h);
+		d.globalCompositeOperation = 'destination-out';
+		d.drawImage(this.hole, Math.round(X) - R, Math.round(Y) - R, R * 2, R * 2);
+		c.drawImage(d.canvas, 0, 0);
+		// A warm light, strong at the lamp, and dust in it.
+		c.globalCompositeOperation = 'lighter';
+		for (const [r, ink] of [[46, 'rgb(255 170 60 / .04)'], [26, 'rgb(255 180 70 / .05)'], [9, 'rgb(255 210 120 / .14)']] as const) disc(c, ink, Math.round(X), Math.round(Y), r + Math.round(R - 100));
+		for (let i = 0; i < 9; i++) {
+			const k = calm ? hash(i) : (clock * (0.05 + hash(i, 2) * 0.06) + hash(i)) % 1;
+			c.globalAlpha = Math.sin(k * Math.PI) * 0.6;
+			dot(c, '#ffd98a', Math.round(X + (hash(i, 3) - 0.5) * 84 + Math.sin(clock * 0.8 + i) * 4), Math.round(Y + 30 - k * 64));
 		}
-		this.c.drawImage(c.canvas, 0, 0);
+		c.globalAlpha = 1;
+		c.globalCompositeOperation = 'source-over';
+	}
+
+	/** The fire beside the mouth of the cave. */
+	private torches(x: number, y: number) {
+		const { c, clock } = this;
+		if (x < -80 || x > this.canvas.width + 80 || y < -20 || y > this.canvas.height + 80) return;
+		for (const side of [-1, 1]) {
+			const X = Math.round(x + side * 41);
+			const Y = Math.round(y) - 29;
+			const beat = calm ? 0 : Math.sin(clock * 11 + side) + Math.sin(clock * 17.3 + side * 2);
+			c.globalCompositeOperation = 'lighter';
+			for (const r of [24, 15]) disc(c, 'rgb(255 150 40 / .07)', X, Y - 4, r + Math.round(beat));
+			c.globalCompositeOperation = 'source-over';
+			for (const [ink, w, h] of [['#e2572f', 4, 11], ['#ff9a2e', 3, 8], ['#ffe27a', 2, 5]] as const)
+				for (let j = 0; j < h + Math.round(beat * 0.7); j++) {
+					const half = Math.max(1, Math.round(w * (1 - j / (h + 2))));
+					dot(c, ink, X - half + Math.round(Math.sin(clock * 9 + j * 0.7 + side) * (j / h)), Y - j, half * 2, 1);
+				}
+		}
 	}
 
 	/** Daylight falls in at the way out, so it can be seen before the lamp reaches it. */
 	private daylight(cx: number, cy: number) {
 		const [ex, ey] = this.walk.land.exit!;
-		const [X, Y] = [Math.round((ex + 0.5) * TILE - cx), (ey + 1) * TILE - cy];
+		const [X, Y] = [Math.round((ex + 0.5) * TILE - cx), (ey + 2) * TILE - cy];
 		const color = this.time === 'night' ? '#9fc0ea' : this.time === 'dusk' ? '#ffb98a' : '#fff3c4';
-		for (const [wide, tall, a] of [[62, 92, 0.1], [48, 70, 0.12], [34, 48, 0.16], [24, 24, 0.3]]) {
+		for (const [wide, tall, a] of [[104, 104, 0.1], [90, 80, 0.12], [78, 54, 0.15], [66, 28, 0.24]]) {
 			this.c.globalAlpha = a * (this.time === 'night' ? 0.5 : 1);
 			for (let j = 0; j < tall; j += 2) {
 				const w = Math.round(wide * (0.45 + (0.55 * j) / tall));

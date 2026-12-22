@@ -160,9 +160,9 @@
 				</li>
 			{/each}
 		</ul>
-		<div class="act more"><button class="quiet" onclick={() => game.openDialog('news')}>What your friends did</button></div>
-		{#if game.trades && game.trades.open.length + game.trades.closed.length}<div class="act more"><button class="quiet" onclick={() => game.openDialog('trades')}>Your trades{game.trades.open.length ? `, ${game.trades.open.length} open` : ''}</button></div>{/if}
-		{#if game.record?.finished.length}<div class="act more"><button class="quiet" onclick={() => game.openDialog('battles')}>Battle log, {game.record.won} won and {game.record.lost} lost</button></div>{/if}
+		<div class="act more"><button class="quiet" onclick={() => game.openDialog('news')}>What your friends did<kbd aria-hidden="true">N</kbd></button></div>
+		{#if game.trades && game.trades.open.length + game.trades.closed.length}<div class="act more"><button class="quiet" onclick={() => game.openDialog('trades')}>Your trades{game.trades.open.length ? `, ${game.trades.open.length} open` : ''}<kbd aria-hidden="true">T</kbd></button></div>{/if}
+		{#if game.record?.finished.length}<div class="act more"><button class="quiet" onclick={() => game.openDialog('battles')}>Battle log, {game.record.won} won and {game.record.lost} lost<kbd aria-hidden="true">L</kbd></button></div>{/if}
 		<form onsubmit={invite}>
 			<label>Name or trainer ID<input bind:value={who} maxlength="20" autocomplete="off" autocapitalize="none" /></label>
 			<button class="quiet" disabled={busy}>Ask</button>

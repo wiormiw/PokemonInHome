@@ -42,7 +42,7 @@
 			c.fillStyle = 'rgb(0 0 0 / .25)';
 			c.fillRect(w / 2 - 13, h - 7, 26, 5);
 			c.fillRect(w / 2 - 10, h - 8, 20, 7);
-			drawTrainer(c, look, w / 2, h - 3, { size: 'big', facing: TURNS[turn], walking: !calm, time: calm ? 0 : now / 1400 });
+			drawTrainer(c, look, w / 2, h - 3, { size: 'big', facing: TURNS[turn], move: calm ? 'stand' : 'walk', time: calm ? 0 : now / 1000 });
 			frame = requestAnimationFrame(draw);
 		};
 		frame = requestAnimationFrame(draw);
@@ -111,7 +111,7 @@
 </Sheet>
 
 <style>
-	.mirror { position: sticky; top: -24px; z-index: 2; display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 18px; align-items: center; margin: -24px -20px 14px; padding: 20px 20px 14px; background: var(--panel); }
+	.mirror { position: sticky; top: -14px; z-index: 2; display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 18px; align-items: center; margin: -14px -12px 14px; padding: 20px 20px 14px; background: var(--panel); }
 	.mirror canvas { width: 116px; height: 144px; background: linear-gradient(#a9d3dc 70%, #7fae6a 70%); clip-path: var(--notch); image-rendering: pixelated; }
 	.mirror p { margin: 6px 0 12px; color: var(--panel-muted); font-size: 1rem; line-height: 1.35; }
 	.mirror .quiet { padding: 0 8px; }

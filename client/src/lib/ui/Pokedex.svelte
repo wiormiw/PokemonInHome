@@ -33,7 +33,7 @@
 			</li>
 		{/each}
 	</ul>
-	<div class="sticky"><button class="go" onclick={() => game.closeDialog('pokedex')}>Back to the map</button></div>
+	<div class="sticky"><button class="go" onclick={() => game.closeDialog('pokedex')}>{game.way}</button></div>
 </Sheet>
 
 <style>

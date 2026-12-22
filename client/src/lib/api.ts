@@ -9,13 +9,13 @@ export type Types = { type1: string; type2?: string; cover: string };
 /** A legend has no place. */
 export type Species = { id: number; name: string; captureRate: number; region: Region; place?: Place } & Types;
 export type Pokedex = { entries: { speciesId: number; caughtAt?: string; hasShiny: boolean }[] };
-export type Encounter = { id: string; speciesId: number; level: number; expiresAt: string; isShiny: boolean };
+export type Encounter = { id: string; speciesId: number; level: number; expiresAt: string; isShiny: boolean; /** How many of the same kind I have. */ inBox?: number };
 /** 10% more of one stat and 10% less of another, or neither. */
 export type Nature = { name: string; more?: string; less?: string };
 /** Moves are only there for my own, and only after I chose. */
 export type Owned = { id: string; speciesId: number; level: number; caughtAt: string; isShiny: boolean; nickname?: string; originalTrainer: string; nature: Nature; moves?: Attack[] };
 export type Card = {
-	code: string; speciesId: number; speciesName: string; level: number; isShiny: boolean; isLegend: boolean; isRare: boolean;
+	code: string; speciesId: number; speciesName: string; level: number; isShiny: boolean; isLegend: boolean; isRare: boolean; type1: string; type2?: string; place?: Place;
 	caughtBy: string; trainerId: number; caughtAt: string; state: 'WithTrainer' | 'WithSomebodyElse' | 'Free';
 };
 

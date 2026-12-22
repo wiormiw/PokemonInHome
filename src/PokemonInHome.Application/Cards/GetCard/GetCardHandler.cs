@@ -20,6 +20,7 @@ internal sealed class GetCardHandler(DbContext db) : IQueryHandler<GetCardQuery,
             join species in db.Set<PokemonSpecies>() on pokemon.SpeciesId equals species.Id
             select new CardResponse(
                 code, species.Id.Value, species.Name, pokemon.Level, pokemon.IsShiny, species.Place == null, species.CaptureRate <= EncounterRules.RareCaptureRate,
+                species.Type1, species.Type2, species.Place,
                 trainer.Name.Value, trainer.TrainerId.Value, pokemon.CaughtAt,
                 pokemon.OwnerId == null ? CardState.Free : pokemon.OwnerId == pokemon.OriginalTrainerId ? CardState.WithTrainer : CardState.WithSomebodyElse))
             .SingleOrDefaultAsync(cancellationToken) is { } card

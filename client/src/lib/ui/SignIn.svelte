@@ -1,15 +1,16 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { api, ApiError, explain } from '#lib/api.ts';
 	import { REGION_WORDS, type Region } from '#lib/game/land.ts';
 	import { sprite } from '#lib/game/sprites.ts';
 	import Sheet from './Sheet.svelte';
 
-	let { ondone, onclose }: { ondone: (isNew: boolean) => void; onclose: () => void } = $props();
+	let { ondone, onclose, newcomer }: { ondone: (isNew: boolean) => void; onclose: () => void; newcomer: boolean } = $props();
 
 	const HOMES: { region: Region; first: number }[] = [{ region: 'Kanto', first: 1 }, { region: 'Johto', first: 152 }, { region: 'Hoenn', first: 252 }];
 	const FIELDS: Record<string, string> = { email: 'Email', password: 'Password', trainerName: 'Trainer name' };
 
-	let isNew = $state(true);
+	let isNew = $state(untrack(() => newcomer));
 	let busy = $state(false);
 	let trouble = $state('');
 	let email = $state('');
@@ -57,7 +58,7 @@
 	}
 </script>
 
-<Sheet labelledby="signName" {onclose}>
+<Sheet stays labelledby="signName" {onclose}>
 	<h2 id="signName">{isNew ? 'Who are you?' : isLost ? 'Lost your key?' : 'Welcome back'}</h2>
 	<p class="soft">{isNew ? 'Your Pokémon need to know where you live' : isLost ? 'We send you a link to choose a new password' : 'Your Pokémon are waiting'}</p>
 	<div class="pair tabs">

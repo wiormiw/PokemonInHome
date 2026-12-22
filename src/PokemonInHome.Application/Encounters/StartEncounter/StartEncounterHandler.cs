@@ -31,7 +31,8 @@ internal sealed class StartEncounterHandler(DbContext db, ICurrentUser user, Spe
         var level = command.Place is { } home && PlaceLevels.Of(home) is var (min, max) ? random.Next(min, max + 1) : EncounterRules.LegendLevel;
         var encounter = Encounter.Start(user.Id, new SpeciesId(species.Id), level, Ivs.Roll(random), now, random.NextDouble() < EncounterRules.ShinyChance, NatureRules.Roll(random));
         db.Add(encounter);
-        return new EncounterResponse(encounter.Id.Value, species.Id, level, encounter.ExpiresAt, encounter.IsShiny);
+        var inBox = await db.Set<OwnedPokemon>().CountAsync(one => one.OwnerId == user.Id && one.SpeciesId == encounter.SpeciesId, cancellationToken);
+        return new EncounterResponse(encounter.Id.Value, species.Id, level, encounter.ExpiresAt, encounter.IsShiny, inBox);
     }
 
     /// <summary>How many meetings in a row were in this place, since the last rare one. Nothing is saved for it.</summary>

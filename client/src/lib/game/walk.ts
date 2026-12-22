@@ -1,5 +1,6 @@
 import type { Kind, Land, Place, Spot } from './land.ts';
 import { pick } from './pixels.ts';
+import type { Move } from './tailor.ts';
 
 export const TILE = 16;
 export type Way = 'up' | 'down' | 'left' | 'right';
@@ -10,6 +11,9 @@ const HIDES: Record<Place, Kind[]> = {
 	Meadow: ['tuft'], Forest: ['tuft', 'floor'], Shore: ['shallow'], Sea: ['deep'], Mountain: ['floor'], Cave: ['floor'], Town: ['floor', 'flower']
 };
 const NEIGHBORS: Point[] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+
+/** Pixels in a second, first without running, and the pixels in one round of the legs or the arms. */
+const PACE = { walk: [68, 34], run: [116, 50], swim: [46, 34], fastSwim: [70, 38], row: [84, 62], fastRow: [122, 74] } as const;
 
 /** The words for a direction: "north", "southeast". */
 export function compass(dx: number, dy: number): string {
@@ -23,8 +27,9 @@ export class Walk {
 	path: Point[] = [];
 	keys = new Set<Way>();
 	facing: Way = 'down';
-	/** Seconds since the last stop. 0 when the trainer stands. */
+	/** Rounds of the legs or the arms since the last stop. 0 when the trainer stands. */
 	stride = 0;
+	running = false;
 
 	constructor(
 		readonly land: Land,
@@ -38,6 +43,13 @@ export class Walk {
 
 	get tile() {
 		return this.land.tiles[this.tileAt()];
+	}
+
+	get move(): Move {
+		const { kind } = this.tile;
+		if (kind === 'deep') return 'row';
+		if (kind === 'shallow') return this.stride ? 'swim' : 'float';
+		return this.stride ? (this.running ? 'run' : 'walk') : 'stand';
 	}
 
 	tileAt(x = this.me.x, y = this.me.y) {
@@ -119,7 +131,9 @@ export class Walk {
 
 	step(dt: number) {
 		const { me, keys } = this;
-		const pace = (this.tile.place === 'Sea' ? 84 : 68) * dt;
+		const { kind } = this.tile;
+		const [speed, round] = PACE[kind === 'deep' ? (this.running ? 'fastRow' : 'row') : kind === 'shallow' ? (this.running ? 'fastSwim' : 'swim') : this.running ? 'run' : 'walk'];
+		const pace = speed * dt;
 		let [dx, dy] = [0, 0];
 		const steered = keys.size > 0;
 		if (steered) {
@@ -142,7 +156,7 @@ export class Walk {
 			this.stride = 0;
 			return;
 		}
-		this.stride += dt;
+		this.stride += pace / round;
 		this.facing = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
 		if (!steered || this.free(me.x + dx, me.y)) me.x += dx;
 		if (!steered || this.free(me.x, me.y + dy)) me.y += dy;

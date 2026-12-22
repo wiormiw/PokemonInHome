@@ -1,6 +1,6 @@
 import type { TrainerLook } from '#lib/api.ts';
 import { hash, type Ink, sheet } from './pixels.ts';
-import { type Facing, PARTS, sew, type Size, SIZES } from './tailor.ts';
+import { type Facing, type Move, PARTS, sew, type Size, SIZES, STEPS } from './tailor.ts';
 
 export type Part = keyof TrainerLook;
 const PART_NAMES = Object.keys(PARTS) as Part[];
@@ -21,13 +21,13 @@ export const lookOf = (trainer?: { trainerId: number; look?: TrainerLook }): Tra
 
 const sewn = new Map<string, OffscreenCanvas>();
 /** Each frame is drawn one time, when somebody needs it. */
-function frame(look: TrainerLook, size: Size, facing: Facing, step: number, walking: boolean, night: boolean) {
-	const key = [...PART_NAMES.map((part) => look[part]), size, facing, step, walking, night].join();
+function frame(look: TrainerLook, size: Size, facing: Facing, move: Move, step: number, night: boolean, lamp: boolean) {
+	const key = [...PART_NAMES.map((part) => look[part]), size, facing, move, step, night, lamp].join();
 	const known = sewn.get(key);
 	if (known) return known;
 	const { w, h } = SIZES[size];
 	const c = sheet(w, h);
-	c.putImageData(new ImageData(new Uint8ClampedArray(sew(look, size, facing, step, walking).buffer), w, h), 0, 0);
+	c.putImageData(new ImageData(new Uint8ClampedArray(sew(look, size, facing, move, step, lamp).buffer), w, h), 0, 0);
 	if (night) {
 		c.globalCompositeOperation = 'source-atop';
 		c.fillStyle = 'rgb(8 24 44 / .28)';
@@ -39,14 +39,14 @@ function frame(look: TrainerLook, size: Size, facing: Facing, step: number, walk
 	return c.canvas;
 }
 
-export type Pose = { size?: Size; facing?: Facing; walking?: boolean; time?: number; night?: boolean; /** Only this much from the top, for somebody in the water. */ rows?: number };
+export type Pose = { size?: Size; facing?: Facing; move?: Move; /** Seconds for who stands, else rounds of the legs or the arms. */ time?: number; night?: boolean; /** With a lamp in the hand. */ lamp?: boolean; /** Only this much from the top, for somebody in the water. */ rows?: number };
 
 /** A whole trainer with the feet at y. */
-export function drawTrainer(c: Ink, look: TrainerLook, x: number, y: number, { size = 'small', facing = 'down', walking = false, time = 0, night = false, rows }: Pose = {}) {
+export function drawTrainer(c: Ink, look: TrainerLook, x: number, y: number, { size = 'small', facing = 'down', move = 'stand', time = 0, night = false, lamp = false, rows }: Pose = {}) {
 	const { w, h } = SIZES[size];
-	const step = Math.floor(time * (walking ? 8 : 2.5)) % 4;
+	const step = Math.floor(time * (move === 'stand' ? 2.5 : STEPS[move])) % STEPS[move];
 	const tall = rows ?? h;
-	c.drawImage(frame(look, size, facing, step, walking, night), 0, 0, w, tall, Math.round(x) - w / 2, Math.round(y) - h + (size === 'big' ? 4 : 2), w, tall);
+	c.drawImage(frame(look, size, facing, move, step, night, lamp), 0, 0, w, tall, Math.round(x) - w / 2, Math.round(y) - h + (size === 'big' ? 4 : 2), w, tall);
 }
 
 export const FACE = 36;

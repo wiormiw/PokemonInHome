@@ -20,6 +20,8 @@ export class Scene {
 	private clock = 0;
 	private readonly pokes: { x: number; y: number; power: number }[] = [];
 	private readonly bits: Bit[] = [];
+	/** Each place is painted one time for a size of the window. It takes a quarter of a second, and that is a jump on the screen. */
+	private readonly painted = new Map<string, [sky: OffscreenCanvasRenderingContext2D, land: OffscreenCanvasRenderingContext2D]>();
 	W = 1;
 	H = 1;
 	/** Screen pixels for one pixel of the picture. */
@@ -51,17 +53,26 @@ export class Scene {
 			canvas.width = this.W;
 			canvas.height = this.H;
 		}
-		this.paintSky();
-		this.paintLand();
+		this.painted.clear();
+		this.paint();
 		this.draw();
+	}
+
+	private paint() {
+		const key = [this.place, this.time, this.aura].join();
+		if (!this.painted.has(key)) {
+			this.paintSky();
+			this.paintLand();
+			this.painted.set(key, [this.sky, this.land]);
+		}
+		[this.sky, this.land] = this.painted.get(key)!;
 	}
 
 	show(place: Place, time: Time, aura = false): Palette {
 		Object.assign(this, { place, time, aura });
 		this.colors = palette(time, place, aura);
 		this.pokes.length = this.bits.length = 0;
-		this.paintSky();
-		this.paintLand();
+		this.paint();
 		this.draw();
 		return this.colors;
 	}

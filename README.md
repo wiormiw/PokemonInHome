@@ -6,12 +6,18 @@ Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and tra
 
 | | |
 |---|---|
-| ![A rare Castform shows itself in the meadow](docs/images/encounter.png) | ![Rayquaza against Hoppip in the battle room](docs/images/battle.png) |
+| ![A rare Croconaw in the meadow, with 3 of its kind in the box](docs/images/encounter.png) | ![Croconaw against Hoppip in the battle room](docs/images/battle.png) |
 | **Meet** Pokémon where they live, and throw | **Fight** with a friend, live |
+| ![A trainer in a rowing boat on the deep water](docs/images/boat.png) | ![A trainer with a lamp in a dark cave](docs/images/cave.png) |
+| **Swim and row.** The strong ones live in the deep water | **Bring a lamp.** In the cave you see only eyes |
+| ![A ship on the way to Hoenn](docs/images/trip.png) | ![The start menu, with Pokémon that visit it](docs/images/start.png) |
+| **Travel** to another region, by ship or by plane | **Pause** with Esc. Different Pokémon visit the menu |
 | ![The Pokédex of Hoenn, with 74 of 135 caught](docs/images/pokedex.png) | ![The box, with 103 Pokémon](docs/images/box.png) |
 | **Fill** the Pokédex, one region at a time | **Keep** everything you caught in the box |
-| ![The trainer card, with catches, battles and team](docs/images/trainer-card.png) | ![The card of a caught Jirachi](docs/images/catch-card.png) |
-| **Save** your trainer card | **Share** a catch. Its code proves that it is real |
+| ![Eight trading cards, from Common to Secret rare](docs/images/cards.png) | ![The trainer card, with catches, battles and team](docs/images/trainer-card.png) |
+| **Collect** trading cards. Rarity, colors and level decide how a card looks, and its code proves that it is real | **Save** your trainer card |
+
+Keys: arrows or WASD to walk, Shift or R to run, C to follow the compass, Esc to pause. P, B, K, F, L, T and N open the passport, box, Pokédex, friends, battle log, trades and news.
 
 The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade, fight, chat and share gifts with friends, and read their news. The people who run the game have their own client in `admin/`. The mobile app comes later.
 
@@ -113,7 +119,7 @@ The processor starts right after a commit (`OutboxSignal`), and also looks each 
 - `GET /api/passport` has the trainer ID and the open regions. When **more than half of the species of each open region** is caught, `POST /api/passport/travel` can open one more. The way back is always free.
 - `GET /api/passport/record` has the first day, all catches (also of Pokémon that were released or given away), shinies, legends and trades. The client draws the trainer card with it, a picture to save.
 - `GET /api/pokedex` has the numbers for all 386 species and for each region.
-- **Legends have no place.** They come near when a trainer caught enough different species of the region (Kanto: one for each 25). `GET /api/encounters/legend` says if one is near, and not which one. `POST /api/encounters/legend` meets it. One that gets away comes back after an hour.
+- **Legends have no place.** They come near when a trainer caught enough different species of the region (Kanto: one for each 25). `GET /api/encounters/legend` says if one is near, and not which one. `POST /api/encounters/legend` meets it. After that, only luck brings one: each meeting has a chance of 1 in 200 for each legend that is earned and not caught, and it stays for 5 meetings. No clock promises one.
 
 ## Rare Pokémon
 

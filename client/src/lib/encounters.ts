@@ -25,7 +25,7 @@ export async function active(): Promise<Encounter | undefined> {
 
 /**
  * Asks the server who is there.
- * `again` is for a second try after a lost answer: somebody can stand there already, and a legend comes only once in an hour.
+ * `again` is for a second try after a lost answer: somebody can stand there already, and a legend does not wait long.
  * `known` is the last one that the player met, so that one is not new.
  */
 export async function look(where: Place | 'Legend', { again = false, known }: { again?: boolean; known?: string } = {}): Promise<Encounter> {

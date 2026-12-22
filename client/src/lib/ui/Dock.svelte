@@ -8,8 +8,8 @@
 	const what = $derived(game.lights ? 'lights' : 'nearest sound');
 </script>
 
-{#snippet item(name: IconName, label: string, key: string, act: () => void, news = '')}
-	<button class="tile" onclick={act} aria-keyshortcuts={key}>
+{#snippet item(name: IconName, label: string, key: string, act: () => void, news = '', pressed?: boolean)}
+	<button class="tile" onclick={act} aria-keyshortcuts={key} aria-pressed={pressed}>
 		<canvas width="14" height="14" aria-hidden="true" {@attach icon(name)}></canvas>{label}
 		<kbd aria-hidden="true">{key}</kbd>
 		{#if news}<i role="img" aria-label={news}></i>{/if}
@@ -25,6 +25,7 @@
 	</nav>
 	<div class="lead">
 		{#if game.inCave}{@render item('door', 'Way out', 'O', () => game.wayOut())}{/if}
+		{@render item('run', 'Run', 'R', () => (game.running = !game.running), '', game.running)}
 		<button class="compass" onclick={() => game.follow()} aria-label={game.toward ? `Follow the ${what}, to the ${game.toward}` : 'It is quiet here'} title={`Follow the ${what} (C)`} aria-keyshortcuts="C">
 			<canvas width={COMPASS} height={COMPASS} {@attach (canvas) => drawCompass(pen(canvas), game.bearing, game.close)}></canvas>
 		</button>
@@ -41,6 +42,8 @@
 	canvas { display: block; image-rendering: pixelated; }
 	.tile { display: grid; justify-items: center; gap: 6px; min-width: 68px; padding: 9px 10px 8px; background: var(--panel); clip-path: var(--notch); font: 400 1rem/1 var(--body); }
 	.tile canvas { width: 28px; height: 28px; }
+	.tile[aria-pressed='true'] { background: var(--sun); color: var(--sun-ink); }
+	.tile[aria-pressed='true'] kbd { color: inherit; }
 	.compass { padding: 0; background: none; border-radius: 50%; }
 	.compass canvas { width: 84px; height: 84px; }
 	.compass:focus-visible { outline-offset: 2px; }
@@ -55,6 +58,6 @@
 		.lead .tile { min-width: 72px; }
 	}
 	i { position: absolute; top: 7px; right: 9px; width: 10px; height: 10px; background: var(--sun); }
-	@media (hover: hover) { .tile:hover { background: var(--panel-2); } .tile:hover canvas, .compass:hover canvas { translate: 0 -2px; } }
+	@media (hover: hover) { .tile:not([aria-pressed='true']):hover { background: var(--panel-2); } .tile:hover canvas, .compass:hover canvas { translate: 0 -2px; } }
 	@media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
