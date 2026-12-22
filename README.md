@@ -2,7 +2,7 @@
 
 Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and trade and fight with trainers that you know, live.
 
-The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex. Friends, chat, trades and battles have an API but no screen yet, and the mobile app comes after them.
+The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and fight with friends. News, gifts, trades and chat have an API but no screen yet, and the mobile app comes after them.
 
 This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
 
@@ -20,6 +20,9 @@ dotnet test --solution PokemonInHome.slnx
 
 # The client: types and tests.
 cd client && pnpm install && pnpm check && pnpm test
+
+# A second trainer to fight with when you play alone. It stays online until you stop it.
+cd client && pnpm rival YourTrainerName
 ```
 
 For the API alone, use `src/PokemonInHome.Api/PokemonInHome.Api.http`, or open the API reference at `http://localhost:5080/scalar`.

@@ -1,4 +1,4 @@
-import { api, ApiError, type Encounter, explain, type Passport, type Pokedex, post, type Species } from '#lib/api.ts';
+import { api, ApiError, type BattleSummary, type Encounter, explain, type Friend, type Passport, type Pokedex, post, type Species } from '#lib/api.ts';
 import { active, look, settle, type Throw, throwBall } from '#lib/encounters.ts';
 import { listen } from '#lib/live.ts';
 import type { Prize } from './card.ts';
@@ -6,13 +6,13 @@ import { isRare } from './kinds.ts';
 import { type Land, makeCave, makeLand, type Place, type Region, REGION_WORDS, type Spot } from './land.ts';
 import { type Time, timeNow } from './light.ts';
 import { MapView } from './mapview.ts';
-import { calm, pick, sleep } from './pixels.ts';
+import { calm, move, pick, sleep } from './pixels.ts';
 import { Scene } from './scene.ts';
 import { loadSprite } from './sprites.ts';
 import { compass, TILE, Walk, type Way } from './walk.ts';
 
-type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost';
-type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex';
+type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost' | 'battle';
+type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends';
 type Foe = Encounter & { name: string; isLegend: boolean; isRare: boolean };
 type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasElement; front: HTMLCanvasElement; wild: HTMLImageElement; ball: HTMLElement; bubble: HTMLElement };
 /** What stays on the device. Everything else comes from the server. `known` is the last Pokémon that was met. */
@@ -59,6 +59,15 @@ export class Game {
 	passport = $state.raw<Passport>();
 	pokedex = $state.raw<Pokedex>();
 	species = $state.raw(new Map<number, Species>());
+	friends = $state.raw<Friend[]>([]);
+	/** The challenges and the battle that are open. */
+	battles = $state.raw<BattleSummary[]>([]);
+	/** The battle on the screen. */
+	fight = $state<string>();
+	/** Goes up when something happened in a battle. */
+	battleNews = $state(0);
+	/** The challenges that wait for me. */
+	calls = $derived(this.battles.filter((one) => one.state === 'Pending' && one.opponent === this.passport?.trainerName));
 	prize = $state.raw<Prize>();
 	/** The color of words that stand on the scene. */
 	ink = $state('#eaf4f0');
@@ -89,6 +98,9 @@ export class Game {
 	private hangUp?: () => void;
 	/** Goes up with each question about the passport, so an old answer does not win over a newer one. */
 	private reading = 0;
+	private meeting = 0;
+	/** The battle that the player saw to its end. */
+	private fought?: string;
 
 	private get walk() {
 		return this.view.walk;
@@ -132,7 +144,8 @@ export class Game {
 			this.caught.clear();
 			this.learn();
 			this.hangUp?.();
-			this.hangUp = listen({ PokedexChanged: this.reread, GiftReceived: this.gifted }, this.reread);
+			this.hangUp = listen({ PokedexChanged: this.reread, GiftReceived: this.gifted, FriendsChanged: this.reread, BattleChallenged: this.reread, BattleChanged: this.battleMoved }, this.battleMoved);
+			this.reread();
 			const kept = this.kept();
 			this.known = kept?.known;
 			this.waiting = waiting?.id === this.known ? undefined : waiting;
@@ -218,7 +231,56 @@ export class Game {
 		if (this.mode === 'walk') this.learn();
 	}
 
-	private readonly reread = () => void this.refresh().catch(() => {});
+	readonly reread = () => {
+		void this.refresh().catch(() => {});
+		void this.callFriends().catch(() => {});
+	};
+
+	private readonly battleMoved = () => {
+		this.battleNews++;
+		this.reread();
+	};
+
+	/** The friends, their questions, and the battles. */
+	private async callFriends() {
+		const mine = ++this.meeting;
+		const [friends, { open }] = await Promise.all([api<Friend[]>('/friends'), api<{ open: BattleSummary[] }>('/battles')]);
+		if (mine !== this.meeting) return;
+		const known = new Set([...this.calls.map((one) => one.id), ...this.asking().map((one) => one.trainerName)]);
+		this.friends = friends;
+		this.battles = open;
+		const call = this.calls.find((one) => !known.has(one.id));
+		const question = this.asking().find((one) => !known.has(one.trainerName));
+		if (this.mode === 'walk' && (call || question)) this.whisper(call ? `${call.challenger} wants to fight with you` : `${question!.trainerName} wants to know you`);
+		this.enterFight();
+	}
+
+	private asking() {
+		return this.friends.filter((one) => one.state === 'AskedYou');
+	}
+
+	/** Somebody waits for an answer. */
+	get isAsked() {
+		return this.calls.length + this.asking().length > 0;
+	}
+
+	/** A battle that runs has 60 seconds for a turn, so it opens by itself. A catch comes first. */
+	private enterFight() {
+		const active = this.battles.find((one) => one.state === 'Active' && one.id !== this.fought);
+		if (!active || this.mode !== 'walk') return;
+		this.trip++;
+		this.hold();
+		this.mode = 'battle';
+		this.dialog = null;
+		this.fight = active.id;
+	}
+
+	endFight(line: string) {
+		this.fought = this.fight;
+		this.fight = undefined;
+		this.trail(line);
+		this.reread();
+	}
 
 	private readonly gifted = () => {
 		this.gift = true;
@@ -261,6 +323,10 @@ export class Game {
 	private leave(head: string, line: string) {
 		this.trip++;
 		this.reading++;
+		this.meeting++;
+		this.friends = [];
+		this.battles = [];
+		this.fight = undefined;
 		this.hangUp?.();
 		this.dialog = null;
 		this.gift = false;
@@ -371,6 +437,7 @@ export class Game {
 		this.show('');
 		this.save();
 		void this.sense();
+		this.enterFight();
 	}
 
 	/** Words over the trainer. They stay as long as it takes to read them. */
@@ -794,6 +861,7 @@ export class Game {
 
 	/** One moment of the world. */
 	step(dt: number) {
+		if (this.fight) return;
 		if (this.onMap) {
 			this.stepMap(dt);
 			this.view.draw();
@@ -849,6 +917,3 @@ export class Game {
 		}
 	}
 }
-
-const move = (el: HTMLElement, frames: Keyframe[], duration: number, easing = 'ease-out') =>
-	el.animate(frames, { duration: calm ? 1 : duration, easing, fill: 'forwards' }).finished;

@@ -30,5 +30,8 @@ export const disc = (c: Ink, color: string, cx: number, cy: number, r: number, f
 	}
 };
 
+export const move = (el: HTMLElement, frames: Keyframe[], duration: number, easing = 'ease-out') =>
+	el.animate(frames, { duration: calm ? 1 : duration, easing, fill: 'forwards' }).finished;
+
 export const pen = (canvas: HTMLCanvasElement) => canvas.getContext('2d')!;
 export const sheet = (w: number, h: number) => new OffscreenCanvas(w, h).getContext('2d')!;

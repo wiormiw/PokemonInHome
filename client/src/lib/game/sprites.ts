@@ -4,9 +4,9 @@ import { calm, dot, pen } from './pixels.ts';
 const FROM = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/';
 
 /** The rare colors have the same file names in another folder. */
-export const sprite = (id: number, { shiny = false, moving = false } = {}) => {
+export const sprite = (id: number, { shiny = false, moving = false, back = false } = {}) => {
 	const alive = moving && !calm;
-	return `${FROM}${alive ? 'animated/' : ''}${shiny ? 'shiny/' : ''}${id}.${alive ? 'gif' : 'png'}`;
+	return `${FROM}${alive ? 'animated/' : ''}${back ? 'back/' : ''}${shiny ? 'shiny/' : ''}${id}.${alive ? 'gif' : 'png'}`;
 };
 
 /** A dark shape for a picture that does not come. The game goes on without it. */
@@ -20,8 +20,8 @@ function shape() {
 	return canvas.toDataURL();
 }
 
-export async function loadSprite(image: HTMLImageElement, id: number, shiny: boolean) {
-	for (const src of [sprite(id, { shiny, moving: true }), sprite(id, { shiny }), shape()]) {
+export async function loadSprite(image: HTMLImageElement, id: number, shiny: boolean, back = false) {
+	for (const src of [sprite(id, { shiny, moving: true, back }), sprite(id, { shiny, back }), shape()]) {
 		image.src = src;
 		const late = new Promise<boolean>((done) => setTimeout(done, 8000, false));
 		if (await Promise.race([image.decode().then(() => true, () => false), late])) return;

@@ -12,6 +12,16 @@ export type Card = {
 	caughtBy: string; trainerId: number; caughtAt: string; state: 'WithTrainer' | 'WithSomebodyElse' | 'Free';
 };
 
+export type Friend = { trainerName: string; trainerId: number; state: 'Friend' | 'Asked' | 'AskedYou'; isOnline: boolean };
+type BattleState = 'Pending' | 'Active' | 'Finished' | 'Declined' | 'Expired';
+export type BattleSummary = { id: string; state: BattleState; challenger: string; opponent: string };
+export type Fighter = { slot: number; pokemonId: string; speciesId: number; type1: string; type2?: string; hp: number; maxHp: number; isShiny: boolean };
+export type BattleSide = { trainer: string; ready: boolean; activeSlot: number; team: Fighter[] };
+export type TurnEvent = { kind: 'Attack' | 'Faint' | 'Switch'; byChallenger: boolean; slot: number; type?: string; damage?: number; effectiveness?: number; missed?: boolean };
+/** Without a winner at the end it is a draw. */
+export type Battle = { id: string; state: BattleState; turn: number; deadline: string; challenger: BattleSide; opponent: BattleSide; winner?: string; lastTurn: TurnEvent[] };
+export type BattleAction = 'Quick' | 'Primary' | 'Secondary' | 'SwitchTo1' | 'SwitchTo2' | 'SwitchTo3';
+
 /** Longer than the 10 seconds that the server gives itself, so a late answer is still heard. */
 const PATIENCE = 20_000;
 

@@ -5,15 +5,17 @@
 	import { Game } from '#lib/game/game.svelte.ts';
 	import { calm, pen } from '#lib/game/pixels.ts';
 	import type { Way } from '#lib/game/walk.ts';
+	import BattleRoom from '#lib/ui/BattleRoom.svelte';
 	import Box from '#lib/ui/Box.svelte';
 	import CatchCard from '#lib/ui/CatchCard.svelte';
 	import Dock from '#lib/ui/Dock.svelte';
+	import Friends from '#lib/ui/Friends.svelte';
 	import Passport from '#lib/ui/Passport.svelte';
 	import Pokedex from '#lib/ui/Pokedex.svelte';
 	import SignIn from '#lib/ui/SignIn.svelte';
 
 	const KEYS: Record<string, Way> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-	const SCREENS = { p: 'passport', b: 'box', k: 'pokedex' } as const;
+	const SCREENS = { p: 'passport', b: 'box', k: 'pokedex', f: 'friends' } as const;
 	const FRAME = 30;
 	const game = new Game();
 	let world: HTMLElement, back: HTMLCanvasElement, front: HTMLCanvasElement, map: HTMLCanvasElement, wild: HTMLImageElement, ball: HTMLButtonElement, ballInk: HTMLCanvasElement, bubble: HTMLElement;
@@ -72,7 +74,7 @@
 <svelte:window onkeydown={(event) => key(event, true)} onkeyup={(event) => key(event, false)} onblur={() => game.stopWalking()} onresize={() => game.resize()} onpagehide={() => game.save()} />
 <svelte:document onvisibilitychange={() => document.hidden && game.save()} />
 
-<main style:--ink={game.ink}>
+<main style:--ink={game.ink} inert={!!game.fight}>
 	<!-- Everything here also works with the buttons and the keyboard. -->
 	<div class="world" bind:this={world} role="presentation" onpointerdown={(event) => game.pointer(event)} onpointermove={(event) => game.pointer(event)} onpointerup={(event) => game.pointer(event)} onpointercancel={(event) => game.pointer(event)}>
 		<canvas class="layer" bind:this={back} aria-hidden="true"></canvas>
@@ -103,6 +105,8 @@
 	</div>
 </main>
 
+{#if game.fight}<BattleRoom {game} id={game.fight} />{/if}
+
 {#if game.dialog === 'sign'}
 	<SignIn ondone={(isNew) => game.signedIn(isNew)} onclose={() => game.dialog === 'sign' && (game.dialog = null)} />
 {:else if game.dialog === 'card' && game.prize}
@@ -113,6 +117,8 @@
 	<Box {game} />
 {:else if game.dialog === 'pokedex' && game.passport}
 	<Pokedex {game} />
+{:else if game.dialog === 'friends' && game.passport}
+	<Friends {game} />
 {/if}
 
 <style>

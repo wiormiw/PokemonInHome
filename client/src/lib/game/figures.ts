@@ -8,10 +8,24 @@ export const TRAINER = {
 };
 export const COLORS: Record<string, string> = { y: '#ffd23f', o: '#d99a14', h: '#4a2f1f', s: '#f0c39a', k: '#1b1d22', w: '#f4f6f2', r: '#c8503c', n: '#2b4a78' };
 
+/** Other colors for some letters. */
+export type Look = Record<string, string>;
+const HATS: Look[] = [{ y: '#4f8fb8', o: '#2f6688' }, { y: '#7cb85a', o: '#4f8a3a' }, { y: '#d2705c', o: '#9e4636' }, { y: '#d98fb0', o: '#a65c80' }, { y: '#a9b0bd', o: '#6d7280' }];
+/** The hat of another trainer, always the same one for the same number. */
+export const lookOf = (trainerId: number) => HATS[trainerId % HATS.length];
+
+/** A whole trainer from the side, with the feet at y. */
+export function drawTrainer(c: Ink, x: number, y: number, left: boolean, look: Look) {
+	const inks = { ...COLORS, ...look };
+	TRAINER.side.forEach((row, j) => [...row].forEach((letter, i) => inks[letter] && dot(c, inks[letter], x - 6 + (left ? 11 - i : i), y - 15 + j)));
+	for (const leg of [3, 7]) dot(c, '#23262e', x - 6 + leg, y - 3, 2, 3);
+}
+
 /** The head and the shoulders, at the bottom of a small canvas. */
-export function drawFace(c: Ink) {
+export function drawFace(c: Ink, look: Look = {}) {
+	const inks = { ...COLORS, ...look };
 	const left = (c.canvas.width - 12) >> 1;
-	TRAINER.down.slice(0, 11).forEach((row, y) => [...row].forEach((letter, x) => COLORS[letter] && dot(c, COLORS[letter], x + left, y + c.canvas.height - 11)));
+	TRAINER.down.slice(0, 11).forEach((row, y) => [...row].forEach((letter, x) => inks[letter] && dot(c, inks[letter], x + left, y + c.canvas.height - 11)));
 }
 
 /** A small pixel star, the mark of a shiny one. */
@@ -34,6 +48,7 @@ export function drawBall(c: Ink) {
 }
 
 const ICONS = {
+	friends: TRAINER.down.map((row) => row.replaceAll('y', 'b').replaceAll('o', 'n')),
 	passport: ['.mmmmmmmmmm.', 'dmmmmmmmmmmm', 'dmmmmmmmmmmm', 'dmmmmyymmmmm', 'dmmmymmymmmm', 'dmmymyymymmm', 'dmmymyymymmm', 'dmmmymmymmmm', 'dmmmmyymmmmm', 'dmmmmmmmmmmm', 'dmmyyyyyymmm', 'dmmmmmmmmmmm', 'dmmmmmmmmmmm', '.wwwwwwwwww.'],
 	pokedex: ['.eeeeeeeeee.', 'ewbbwemeyefe', 'ebbbbeeeeeee', 'ewbbweeeeeee', 'eeeeeeeeeeee', 'dddddddddddd', 'eeeeeeeeeeee', 'ewwwwwwwwwwe', 'ewllllllllwe', 'ewllllllllwe', 'ewllllllllwe', 'ewwwwwwwwwwe', 'ekkeeeeeyyee', '.eeeeeeeeee.'],
 	door: ['....aaaa....', '..aaaaaaaa..', '.aaaccccaaa.', '.aaccccccaa.', 'aacccnncccaa', 'aaccnnnnccaa', 'aacnnnnnncaa', 'aacccnncccaa', 'aacccnncccaa', 'aacccnncccaa', 'aaccccccccaa', 'aaccccccccaa']

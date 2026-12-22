@@ -21,6 +21,7 @@
 		{@render item('passport', 'Passport', 'P', () => game.openDialog('passport'), game.passport?.canOpenRegion ? 'A stamp is ready' : '')}
 		{@render item('box', 'Box', 'B', () => game.openDialog('box'), game.gift ? 'A gift is here' : '')}
 		{@render item('pokedex', 'Pokédex', 'K', () => game.openDialog('pokedex'))}
+		{@render item('friends', 'Friends', 'F', () => game.openDialog('friends'), game.isAsked ? 'Somebody asks you something' : '')}
 	</nav>
 	<div class="lead">
 		{#if game.inCave}{@render item('door', 'Way out', 'O', () => game.wayOut())}{/if}
@@ -45,6 +46,14 @@
 	.compass:focus-visible { outline-offset: 2px; }
 	kbd { position: absolute; top: 6px; left: 9px; color: var(--panel-muted); font: 400 .8125rem/1 var(--body); }
 	@media (pointer: coarse) { kbd { display: none; } }
+	/* Four tiles and the compass do not fit next to each other on a phone. */
+	@media (max-width: 460px) {
+		.dock { flex-direction: column-reverse; align-items: stretch; gap: 8px; }
+		nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+		.tile { min-width: 0; }
+		.lead { grid-auto-flow: column; justify-content: end; align-items: end; }
+		.lead .tile { min-width: 72px; }
+	}
 	i { position: absolute; top: 7px; right: 9px; width: 10px; height: 10px; background: var(--sun); }
 	@media (hover: hover) { .tile:hover { background: var(--panel-2); } .tile:hover canvas, .compass:hover canvas { translate: 0 -2px; } }
 	@media (prefers-reduced-motion: reduce) { button { transition: none; } }

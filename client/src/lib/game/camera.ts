@@ -1,5 +1,5 @@
 /** What the words at the top and the buttons at the bottom cover, in pixels of the screen. The trainer never stands there. */
-export const CLEAR = { top: 210, bottom: 160 };
+export const CLEAR = { top: 210, bottom: 190 };
 
 type Size = { width: number; height: number };
 
