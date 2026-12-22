@@ -2,7 +2,7 @@
 
 Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and trade and fight with trainers that you know, live.
 
-The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: walk, meet, throw, catch, and share the card. The Pokédex, friends, trades and battles have an API but no screen yet, and the mobile app comes after them.
+The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex. Friends, chat, trades and battles have an API but no screen yet, and the mobile app comes after them.
 
 This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
 
@@ -49,6 +49,7 @@ client/src/
   lib/game/game.svelte.ts         The whole game as one state machine: walk, bump, throw, catch, and every lost connection
   lib/game/                       The world: the map, the walk, the light and the drawings. Plain canvas, no game engine
   lib/encounters.ts               What to do when an answer is lost. It never throws twice for one ball
+  lib/live.ts                     The SignalR connection. The game works without it, only the news comes later
   routes/card/                    Says if a shared card is real. Works without an account
 tools/FetchSpecies.cs             Made the species data. The game never calls PokeAPI.
 deploy/                           Dockerfile (API with the client, and the migration bundle) and compose

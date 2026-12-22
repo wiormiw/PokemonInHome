@@ -1,16 +1,12 @@
 <script lang="ts">
 	import { api, ApiError, explain } from '#lib/api.ts';
-	import type { Region } from '#lib/game/land.ts';
+	import { REGION_WORDS, type Region } from '#lib/game/land.ts';
 	import { sprite } from '#lib/game/sprites.ts';
 	import Sheet from './Sheet.svelte';
 
 	let { ondone, onclose }: { ondone: (isNew: boolean) => void; onclose: () => void } = $props();
 
-	const HOMES: { region: Region; first: number; text: string }[] = [
-		{ region: 'Kanto', first: 1, text: 'Green hills, and the sea in the east' },
-		{ region: 'Johto', first: 152, text: 'Old forests and red leaves' },
-		{ region: 'Hoenn', first: 252, text: 'Warm islands and a lot of water' }
-	];
+	const HOMES: { region: Region; first: number }[] = [{ region: 'Kanto', first: 1 }, { region: 'Johto', first: 152 }, { region: 'Hoenn', first: 252 }];
 	const FIELDS: Record<string, string> = { email: 'Email', password: 'Password', trainerName: 'Trainer name' };
 
 	let isNew = $state(true);
@@ -69,10 +65,10 @@
 		{#if isNew}
 			<fieldset>
 				<legend>Where is home?</legend>
-				{#each HOMES as { region, first, text } (region)}
+				{#each HOMES as { region, first } (region)}
 					<label class="home">
 						<input type="radio" name="hometown" value={region} bind:group={hometown} />
-						<span><b>{region}</b>{text}</span>
+						<span><b>{region}</b>{REGION_WORDS[region]}</span>
 						<span class="starters">{#each [0, 3, 6] as i (i)}<img src={sprite(first + i)} alt="" width="54" height="54" />{/each}</span>
 					</label>
 				{/each}
@@ -85,7 +81,6 @@
 
 <style>
 	.tabs { margin-bottom: 18px; }
-	.tabs [aria-pressed='true'] { background: var(--panel-ink); color: var(--panel); }
 	form, fieldset { display: grid; gap: 14px; }
 	fieldset { gap: 6px; padding: 0; border: 0; }
 	legend { margin-bottom: 6px; }

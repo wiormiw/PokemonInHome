@@ -1,22 +1,27 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import { BALL, drawBall } from '#lib/game/figures.ts';
 	import { Game } from '#lib/game/game.svelte.ts';
-	import { spacedId } from '#lib/game/kinds.ts';
-	import { pen } from '#lib/game/pixels.ts';
+	import { calm, pen } from '#lib/game/pixels.ts';
 	import type { Way } from '#lib/game/walk.ts';
+	import Box from '#lib/ui/Box.svelte';
 	import CatchCard from '#lib/ui/CatchCard.svelte';
+	import Dock from '#lib/ui/Dock.svelte';
+	import Passport from '#lib/ui/Passport.svelte';
+	import Pokedex from '#lib/ui/Pokedex.svelte';
 	import SignIn from '#lib/ui/SignIn.svelte';
 
 	const KEYS: Record<string, Way> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+	const SCREENS = { p: 'passport', b: 'box', k: 'pokedex' } as const;
 	const FRAME = 30;
 	const game = new Game();
-	let world: HTMLElement, back: HTMLCanvasElement, front: HTMLCanvasElement, map: HTMLCanvasElement, wild: HTMLImageElement, ball: HTMLButtonElement, ballInk: HTMLCanvasElement;
+	let world: HTMLElement, back: HTMLCanvasElement, front: HTMLCanvasElement, map: HTMLCanvasElement, wild: HTMLImageElement, ball: HTMLButtonElement, ballInk: HTMLCanvasElement, bubble: HTMLElement;
 	let grabbed: number | undefined;
 
 	onMount(() => {
 		drawBall(pen(ballInk));
-		game.mount({ world, back, front, map, wild, ball });
+		game.mount({ world, back, front, map, wild, ball, bubble });
 		let last = performance.now();
 		// The browser stops this by itself when nobody looks.
 		let next = requestAnimationFrame(function frame(now) {
@@ -29,10 +34,23 @@
 	});
 
 	function key(event: KeyboardEvent, down: boolean) {
+		if (event.ctrlKey || event.metaKey || event.altKey) return;
+		if (down && !event.repeat && !(event.target instanceof HTMLInputElement)) shortcut(event.key.toLowerCase());
 		const way = KEYS[event.code];
-		if (!way || event.ctrlKey || event.metaKey || event.altKey) return;
+		if (!way) return;
 		game.key(way, down);
 		if (down && game.mode === 'walk' && !game.dialog) event.preventDefault();
+	}
+
+	/** The key of a screen also closes it. */
+	function shortcut(letter: string) {
+		if (letter in SCREENS) {
+			const screen = SCREENS[letter as keyof typeof SCREENS];
+			if (game.dialog === screen) game.closeDialog(screen);
+			else game.openDialog(screen);
+		} else if (game.dialog) return;
+		else if (letter === 'c') game.follow();
+		else if (letter === 'o') game.wayOut();
 	}
 
 	/** The ball follows the finger a little before it flies. */
@@ -54,7 +72,7 @@
 <svelte:window onkeydown={(event) => key(event, true)} onkeyup={(event) => key(event, false)} onblur={() => game.stopWalking()} onresize={() => game.resize()} onpagehide={() => game.save()} />
 <svelte:document onvisibilitychange={() => document.hidden && game.save()} />
 
-<main style:--ink={game.ink} class={{ 'on-map': game.onMap }}>
+<main style:--ink={game.ink}>
 	<!-- Everything here also works with the buttons and the keyboard. -->
 	<div class="world" bind:this={world} role="presentation" onpointerdown={(event) => game.pointer(event)} onpointermove={(event) => game.pointer(event)} onpointerup={(event) => game.pointer(event)} onpointercancel={(event) => game.pointer(event)}>
 		<canvas class="layer" bind:this={back} aria-hidden="true"></canvas>
@@ -66,24 +84,21 @@
 		</button>
 	</div>
 
+	<div class="bubble" bind:this={bubble} hidden={!game.onMap} aria-live="polite">
+		{#if game.onMap && (game.mode !== 'walk' || game.line)}
+			<p transition:fade={{ duration: calm ? 0 : 160 }}>{#if game.mode !== 'walk'}<b>{game.head}</b>{/if}{game.line}</p>
+		{/if}
+	</div>
 	<div class="ui">
-		<header>
-			{#if game.passport && game.mode === 'walk'}
-				<details>
-					<summary>{game.passport.trainerName}</summary>
-					<div><p>Trainer {spacedId(game.passport.trainerId)}</p><button class="quiet" onclick={() => game.signOut()}>Sign out</button></div>
-				</details>
-			{/if}
-		</header>
-		<div class="talk" aria-live="polite"><h1>{game.head}</h1><p>{game.line}</p></div>
+		{#if game.onMap}
+			<h1 class="sign">{game.place.name}<small aria-label={`${game.place.count.replace('/', ' of ')} caught`}>{game.place.count}</small></h1>
+		{:else}
+			<div class="talk" aria-live="polite"><h1>{game.head}</h1><p>{game.line}</p></div>
+		{/if}
 		<div class="act">
 			{#if game.go}<button class="go" onclick={() => game.press()}>{game.go}</button>{/if}
-			{#if game.second}
-				<div class="pair">
-					<button class="quiet" onclick={() => game.pressSecond()}>{game.second}</button>
-					{#if game.mode === 'walk' && game.inCave}<button class="quiet" onclick={() => game.wayOut()}>Way out</button>{/if}
-				</div>
-			{/if}
+			{#if game.second}<button class="quiet" onclick={() => game.pressSecond()}>{game.second}</button>{/if}
+			{#if game.mode === 'walk'}<Dock {game} />{/if}
 		</div>
 	</div>
 </main>
@@ -92,6 +107,12 @@
 	<SignIn ondone={(isNew) => game.signedIn(isNew)} onclose={() => game.dialog === 'sign' && (game.dialog = null)} />
 {:else if game.dialog === 'card' && game.prize}
 	<CatchCard {game} prize={game.prize} />
+{:else if game.dialog === 'passport' && game.passport}
+	<Passport {game} />
+{:else if game.dialog === 'box' && game.passport}
+	<Box {game} />
+{:else if game.dialog === 'pokedex' && game.passport}
+	<Pokedex {game} />
 {/if}
 
 <style>
@@ -100,19 +121,17 @@
 	.wild { position: absolute; left: 50%; translate: -50% -100%; transform-origin: 50% 100%; image-rendering: pixelated; visibility: hidden; pointer-events: none; }
 	.ball { position: absolute; left: 50%; bottom: calc(132px + env(safe-area-inset-bottom)); translate: -50% 0; padding: 14px; border: 0; background: none; cursor: grab; touch-action: none; }
 	.ball canvas { display: block; width: 56px; image-rendering: pixelated; }
-	.ui { position: fixed; inset: 0; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; padding: calc(16px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom)); color: var(--ink); pointer-events: none; }
+	.ui { position: fixed; inset: 0; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: calc(16px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom)); color: var(--ink); pointer-events: none; }
 	.ui > * { width: 100%; max-width: 440px; }
-	.ui button, details { pointer-events: auto; }
-	header { min-height: 44px; }
-	details { position: relative; z-index: 2; width: fit-content; }
-	summary { display: flex; align-items: center; min-height: 44px; padding: 0 14px; list-style: none; cursor: pointer; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-weight: 600; }
-	summary::-webkit-details-marker { display: none; }
-	details > div { position: absolute; top: 50px; display: grid; gap: 12px; width: 232px; padding: 14px; background: var(--panel); color: var(--panel-ink); font-variant-numeric: tabular-nums; }
-	details .quiet { background: var(--panel-2); }
-	.talk { align-self: start; padding-top: clamp(20px, 6vh, 64px); }
+	.ui button { pointer-events: auto; }
+	.talk { align-self: start; padding-top: clamp(20px, 12vh, 108px); }
 	.talk p { max-width: 32ch; min-height: 3em; margin-top: 10px; }
-	.on-map .talk { justify-self: start; width: fit-content; margin: 12px 0 0 max(0px, (100% - 440px) / 2); padding: 12px 18px 14px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); }
-	.on-map h1 { font-size: 2rem; }
-	.on-map .talk p { min-height: 0; margin-top: 4px; color: var(--panel-muted); }
-	@media (max-height: 620px) { .talk { padding-top: 10px; } h1 { font-size: 2.5rem; } }
+	.sign { display: flex; align-items: baseline; gap: 10px; place-self: start; width: fit-content; padding: 8px 16px 9px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-size: 1.625rem; }
+	.sign small { color: var(--panel-muted); font: 400 1rem var(--body); font-variant-numeric: tabular-nums; }
+	.bubble { position: fixed; left: 0; top: 0; z-index: 1; width: max-content; max-width: min(260px, 100vw - 20px); pointer-events: none; }
+	.bubble p { position: relative; margin-bottom: 10px; padding: 9px 14px 10px; background: var(--panel-ink); color: var(--panel); font-size: 1rem; line-height: 1.35; text-align: center; text-wrap: balance; }
+	.bubble p::before { content: ''; position: absolute; inset: 3px -3px; z-index: -1; background: inherit; }
+	.bubble p::after { content: ''; position: absolute; left: calc(50% + var(--tail, 0px)); top: 100%; width: 12px; height: 9px; translate: -50% 0; background: inherit; clip-path: polygon(0 0, 100% 0, 100% 3px, 75% 3px, 75% 6px, 58% 6px, 58% 100%, 42% 100%, 42% 6px, 25% 6px, 25% 3px, 0 3px); }
+	.bubble b { display: block; font: 400 1.5rem/1.1 var(--display); }
+	@media (max-height: 620px) { .talk { padding-top: 10px; } .talk h1 { font-size: 2.5rem; } }
 </style>

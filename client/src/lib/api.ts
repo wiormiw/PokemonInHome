@@ -6,7 +6,7 @@ export type Passport = { trainerId: number; trainerName: string; hometown: Regio
 export type Species = { id: number; name: string; captureRate: number; region: Region; place?: Place };
 export type Pokedex = { entries: { speciesId: number; caughtAt?: string; hasShiny: boolean }[] };
 export type Encounter = { id: string; speciesId: number; level: number; expiresAt: string; isShiny: boolean };
-export type Owned = { id: string; speciesId: number; level: number; caughtAt: string; isShiny: boolean };
+export type Owned = { id: string; speciesId: number; level: number; caughtAt: string; isShiny: boolean; nickname?: string; originalTrainer: string };
 export type Card = {
 	code: string; speciesId: number; speciesName: string; level: number; isShiny: boolean; isLegend: boolean; isRare: boolean;
 	caughtBy: string; trainerId: number; caughtAt: string; state: 'WithTrainer' | 'WithSomebodyElse' | 'Free';

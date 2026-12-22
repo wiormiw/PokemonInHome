@@ -1,0 +1,161 @@
+<script lang="ts">
+	import { onMount, tick } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { api, type Owned, post } from '#lib/api.ts';
+	import { moreOf, release } from '#lib/collection.ts';
+	import type { Game } from '#lib/game/game.svelte.ts';
+	import { lawn } from '#lib/game/ground.ts';
+	import { longDate, spacedCode } from '#lib/game/kinds.ts';
+	import { timeNow } from '#lib/game/light.ts';
+	import { sprite } from '#lib/game/sprites.ts';
+	import Sheet from './Sheet.svelte';
+
+	let { game }: { game: Game } = $props();
+	const grass = $derived(`url(${lawn(game.passport!.region, timeNow())})`);
+	let list = $state.raw<Owned[]>([]);
+	let total = $state<number>();
+	let one = $state.raw<Owned>();
+	let line = $state('');
+	let nickname = $state('');
+	let code = $state('');
+	let asking = $state(false);
+	let busy = $state(false);
+	let head: HTMLHeadingElement;
+
+	const kind = (of: Owned) => game.species.get(of.speciesId)?.name ?? 'Pokémon';
+	const called = (of: Owned) => of.nickname ?? kind(of);
+	const level = (of: Owned) => `${of.isShiny ? 'Shiny, level' : 'Level'} ${of.level}`;
+	const count = $derived(total === undefined ? 'Calling everybody' : total ? `${total} Pokémon live here. There is always room for one more` : 'Nobody lives here yet. Go and catch the first one');
+	const about = (of: Owned) =>
+		`${of.nickname ? `${kind(of)}. ` : ''}${level(of)}. ${of.originalTrainer === game.passport!.trainerName ? 'You caught it' : `${of.originalTrainer} caught it`} on ${longDate(of.caughtAt)}`;
+
+	/** Runs one question to the server. The words say what went wrong, and nothing on the screen gets lost. */
+	async function ask(what: () => Promise<void>) {
+		if (busy) return;
+		busy = true;
+		line = '';
+		try {
+			await what();
+		} catch (error) {
+			line = game.trouble(error);
+		} finally {
+			busy = false;
+		}
+	}
+
+	const more = () =>
+		ask(async () => {
+			const next = list.length;
+			({ items: list, total } = await moreOf(list));
+			await tick();
+			// The button moved away from under the finger, so go on at the first new one.
+			if (next) document.querySelectorAll<HTMLElement>('.yard button')[next]?.focus();
+		});
+	onMount(more);
+
+	async function show(next?: Owned) {
+		const from = one;
+		one = next;
+		line = code = '';
+		asking = false;
+		nickname = next?.nickname ?? '';
+		await tick();
+		const button = next ? undefined : document.querySelector<HTMLElement>(`[data-id="${from?.id}"]`);
+		(button ?? head).focus();
+	}
+
+	const rename = (event: SubmitEvent) => {
+		event.preventDefault();
+		const before = one!;
+		return ask(async () => {
+			const name = nickname.trim();
+			await api(`/pokemon/${before.id}/nickname`, { nickname: name }, 'PUT');
+			const after = { ...before, nickname: name || undefined };
+			list = list.map((other) => (other.id === before.id ? after : other));
+			one = after;
+			line = name ? `It listens to ${name} now` : `It is only ${kind(after)} again`;
+		});
+	};
+
+	const letGo = () => {
+		const gone = one!;
+		return ask(async () => {
+			await release(gone.id);
+			list = list.filter((other) => other.id !== gone.id);
+			total!--;
+			await show();
+			line = `${called(gone)} looked back once, and then it was gone`;
+		});
+	};
+</script>
+
+<Sheet labelledby="boxName" onclose={() => game.closeDialog('box')}>
+	<h2 id="boxName" tabindex="-1" bind:this={head}>{one ? called(one) : 'Your box'}</h2>
+	<p class="soft" aria-live="polite">{line || (one ? (asking ? `${called(one)} goes back to the wild, for ever. You cannot undo this` : about(one)) : count)}</p>
+	{#if one}
+		<div class="portrait" style:background-image={grass}><img src={sprite(one.speciesId, { shiny: one.isShiny, moving: true })} alt={`${one.isShiny ? 'Shiny ' : ''}${kind(one)}`} /></div>
+		{#if asking}
+			<div class="act">
+				<button class="quiet" disabled={busy} onclick={letGo}>Let {called(one)} go</button>
+				<button class="go" disabled={busy} onclick={() => (asking = false)}>Keep it</button>
+			</div>
+		{:else}
+			<form onsubmit={rename}>
+				<label>Nickname<input bind:value={nickname} maxlength="20" placeholder={kind(one)} autocomplete="off" /></label>
+				<button class="quiet" disabled={busy}>Save name</button>
+			</form>
+			<div class="act">
+				{#if code}
+					<a class="quiet" href={resolve('/card/[[code]]', { code })} target="_blank">Open the card {spacedCode(code)}</a>
+				{:else}
+					<button class="quiet" disabled={busy} onclick={() => ask(async () => void ({ code } = await post<{ code: string }>(`/pokemon/${one!.id}/card`)))}>Its card, for everybody</button>
+				{/if}
+				{#if total! > 1}
+					<button class="quiet" disabled={busy} onclick={() => ((asking = true), (line = ''))}>Let it go</button>
+				{:else}
+					<p>It is your only one, so it stays with you</p>
+				{/if}
+			</div>
+		{/if}
+	{:else}
+		{#if list.length}
+			<ul class="yard" style:background-image={grass}>
+				{#each list as each (each.id)}
+					<li>
+						<button data-id={each.id} onclick={() => show(each)}>
+							<span class="stand"><img src={sprite(each.speciesId, { shiny: each.isShiny, moving: true })} alt="" loading="lazy" /></span>
+							<span class="sign">{called(each)}<small>{level(each)}</small></span>
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if total === undefined ? !busy : list.length < total}
+			<div class="act"><button class="quiet" disabled={busy} onclick={more}>{total === undefined ? 'Try again' : `Show more, ${total - list.length} are further back`}</button></div>
+		{/if}
+	{/if}
+	<div class="sticky">
+		{#if one}{#if !asking}<button class="go" onclick={() => show()}>Back to the box</button>{/if}{:else}<button class="go" onclick={() => game.closeDialog('box')}>Back to the map</button>{/if}
+	</div>
+</Sheet>
+
+<style>
+	h2:focus { outline: none; }
+	.yard, .portrait { background-size: 192px 192px; image-rendering: pixelated; }
+	.yard { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin: 0 -20px 14px; padding: 14px 10px 26px; list-style: none; }
+	.yard li:nth-child(3n + 2) { translate: 0 14px; }
+	.yard li:nth-child(4n) { translate: 4px 5px; }
+	.yard button { display: grid; justify-items: center; width: 100%; padding: 0 0 6px; border: 0; background: none; color: var(--panel-ink); cursor: pointer; }
+	.stand { display: grid; place-items: end center; width: 100%; height: 92px; }
+	.stand img { max-width: 112%; max-height: 92px; }
+	.sign { max-width: 100%; padding: 5px 10px 6px; background: var(--panel); clip-path: var(--notch); font-weight: 400; font-size: .9375rem; line-height: 1.2; overflow-wrap: anywhere; }
+	.sign small { display: block; color: var(--panel-muted); font-size: .875rem; }
+	@media (hover: hover) { .yard button:hover .sign { background: var(--panel-2); } }
+	.portrait { display: grid; place-items: end center; height: 208px; margin: 14px -20px 18px; padding-bottom: 28px; }
+	.portrait img { height: 150px; }
+	form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 14px; }
+	label { display: grid; gap: 4px; font-size: .9375rem; }
+	.act { margin-bottom: 14px; }
+	.act p { color: var(--panel-muted); }
+	.quiet:disabled { color: var(--panel-muted); cursor: default; }
+</style>

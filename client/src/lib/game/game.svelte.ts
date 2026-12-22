@@ -1,8 +1,9 @@
 import { api, ApiError, type Encounter, explain, type Passport, type Pokedex, post, type Species } from '#lib/api.ts';
 import { active, look, settle, type Throw, throwBall } from '#lib/encounters.ts';
+import { listen } from '#lib/live.ts';
 import type { Prize } from './card.ts';
 import { isRare } from './kinds.ts';
-import { type Land, makeCave, makeLand, type Place, type Region, type Spot } from './land.ts';
+import { type Land, makeCave, makeLand, type Place, type Region, REGION_WORDS, type Spot } from './land.ts';
 import { type Time, timeNow } from './light.ts';
 import { MapView } from './mapview.ts';
 import { calm, pick, sleep } from './pixels.ts';
@@ -11,8 +12,9 @@ import { loadSprite } from './sprites.ts';
 import { compass, TILE, Walk, type Way } from './walk.ts';
 
 type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost';
+type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex';
 type Foe = Encounter & { name: string; isLegend: boolean; isRare: boolean };
-type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasElement; front: HTMLCanvasElement; wild: HTMLImageElement; ball: HTMLElement };
+type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasElement; front: HTMLCanvasElement; wild: HTMLImageElement; ball: HTMLElement; bubble: HTMLElement };
 /** What stays on the device. Everything else comes from the server. `known` is the last Pokémon that was met. */
 type Kept = { region: Region; dark: boolean; tile: [number, number]; known?: string };
 
@@ -31,6 +33,7 @@ const WAITING: [number, string][] = [
 	[8000, 'Stay very still'],
 	[11500, 'Your connection is slow, but it is still there']
 ];
+const GIFT = 'A friend gave you a Pokémon. It is in your box';
 const GROWS_AGAIN = 10_000;
 
 /** The whole game on one screen: walk, bump, throw, catch. Only the server decides, and waiting stays inside the world. */
@@ -43,8 +46,19 @@ export class Game {
 	second = $state('');
 	onMap = $state(false);
 	inCave = $state(false);
-	dialog = $state<'sign' | 'card' | null>(null);
+	/** The sign in the corner of the map. */
+	place = $state({ name: '', count: '' });
+	/** Where the compass points: an angle, and the same as a word. Nothing when it is quiet. */
+	bearing = $state<number>();
+	toward = $state('');
+	close = $state(false);
+	lights = $state(false);
+	/** Somebody gave a Pokémon, and the player did not look into the box yet. */
+	gift = $state(false);
+	dialog = $state<Dialog | null>(null);
 	passport = $state.raw<Passport>();
+	pokedex = $state.raw<Pokedex>();
+	species = $state.raw(new Map<number, Species>());
 	prize = $state.raw<Prize>();
 	/** The color of words that stand on the scene. */
 	ink = $state('#eaf4f0');
@@ -53,7 +67,6 @@ export class Game {
 	private view!: MapView;
 	scene!: Scene;
 	private readonly lands = new Map<string, Land>();
-	private species = new Map<number, Species>();
 	private readonly seen = new Set<number>();
 	private readonly caught = new Set<number>();
 	private loaded!: Promise<boolean>;
@@ -65,11 +78,17 @@ export class Game {
 	private trip = 0;
 	private retry = () => {};
 	private here?: Place;
-	private hintIn = 0;
+	/** Seconds until the words over the trainer go away. */
+	private quietIn = 0;
+	private needleIn = 0;
+	private heard?: Spot;
 	private stayed = { place: '' as Place | '', times: 0 };
 	private finger?: { x: number; y: number };
 	private lookAgain = 0;
 	private time: Time = timeNow();
+	private hangUp?: () => void;
+	/** Goes up with each question about the passport, so an old answer does not win over a newer one. */
+	private reading = 0;
 
 	private get walk() {
 		return this.view.walk;
@@ -107,13 +126,13 @@ export class Game {
 		try {
 			const [passport, species, pokedex, waiting] = await Promise.all([api<Passport>('/passport'), api<Species[]>('/species'), api<Pokedex>('/pokedex'), active()]);
 			this.passport = passport;
+			this.pokedex = pokedex;
 			this.species = new Map(species.map((one) => [one.id, one]));
 			this.seen.clear();
 			this.caught.clear();
-			for (const { speciesId, caughtAt } of pokedex.entries) {
-				this.seen.add(speciesId);
-				if (caughtAt) this.caught.add(speciesId);
-			}
+			this.learn();
+			this.hangUp?.();
+			this.hangUp = listen({ PokedexChanged: this.reread, GiftReceived: this.gifted }, this.reread);
 			const kept = this.kept();
 			this.known = kept?.known;
 			this.waiting = waiting?.id === this.known ? undefined : waiting;
@@ -156,19 +175,95 @@ export class Game {
 		}
 	}
 
+	/** The words are for a failure. */
 	async signOut() {
 		try {
 			await post('/auth/logout');
 		} catch (error) {
-			return this.say(null, `${explain(error)}, so you are still signed in`);
+			return `${explain(error)}, so you are still signed in`;
 		}
 		this.save();
 		this.leave('See you soon', 'Everything waits here for you');
+		return '';
+	}
+
+	// ---------- Passport, box and Pokédex ----------
+
+	openDialog(dialog: Dialog) {
+		if (this.mode !== 'walk') return;
+		this.stopWalking();
+		if (dialog === 'box') this.gift = false;
+		this.dialog = dialog;
+	}
+
+	/** Also comes from a dialog that closes because another one took its place. */
+	closeDialog(dialog: Dialog) {
+		if (this.dialog === dialog) this.dialog = null;
+	}
+
+	/** The words for a question that failed in a dialog. */
+	trouble(error: unknown) {
+		if (error instanceof ApiError && error.status === 401) this.forget();
+		return explain(error);
+	}
+
+	/** What the server knows now about the passport and the Pokédex. */
+	async refresh() {
+		const mine = ++this.reading;
+		const [passport, pokedex] = await Promise.all([api<Passport>('/passport'), api<Pokedex>('/pokedex')]);
+		if (mine !== this.reading) return;
+		this.passport = passport;
+		this.pokedex = pokedex;
+		// In a meeting the words still need to know what was new, so then the map reads it later.
+		if (this.mode === 'walk') this.learn();
+	}
+
+	private readonly reread = () => void this.refresh().catch(() => {});
+
+	private readonly gifted = () => {
+		this.gift = true;
+		if (this.mode === 'walk') this.whisper(GIFT);
+	};
+
+	private learn() {
+		for (const { speciesId, caughtAt } of this.pokedex!.entries) {
+			this.seen.add(speciesId);
+			if (caughtAt) this.caught.add(speciesId);
+		}
+	}
+
+	/** Asks for the way. A second time does no harm, so a lost answer can be asked again. */
+	async travel(region: Region) {
+		// Nobody walks into something while the answer is on its way.
+		this.hold();
+		try {
+			await api('/passport/travel', { region });
+		} catch (error) {
+			this.trail();
+			throw error;
+		}
+		this.reading++;
+		this.passport = { ...this.passport!, region, openRegions: [...new Set([...this.passport!.openRegions, region])] };
+	}
+
+	async arrive(region: Region, isNew: boolean) {
+		this.dialog = null;
+		this.say(`On the way to ${region}`);
+		await this.wipe(true);
+		this.enterLand(region, false);
+		this.view.draw();
+		this.trail(isNew ? `${REGION_WORDS[region]}. Nobody here knows you yet` : 'Good to be back');
+		this.reread();
+		await this.wipe(false);
 	}
 
 	/** Back to the first screen, without a player. */
 	private leave(head: string, line: string) {
 		this.trip++;
+		this.reading++;
+		this.hangUp?.();
+		this.dialog = null;
+		this.gift = false;
 		this.passport = undefined;
 		this.loaded = Promise.resolve(false);
 		this.mode = 'start';
@@ -182,12 +277,14 @@ export class Game {
 		this.show("Let's go");
 	}
 
+	private forget() {
+		this.save();
+		this.leave('Who are you again?', 'It was a long time, so please sign in once more');
+	}
+
 	/** Each failure ends here: say what happened, and give one button. */
 	private fail(error: unknown, head: string, still: string, retry: () => void, second = '') {
-		if (error instanceof ApiError && error.status === 401) {
-			this.save();
-			return this.leave('Who are you again?', 'It was a long time, so please sign in once more');
-		}
+		if (error instanceof ApiError && error.status === 401) return this.forget();
 		this.lose(head, `${explain(error)}. ${still}`, retry, second);
 	}
 
@@ -217,13 +314,19 @@ export class Game {
 	}
 
 	pressSecond() {
-		const { omen } = this.view;
-		if (this.mode === 'walk') return omen ? this.walk.walkTo(...omen.lights[omen.i]) : this.walk.follow();
 		if (this.mode === 'meet') {
 			this.trip++;
 			return this.trail(this.foe!.isLegend ? 'The light is gone. It comes near again in an hour' : `${this.foe!.name} watches you go`);
 		}
 		this.stepBack();
+	}
+
+	/** Goes where the compass points. */
+	follow() {
+		const { omen } = this.view;
+		if (this.mode !== 'walk') return;
+		if (omen) this.walk.walkTo(...omen.lights[omen.i]);
+		else this.walk.follow();
 	}
 
 	wayOut() {
@@ -249,7 +352,7 @@ export class Game {
 	}
 
 	/** On the map, free to walk. */
-	private trail(line = 'Touch the place where you want to go') {
+	private trail(line = 'Touch the place where you want to go, or the compass') {
 		this.stage.ball.hidden = true;
 		this.stage.wild.style.visibility = 'hidden';
 		this.stage.map.hidden = false;
@@ -260,49 +363,79 @@ export class Game {
 		this.onMap = true;
 		this.mode = 'walk';
 		this.here = this.walk.tile.place;
-		this.hintIn = 3.5;
-		this.say(PLACES[this.here].name, line);
-		this.show('', this.view.omen ? 'Follow the lights' : 'Follow the nearest sound');
+		this.learn();
+		this.sign();
+		this.whisper(this.gift ? GIFT : line);
+		this.heard = undefined;
+		this.needleIn = 0;
+		this.show('');
 		this.save();
 		void this.sense();
 	}
 
-	private hint() {
-		const { walk } = this;
-		const spot = walk.nearest();
-		const here = walk.tile.place;
-		const all = [...this.species.values()].filter((one) => one.region === walk.land.region && one.place === here);
-		const sound = !spot
-			? 'It is quiet here'
-			: this.view.near(spot)
-				? `Something moves in ${PLACES[spot.place].hides}`
-				: `A sound to the ${compass(spot.x - walk.me.x, spot.y - walk.me.y)}`;
-		const times = this.stayed.place === here ? this.stayed.times : 0;
-		const more = times > 3 ? 'The rare ones got used to you' : times > 1 ? 'Stay here, the shy ones come closer' : `${all.filter((one) => this.caught.has(one.id)).length} of ${all.length} caught`;
-		this.line = `${sound}. ${more}`;
+	/** Words over the trainer. They stay as long as it takes to read them. */
+	private whisper(line: string) {
+		this.line = line;
+		this.quietIn = 2 + line.length * 0.05;
+	}
+
+	private sign() {
+		const { region } = this.walk.land;
+		const all = [...this.species.values()].filter((one) => one.region === region && one.place === this.here);
+		this.place = { name: PLACES[this.here!].name, count: `${all.filter((one) => this.caught.has(one.id)).length}/${all.length}` };
+	}
+
+	private turnNeedle() {
+		const { walk, view } = this;
+		const { omen } = view;
+		const spot = omen ? undefined : walk.nearest();
+		const [x, y] = omen ? omen.lights[omen.i] : spot ? [spot.x, spot.y] : [walk.me.x, walk.me.y];
+		const [dx, dy] = [x - walk.me.x, y - walk.me.y];
+		const some = !!(omen || spot);
+		this.lights = !!omen;
+		this.bearing = some ? Math.atan2(dy, dx) : undefined;
+		this.toward = some ? compass(dx, dy) : '';
+		this.close = !!spot && view.near(spot);
+		if (!spot || !this.close || spot === this.heard || this.line) return;
+		this.heard = spot;
+		const times = this.stayed.place === this.here ? this.stayed.times : 0;
+		const more = times > 3 ? '. The rare ones got used to you' : times > 1 ? '. Stay here, the shy ones come closer' : '';
+		this.whisper(`Something moves in ${PLACES[spot.place].hides}${more}`);
+	}
+
+	/** Over the head of the trainer, but always on the screen. */
+	private placeBubble() {
+		const { bubble } = this.stage;
+		const [x, y] = this.view.onScreen(this.walk.me.x, this.walk.me.y - (this.view.target ? 34 : 20));
+		const half = bubble.offsetWidth / 2 + 10;
+		const at = Math.max(half, Math.min(innerWidth - half, x));
+		bubble.style.transform = `translate(${Math.round(at)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
+		bubble.style.setProperty('--tail', `${Math.round(x - at)}px`);
 	}
 
 	private stepMap(dt: number) {
 		const { walk, view } = this;
 		view.step(dt);
 		if (this.mode !== 'walk') return;
+		if (this.line && (this.quietIn -= dt) < 0) this.line = '';
 		// The map moves under a finger that stays, so look again where it points.
 		if (this.finger && (this.lookAgain -= dt) < 0) this.pointTo(this.finger);
 		walk.step(dt);
 		if (walk.tile.kind === 'door') return void this.through();
-		if (view.omen) return this.stepOmen(dt);
-		const spot = walk.touching();
-		if (spot) return void this.bump(spot);
 		const { place } = walk.tile;
 		if (place !== this.here) {
 			this.here = place;
-			this.say(PLACES[place].name, PLACES[place].news);
-			this.hintIn = PLACES[place].news ? 4 : 0;
+			this.sign();
+			const { news } = PLACES[place];
+			if (news && !view.omen) this.whisper(news);
 		}
-		if ((this.hintIn -= dt) < 0) {
-			this.hintIn = 2.5;
-			this.hint();
+		if ((this.needleIn -= dt) < 0) {
+			this.needleIn = 0.1;
+			this.turnNeedle();
 		}
+		if (view.omen) return this.stepOmen();
+		const spot = walk.touching();
+		if (spot) void this.bump(spot);
 	}
 
 	/** Through the mouth of the cave and out again. */
@@ -376,12 +509,11 @@ export class Game {
 		if (!far.length) return;
 		const way = walk.way(pick(far.slice(0, 500)), all);
 		view.omen = { lights: [...way.filter((_, i) => i % 4 === 3).slice(0, -1), way.at(-1)!], i: 0, since: view.clock };
-		this.hintIn = 6;
-		this.show('', 'Follow the lights');
-		this.say('The air changed', 'Everything is quiet. There are lights between the trees');
+		this.needleIn = 0;
+		this.whisper('The air changed. There are lights between the trees');
 	}
 
-	private stepOmen(dt: number) {
+	private stepOmen() {
 		const { view, walk } = this;
 		const omen = view.omen!;
 		const [dx, dy] = [omen.lights[omen.i][0] - walk.me.x, omen.lights[omen.i][1] - walk.me.y];
@@ -389,11 +521,7 @@ export class Game {
 			if (omen.i === omen.lights.length - 1) return void this.meetLegend();
 			omen.i++;
 			navigator.vibrate?.(12);
-			this.say(null, ['It is this way', 'The lights go on', 'Not far now', 'Something is waiting'][Math.min(3, Math.floor((omen.i / omen.lights.length) * 4))]);
-			this.hintIn = 5;
-		} else if ((this.hintIn -= dt) < 0) {
-			this.hintIn = 3;
-			this.line = `A light to the ${compass(dx, dy)}`;
+			this.whisper(['It is this way', 'The lights go on', 'Not far now', 'Something is waiting'][Math.min(3, Math.floor((omen.i / omen.lights.length) * 4))]);
 		}
 	}
 
@@ -669,6 +797,7 @@ export class Game {
 		if (this.onMap) {
 			this.stepMap(dt);
 			this.view.draw();
+			this.placeBubble();
 		} else if (!calm) {
 			this.scene.step(dt);
 			this.scene.draw();

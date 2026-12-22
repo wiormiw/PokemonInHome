@@ -2,6 +2,7 @@ import { hash } from './pixels.ts';
 
 // The names are the names of the server.
 export const REGIONS = ['Kanto', 'Johto', 'Hoenn'] as const;
+export const REGION_WORDS: Record<Region, string> = { Kanto: 'Green hills, and the sea in the east', Johto: 'Old forests and red leaves', Hoenn: 'Warm islands and a lot of water' };
 export type Region = (typeof REGIONS)[number];
 export type Place = 'Meadow' | 'Forest' | 'Shore' | 'Sea' | 'Mountain' | 'Cave' | 'Town';
 export type Kind = 'floor' | 'road' | 'tuft' | 'flower' | 'tree' | 'stone' | 'shallow' | 'deep' | 'reef' | 'wall' | 'door' | 'house';

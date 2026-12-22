@@ -35,3 +35,6 @@ dialog .quiet { background: var(--panel-2); }
 .soft { margin: 6px 0 18px; color: var(--panel-muted); }
 @keyframes rise { from { transform: translateY(32px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } .go, .quiet { transition: none; } }
+.sticky { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); display: grid; margin: 0 -20px calc(-24px - env(safe-area-inset-bottom)); padding: 12px 20px calc(24px + env(safe-area-inset-bottom)); background: var(--panel); }
+.sticky:empty { display: none; }
+.tabs [aria-pressed='true'] { background: var(--panel-ink); color: var(--panel); }

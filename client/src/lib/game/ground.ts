@@ -1,6 +1,6 @@
 import type { Land, Region } from './land.ts';
 import { lit, type Time } from './light.ts';
-import { disc, dot, hash, type Ink, mix, sheet } from './pixels.ts';
+import { disc, dot, hash, type Ink, mix, pen, sheet } from './pixels.ts';
 import { TILE } from './walk.ts';
 
 const BASE: Record<string, string> = { Meadow: '#74b653', Forest: '#4d8b46', Shore: '#e4d199', Mountain: '#b29c76', Cave: '#565064', Town: '#8cc46a', Sea: '#3f8fc0', road: '#dcc89c', shallow: '#72c6da', deep: '#3f8fc0', reef: '#3f8fc0', door: '#0b0a12' };
@@ -104,4 +104,23 @@ function house(ground: Ink, tops: Ink, X: number, Y: number, roof: string, light
 		const cut = Math.max(0, 6 - y);
 		dot(tops, light(y % 5 === 4 ? mix(roof, '#000000', 0.25) : roof), X - 3 + cut, Y - 4 + y, 70 - cut * 2, 1);
 	}
+}
+
+/** A piece of meadow that repeats, for the garden of the box. */
+export function lawn(region: Region, time: Time) {
+	const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
+	const c = pen(canvas);
+	const base = LOOK[region].Meadow ?? BASE.Meadow;
+	dot(c, lit(base, time), 0, 0, 64, 64);
+	for (let i = 0; i < 46; i++) {
+		const [x, y] = [Math.floor(hash(i, 3) * 62), 4 + Math.floor(hash(i, 8) * 58)];
+		const blade = lit(mix(base, i % 3 ? '#123d1e' : '#ffffff', 0.2), time);
+		dot(c, blade, x, y - 2, 1, 3);
+		dot(c, blade, x + 2, y - 1, 1, 2);
+	}
+	for (const [x, y, petal] of [[12, 20, '#ffffff'], [47, 9, '#ffd23f'], [33, 51, '#f08a7a']] as const) {
+		dot(c, lit(petal, time), x - 1, y, 3, 1);
+		dot(c, lit(petal, time), x, y - 1, 1, 3);
+	}
+	return canvas.toDataURL();
 }

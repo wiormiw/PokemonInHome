@@ -1,4 +1,5 @@
 import { type Bit, curtains, drawBits, stepBits } from './bits.ts';
+import { cornerOf } from './camera.ts';
 import { COLORS, TRAINER } from './figures.ts';
 import { deepColor, paintGround } from './ground.ts';
 import type { Spot } from './land.ts';
@@ -18,7 +19,7 @@ export class MapView {
 	private time: Time = 'day';
 	readonly bits: Bit[] = [];
 	/** The corner of the map that is at the corner of the screen. */
-	readonly corner = { x: 0, y: 0 };
+	corner = { x: 0, y: 0 };
 	zoom = 3;
 	clock = 0;
 	/** The sound that the player bumped into. It moves more. */
@@ -67,17 +68,16 @@ export class MapView {
 		const { c, clock, walk, omen } = this;
 		const { land, me } = walk;
 		const { width: w, height: h } = this.canvas;
-		const cx = (this.corner.x = Math.round(Math.max(0, Math.min(land.cols * TILE - w, me.x - w / 2))));
-		const cy = (this.corner.y = Math.round(Math.max(0, Math.min(land.rows * TILE - h, me.y - h * 0.54))));
+		const { x: cx, y: cy } = (this.corner = cornerOf(me, { width: land.cols * TILE, height: land.rows * TILE }, this.canvas, this.zoom));
 
 		dot(c, this.light(deepColor(land.region)), 0, 0, w, h);
-		c.drawImage(this.pictures.ground, cx, cy, w, h, 0, 0, w, h);
+		this.picture(this.pictures.ground, cx, cy, w, h);
 		this.waves(cx, cy, w, h);
 		const spots = omen ? [] : land.spots.filter((spot) => Math.abs(spot.x - cx - w / 2) < w && Math.abs(spot.y - cy - h / 2) < h);
 		for (const spot of spots) if (spot.y <= me.y) this.spot(spot, spot.x - cx, spot.y - cy);
 		this.trainer(me.x - cx, me.y - cy);
 		for (const spot of spots) if (spot.y > me.y) this.spot(spot, spot.x - cx, spot.y - cy);
-		c.drawImage(this.pictures.tops, cx, cy, w, h, 0, 0, w, h);
+		this.picture(this.pictures.tops, cx, cy, w, h);
 
 		if (land.dark) {
 			this.lamp(w, h, me.x - cx, me.y - cy);
@@ -97,6 +97,14 @@ export class MapView {
 			dot(c, '#ffd23f', x - 1, y + 2, 2, 5);
 			dot(c, '#ffd23f', x - 1, y + 8, 2, 2);
 		}
+	}
+
+	/** Above and below the map its last row goes on, so the edge of the world is more of the same trees. */
+	private picture(from: CanvasImageSource, cx: number, cy: number, w: number, h: number) {
+		const end = this.walk.land.rows * TILE;
+		this.c.drawImage(from, cx, cy, w, h, 0, 0, w, h);
+		for (let y = -TILE; y > cy - TILE; y -= TILE) this.c.drawImage(from, cx, 0, w, TILE, 0, y - cy, w, TILE);
+		for (let y = end; y < cy + h; y += TILE) this.c.drawImage(from, cx, end - TILE, w, TILE, 0, y - cy, w, TILE);
 	}
 
 	private light(color: string) {
