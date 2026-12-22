@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Hybrid;
 using PokemonInHome.Application.Species;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokedex;
+using PokemonInHome.Domain.Species;
 
 namespace PokemonInHome.Application.Pokedex;
 
@@ -19,7 +20,7 @@ internal sealed class PokedexCache(DbContext db, SpeciesCatalog catalog, HybridC
 
     public ValueTask InvalidateAsync(PlayerId player, CancellationToken cancellationToken) => cache.RemoveAsync(Key(player), cancellationToken);
 
-    private static string Key(PlayerId player) => $"pokedex:{player}";
+    private static string Key(PlayerId player) => $"pokedex:2:{player}";
 
     private async ValueTask<PokedexResponse> Load(PlayerId player, CancellationToken cancellationToken)
     {
@@ -28,7 +29,12 @@ internal sealed class PokedexCache(DbContext db, SpeciesCatalog catalog, HybridC
             .OrderBy(entry => entry.SpeciesId)
             .Select(entry => new PokedexEntryResponse(entry.SpeciesId.Value, entry.SeenAt, entry.CaughtAt))
             .ToListAsync(cancellationToken);
-        var total = (await catalog.ListAsync(cancellationToken)).Length;
-        return new PokedexResponse(entries.Count, entries.Count(entry => entry.CaughtAt is not null), total, entries);
+        var species = await catalog.ListAsync(cancellationToken);
+        var regions = species.CountBy(one => one.Region).Select(region =>
+        {
+            var local = entries.Where(entry => RegionRules.Of(new SpeciesId(entry.SpeciesId)) == region.Key).ToList();
+            return new RegionPokedexResponse(region.Key, local.Count, local.Count(entry => entry.CaughtAt is not null), region.Value);
+        });
+        return new PokedexResponse(entries.Count, entries.Count(entry => entry.CaughtAt is not null), species.Length, [.. regions], entries);
     }
 }

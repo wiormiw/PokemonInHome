@@ -1,3 +1,5 @@
+using PokemonInHome.Domain.Species;
+
 namespace PokemonInHome.Api.Contracts;
 
 public sealed record RegisterRequest
@@ -9,4 +11,7 @@ public sealed record RegisterRequest
 
     /// <summary>3-20 letters, digits or underscores. Other players see it.</summary>
     public required string TrainerName { get; init; }
+
+    /// <summary>The region where the trainer starts.</summary>
+    public required Region Hometown { get; init; }
 }

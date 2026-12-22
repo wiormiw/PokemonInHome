@@ -7,6 +7,8 @@ public static class EncounterErrors
 {
     public static ConflictError TooSoon => new("encounter.too_soon", $"Wait {EncounterRules.Cooldown.TotalSeconds:0} seconds between two encounters.");
 
+    public static ConflictError NoLegend => new("encounter.no_legend", "There is no legendary Pokémon near you now.");
+
     public static NotFoundError NotFound(EncounterId id) => new("encounter.not_found", $"You have no encounter {id}.");
 
     public static ConflictError NotActive => new("encounter.not_active", "This encounter ended.");

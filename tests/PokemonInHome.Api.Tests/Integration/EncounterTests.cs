@@ -13,7 +13,7 @@ public sealed class EncounterTests(ApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static Task<HttpResponseMessage> Start(TestPlayer player) => player.Client.PostAsync("/api/encounters", null, Ct);
+    private static Task<HttpResponseMessage> Start(TestPlayer player) => player.LookAsync();
 
     [Fact]
     public async Task Starting_an_encounter_marks_the_species_seen()
@@ -26,7 +26,7 @@ public sealed class EncounterTests(ApiFactory factory)
         var entry = await factory.QueryAsync(db => db.Set<PokedexEntry>().SingleAsync(entry => entry.PlayerId == id, Ct));
         entry.SpeciesId.Value.ShouldBe(encounter.GetProperty("speciesId").GetInt32());
         entry.CaughtAt.ShouldBeNull();
-        encounter.GetProperty("level").GetInt32().ShouldBeInRange(2, 50);
+        encounter.GetProperty("level").GetInt32().ShouldBeInRange(2, 20);
     }
 
     [Fact]
@@ -42,13 +42,13 @@ public sealed class EncounterTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Starting_again_after_10_seconds_abandons_the_first()
+    public async Task Starting_again_after_3_seconds_abandons_the_first()
     {
         var clock = new ShiftedClock();
         await using var host = factory.WithServices(services => services.AddSingleton<TimeProvider>(clock));
         using var player = await host.CreatePlayerAsync();
         var first = await (await Start(player)).ShouldBe(HttpStatusCode.Created);
-        clock.Offset = TimeSpan.FromSeconds(10);
+        clock.Offset = TimeSpan.FromSeconds(3);
 
         var second = await (await Start(player)).ShouldBe(HttpStatusCode.Created);
 
@@ -61,7 +61,7 @@ public sealed class EncounterTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Starting_again_within_10_seconds_is_refused()
+    public async Task Starting_again_within_3_seconds_is_refused()
     {
         using var player = await factory.CreatePlayerAsync();
         await (await Start(player)).ShouldBe(HttpStatusCode.Created);

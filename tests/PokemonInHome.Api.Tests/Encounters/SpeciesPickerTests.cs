@@ -1,11 +1,12 @@
 using PokemonInHome.Application.Encounters;
 using PokemonInHome.Application.Species;
+using PokemonInHome.Domain.Species;
 
 namespace PokemonInHome.Api.Tests.Encounters;
 
 public sealed class SpeciesPickerTests
 {
-    private static SpeciesResponse Species(int id, int captureRate) => new(id, $"Species {id}", "Normal", null, 1, 1, 1, 1, 1, 1, captureRate);
+    private static SpeciesResponse Species(int id, int captureRate) => new(id, $"Species {id}", "Normal", null, 1, 1, 1, 1, 1, 1, captureRate, Region.Kanto, Place.Meadow);
 
     [Theory]
     [InlineData(0, 1)]

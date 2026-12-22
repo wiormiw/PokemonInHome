@@ -21,6 +21,6 @@ internal static class RegisterEndpoint
 
     private static async Task<Results<Created<IdResponse>, ProblemHttpResult>> Handle(
         RegisterRequest request, ICommandHandler<RegisterPlayerCommand, IdResponse> handler, CancellationToken cancellationToken) =>
-        (await handler.Handle(new RegisterPlayerCommand(request.Email, request.Password, request.TrainerName), cancellationToken))
+        (await handler.Handle(new RegisterPlayerCommand(request.Email, request.Password, request.TrainerName, request.Hometown), cancellationToken))
             .ToCreated(_ => "/api/auth/me");
 }

@@ -29,7 +29,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         try
         {
             // Keep the tags the same as the AppHost.
-            _postgres = new PostgreSqlBuilder("postgres:18-alpine").Build();
+            // Each test host has its own database and its own connections. 100 is too few for them.
+            _postgres = new PostgreSqlBuilder("postgres:18-alpine").WithCommand("-c", "max_connections=300").Build();
             _redis = new RedisBuilder("redis:8-alpine").Build();
             _storage = new ContainerBuilder("rustfs/rustfs:1.1.0")
                 .WithEnvironment("RUSTFS_ACCESS_KEY", StorageKey).WithEnvironment("RUSTFS_SECRET_KEY", StorageKey)

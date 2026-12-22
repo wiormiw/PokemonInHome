@@ -21,6 +21,7 @@ internal static class ValueObjectConverters
     public static void Register(ModelConfigurationBuilder builder)
     {
         builder.Properties<PlayerId>().HaveConversion<PlayerIdConverter>();
+        builder.Properties<TrainerId>().HaveConversion<TrainerIdConverter>();
         builder.Properties<EncounterId>().HaveConversion<EncounterIdConverter>();
         builder.Properties<OwnedPokemonId>().HaveConversion<OwnedPokemonIdConverter>();
         builder.Properties<Nickname>().HaveConversion<NicknameConverter>().HaveMaxLength(Nickname.MaxLength);
@@ -53,6 +54,8 @@ internal static class ValueObjectConverters
     private sealed class NicknameConverter() : ValueConverter<Nickname, string>(nickname => nickname.Value, value => NicknameFrom(value));
 
     private sealed class PlayerIdConverter() : ValueConverter<PlayerId, Guid>(id => id.Value, value => new PlayerId(value));
+
+    private sealed class TrainerIdConverter() : ValueConverter<TrainerId, int>(id => id.Value, value => new TrainerId(value));
 
     private sealed class EncounterIdConverter() : ValueConverter<EncounterId, Guid>(id => id.Value, value => new EncounterId(value));
 

@@ -6,7 +6,7 @@ using PokemonInHome.Domain.Sightings;
 
 namespace PokemonInHome.Application.Sightings.GetStatistics;
 
-/// <summary>Not cached: it reads at most 151 small rows.</summary>
+/// <summary>Not cached: it reads at most 386 small rows.</summary>
 internal sealed class GetStatisticsHandler(DbContext db, SpeciesCatalog catalog) : IQueryHandler<GetStatisticsQuery, StatisticsResponse>
 {
     public async Task<Result<StatisticsResponse>> Handle(GetStatisticsQuery query, CancellationToken cancellationToken)

@@ -12,5 +12,9 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         builder.Property(player => player.Id).ValueGeneratedNever();
         builder.Property(player => player.NormalizedName).HasMaxLength(TrainerName.MaxLength);
         builder.HasIndex(player => player.NormalizedName).IsUnique();
+        builder.HasIndex(player => player.TrainerId).IsUnique();
+        builder.Property(player => player.Hometown).HasConversion<string>().HasMaxLength(10);
+        builder.Property(player => player.Region).HasConversion<string>().HasMaxLength(10);
+        builder.PrimitiveCollection(player => player.OpenRegions).ElementType().HasConversion<string>();
     }
 }

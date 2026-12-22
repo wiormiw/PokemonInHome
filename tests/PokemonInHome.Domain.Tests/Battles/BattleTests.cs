@@ -13,10 +13,10 @@ public sealed class BattleTests
     private static readonly PlayerId Misty = PlayerId.New();
     private static readonly DateTimeOffset Now = DateTimeOffset.UnixEpoch;
 
-    private static readonly PokemonSpecies Pikachu = new(new(25), "Pikachu", PokemonType.Electric, null, 35, 55, 40, 50, 50, 90, 190);
+    private static readonly PokemonSpecies Pikachu = new(new(25), "Pikachu", PokemonType.Electric, null, 35, 55, 40, 50, 50, 90, 190, Place.Meadow);
     /// <summary>With little HP, so one good hit is enough.</summary>
-    private static readonly PokemonSpecies Gyarados = new(new(130), "Gyarados", PokemonType.Water, PokemonType.Flying, 20, 125, 79, 60, 100, 81, 45);
-    private static readonly PokemonSpecies Onix = new(new(95), "Onix", PokemonType.Rock, PokemonType.Ground, 35, 45, 160, 30, 45, 70, 45);
+    private static readonly PokemonSpecies Gyarados = new(new(130), "Gyarados", PokemonType.Water, PokemonType.Flying, 20, 125, 79, 60, 100, 81, 45, Place.Meadow);
+    private static readonly PokemonSpecies Onix = new(new(95), "Onix", PokemonType.Rock, PokemonType.Ground, 35, 45, 160, 30, 45, 70, 45, Place.Meadow);
 
     private static Fighter Of(PlayerId owner, PokemonSpecies species)
     {

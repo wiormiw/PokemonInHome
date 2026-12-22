@@ -1,4 +1,5 @@
 using PokemonInHome.Application.Encounters.GetActiveEncounter;
+using PokemonInHome.Application.Encounters.GetLegend;
 using PokemonInHome.Application.Encounters.OnEncounterStarted;
 using PokemonInHome.Application.Encounters.OnPokemonCaught;
 using PokemonInHome.Application.Encounters.StartEncounter;
@@ -13,8 +14,10 @@ internal static class EncountersFeature
 {
     public static void AddServices(IServiceCollection services)
     {
+        services.AddScoped<LegendWatch>();
         services.AddCommand<StartEncounterCommand, EncounterResponse, StartEncounterHandler>();
         services.AddCommand<ThrowBallCommand, ThrowResponse, ThrowBallHandler>();
+        services.AddQuery<GetLegendQuery, LegendResponse, GetLegendHandler>();
         services.AddQuery<GetActiveEncounterQuery, EncounterResponse, GetActiveEncounterHandler>();
 
         services.AddInTransactionHandler<EncounterStarted, AbandonPreviousEncounterHandler>();

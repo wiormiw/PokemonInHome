@@ -7,7 +7,7 @@ namespace PokemonInHome.Application.Species;
 /// <summary>All species in Pokédex order, from the cache. They change only with a deploy, which clears the cache at startup.</summary>
 internal sealed class SpeciesCatalog(DbContext db, HybridCache cache)
 {
-    public const string CacheKey = "species:all";
+    public const string CacheKey = "species:all:2";
 
     private static readonly HybridCacheEntryOptions OneDay = new() { Expiration = TimeSpan.FromDays(1) };
 
@@ -19,6 +19,7 @@ internal sealed class SpeciesCatalog(DbContext db, HybridCache cache)
             .OrderBy(species => species.Id)
             .Select(species => new SpeciesResponse(
                 species.Id.Value, species.Name, species.Type1.ToString(), species.Type2 == null ? null : species.Type2.ToString(),
-                species.Hp, species.Attack, species.Defense, species.SpecialAttack, species.SpecialDefense, species.Speed, species.CaptureRate))
+                species.Hp, species.Attack, species.Defense, species.SpecialAttack, species.SpecialDefense, species.Speed, species.CaptureRate,
+                RegionRules.Of(species.Id), species.Place))
             .ToArrayAsync(cancellationToken);
 }

@@ -15,6 +15,7 @@ internal sealed class PokemonSpeciesConfiguration : IEntityTypeConfiguration<Pok
         builder.Property(species => species.Name).HasMaxLength(20);
         builder.Property(species => species.Type1).HasConversion<string>().HasMaxLength(10);
         builder.Property(species => species.Type2).HasConversion<string>().HasMaxLength(10);
+        builder.Property(species => species.Place).HasConversion<string>().HasMaxLength(10);
         builder.HasData(SpeciesSeed.Load());
     }
 }

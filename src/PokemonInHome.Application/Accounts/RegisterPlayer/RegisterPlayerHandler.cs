@@ -22,7 +22,7 @@ internal sealed class RegisterPlayerHandler(IAccounts accounts, DbContext db) : 
         var id = PlayerId.New();
         if (await accounts.CreateAsync(id, command.Email, command.Password, cancellationToken) is Error refused) return refused;
 
-        db.Add(Player.Register(id, name));
+        db.Add(Player.Register(id, name, command.Hometown));
         return new IdResponse(id.Value);
     }
 }

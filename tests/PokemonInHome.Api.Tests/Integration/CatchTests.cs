@@ -11,7 +11,7 @@ public sealed class CatchTests(ApiFactory factory)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private static async Task<Guid> Start(TestPlayer player) =>
-        (await (await player.Client.PostAsync("/api/encounters", null, Ct)).ShouldBe(HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        (await (await player.LookAsync()).ShouldBe(HttpStatusCode.Created)).GetProperty("id").GetGuid();
 
     private static Task<HttpResponseMessage> Throw(TestPlayer player, Guid encounter) =>
         player.Client.PostAsync($"/api/encounters/{encounter}/throws", null, Ct);

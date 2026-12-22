@@ -29,7 +29,7 @@ public sealed class DomainEventTests(ApiFactory factory)
         await using var host = factory.WithServices(services => services.AddInTransactionHandler<EncounterStarted, Refuses>());
         using var player = await host.CreatePlayerAsync();
 
-        await (await player.Client.PostAsync("/api/encounters", null, Ct)).ShouldBe(HttpStatusCode.InternalServerError);
+        await (await player.LookAsync()).ShouldBe(HttpStatusCode.InternalServerError);
 
         (await host.QueryAsync(Saved)).ShouldBe((0, 0, 0));
     }
@@ -43,7 +43,7 @@ public sealed class DomainEventTests(ApiFactory factory)
         using var other = await host.CreatePlayerAsync();
         friend.Id = other.Id;
 
-        await (await player.Client.PostAsync("/api/encounters", null, Ct)).ShouldBe(HttpStatusCode.Created);
+        await (await player.LookAsync()).ShouldBe(HttpStatusCode.Created);
 
         // The second encounter raised its own event: its species is seen, and it has its own outbox row.
         (await host.QueryAsync(Saved)).ShouldBe((2, 2, 2));
@@ -56,7 +56,7 @@ public sealed class DomainEventTests(ApiFactory factory)
         await using var host = factory.WithServices(services => services.AddSingleton(rounds).AddInTransactionHandler<EncounterStarted, NeverStops>());
         using var player = await host.CreatePlayerAsync();
 
-        await (await player.Client.PostAsync("/api/encounters", null, Ct)).ShouldBe(HttpStatusCode.InternalServerError);
+        await (await player.LookAsync()).ShouldBe(HttpStatusCode.InternalServerError);
 
         rounds.Count.ShouldBe(10);
         (await host.QueryAsync(Saved)).ShouldBe((0, 0, 0));
@@ -69,7 +69,7 @@ public sealed class DomainEventTests(ApiFactory factory)
         await using var host = factory.WithServices(services => services.AddSingleton(rounds).AddOutboxHandler<EncounterStarted, FailsOnce>());
         using var player = await host.CreatePlayerAsync();
 
-        await (await player.Client.PostAsync("/api/encounters", null, Ct)).ShouldBe(HttpStatusCode.Created);
+        await (await player.LookAsync()).ShouldBe(HttpStatusCode.Created);
 
         var message = await TestHost.EventuallyAsync(
             () => host.QueryAsync(db => db.OutboxMessages.AsNoTracking().SingleAsync(Ct)), message => message.ProcessedAt is not null);
@@ -85,7 +85,7 @@ public sealed class DomainEventTests(ApiFactory factory)
         await using var host = factory.WithServices(services =>
             services.AddSingleton(rounds).AddSingleton<TimeProvider>(clock).AddOutboxHandler<EncounterStarted, AlwaysFails>());
         using var player = await host.CreatePlayerAsync();
-        await (await player.Client.PostAsync("/api/encounters", null, Ct)).ShouldBe(HttpStatusCode.Created);
+        await (await player.LookAsync()).ShouldBe(HttpStatusCode.Created);
         Task<OutboxMessage> Failed(int attempts) => TestHost.EventuallyAsync(
             () => host.QueryAsync(db => db.OutboxMessages.AsNoTracking().SingleAsync(Ct)), message => message.Attempts == attempts);
         List<TimeSpan> waits = [];
@@ -114,7 +114,7 @@ public sealed class DomainEventTests(ApiFactory factory)
             ActivityStopped = activity => { foreach (var link in activity.Links) links.Enqueue(link.Context.TraceId); },
         };
         ActivitySource.AddActivityListener(listener);
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/encounters");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/encounters") { Content = JsonContent.Create(new { place = "Meadow" }) };
         request.Headers.Add("traceparent", $"00-{trace}-{ActivitySpanId.CreateRandom()}-01");
 
         await (await player.Client.SendAsync(request, Ct)).ShouldBe(HttpStatusCode.Created);

@@ -1,6 +1,7 @@
 using PokemonInHome.Application.Abstractions.Persistence;
 using PokemonInHome.Infrastructure.Outbox;
 using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Species;
 using Serilog.Events;
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -59,7 +60,7 @@ public sealed class ObservabilityTests(ApiFactory factory)
 
         await Should.ThrowAsync<ConcurrencyException>(() => host.QueryAsync(db =>
         {
-            db.Add(Player.Register(PlayerId.New(), name));
+            db.Add(Player.Register(PlayerId.New(), name, Region.Kanto));
             return db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }));
 

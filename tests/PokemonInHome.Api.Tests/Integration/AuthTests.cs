@@ -13,7 +13,7 @@ public sealed class AuthTests(ApiFactory factory)
     private static string NewEmail() => $"{Guid.NewGuid():N}@example.com";
 
     private static Task<HttpResponseMessage> Register(HttpClient client, string email, string trainerName, string password = TestPlayer.Password) =>
-        client.PostAsJsonAsync("/api/auth/register", new { email, password, trainerName }, Ct);
+        client.PostAsJsonAsync("/api/auth/register", new { email, password, trainerName, hometown = "Kanto" }, Ct);
 
     private static Task<HttpResponseMessage> Login(HttpClient client, string email, string password = TestPlayer.Password, bool bearer = false) =>
         client.PostAsJsonAsync($"/api/auth/login?bearer={bearer}", new { email, password }, Ct);

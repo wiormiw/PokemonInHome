@@ -18,7 +18,7 @@ public sealed class RedisDownTests(ApiFactory factory)
         (await player.Client.GetFromJsonAsync<PokedexResponse>("/api/pokedex", Ct))!.Caught.ShouldBe(0);
 
         var clock = Stopwatch.StartNew();
-        var encounter = (await (await player.Client.PostAsync("/api/encounters", null, Ct)).ShouldBe(HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        var encounter = (await (await player.LookAsync()).ShouldBe(HttpStatusCode.Created)).GetProperty("id").GetGuid();
         await (await player.Client.PostAsync($"/api/encounters/{encounter}/throws", null, Ct)).ShouldBe(HttpStatusCode.OK);
         clock.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(3), "a player must not wait for Redis at each click");
 

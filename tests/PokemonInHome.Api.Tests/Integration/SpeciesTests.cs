@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using PokemonInHome.Application.Species;
+using PokemonInHome.Domain.Species;
 
 namespace PokemonInHome.Api.Tests.Integration;
 
@@ -8,17 +9,32 @@ public sealed class SpeciesTests(ApiFactory factory)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Lists_151_species_in_order()
+    public async Task Lists_386_species_in_order()
     {
         using var player = await factory.CreatePlayerAsync();
 
         var species = (await player.Client.GetFromJsonAsync<SpeciesResponse[]>("/api/species", Ct)).ShouldNotBeNull();
 
-        species.Select(one => one.Id).ShouldBe(Enumerable.Range(1, 151));
-        species[0].ShouldBe(new SpeciesResponse(1, "Bulbasaur", "Grass", "Poison", 45, 49, 49, 65, 65, 45, 45));
+        species.Select(one => one.Id).ShouldBe(Enumerable.Range(1, 386));
+        species[0].ShouldBe(new SpeciesResponse(1, "Bulbasaur", "Grass", "Poison", 45, 49, 49, 65, 65, 45, 45, Region.Kanto, Place.Meadow));
         species[121].Name.ShouldBe("Mr. Mime");
         species[149].ShouldSatisfyAllConditions(mewtwo => mewtwo.Name.ShouldBe("Mewtwo"), mewtwo => mewtwo.Type2.ShouldBeNull(), mewtwo => mewtwo.CaptureRate.ShouldBe(3));
         species[150].ShouldSatisfyAllConditions(mew => mew.Name.ShouldBe("Mew"), mew => mew.CaptureRate.ShouldBe(45));
+    }
+
+    [Fact]
+    public async Task Every_place_of_every_region_has_pokemon_and_legends_have_no_place()
+    {
+        using var player = await factory.CreatePlayerAsync();
+
+        var species = (await player.Client.GetFromJsonAsync<SpeciesResponse[]>("/api/species", Ct))!;
+
+        foreach (var region in Enum.GetValues<Region>())
+            foreach (var place in Enum.GetValues<Place>())
+                species.ShouldContain(one => one.Region == region && one.Place == place, $"{region} {place}");
+        species[128].ShouldSatisfyAllConditions(magikarp => magikarp.Name.ShouldBe("Magikarp"), magikarp => magikarp.Place.ShouldBe(Place.Shore));
+        species.Where(one => one.Place is null).Select(one => one.Id).ShouldBe(
+            [144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251, 377, 378, 379, 380, 381, 382, 383, 384, 385, 386]);
     }
 
     [Fact]

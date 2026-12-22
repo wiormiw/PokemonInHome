@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222073302_SightingFileKey";
+    public override string LastMigrationId => "20261222081542_Regions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -398,6 +398,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at");
 
+                b.Property<string>("Hometown")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("hometown");
+
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -410,11 +416,26 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("normalized_name");
 
+                b.PrimitiveCollection<string[]>("OpenRegions")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("open_regions");
+
+                b.Property<string>("Region")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("region");
+
                 b.Property<uint>("RowVersion")
                     .IsConcurrencyToken()
                     .ValueGeneratedOnAddOrUpdate()
                     .HasColumnType("xid")
                     .HasColumnName("xmin");
+
+                b.Property<int>("TrainerId")
+                    .HasColumnType("integer")
+                    .HasColumnName("trainer_id");
 
                 b.Property<DateTimeOffset?>("UpdatedAt")
                     .HasColumnType("timestamp with time zone")
@@ -426,6 +447,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("NormalizedName")
                     .IsUnique()
                     .HasDatabaseName("ix_players_normalized_name");
+
+                b.HasIndex("TrainerId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_players_trainer_id");
 
                 b.ToTable("players");
             });
@@ -685,6 +710,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("name");
 
+                b.Property<string>("Place")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("place");
+
                 b.Property<int>("SpecialAttack")
                     .HasColumnType("integer")
                     .HasColumnName("special_attack");
@@ -722,6 +752,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 49,
                         Hp = 45,
                         Name = "Bulbasaur",
+                        Place = "Meadow",
                         SpecialAttack = 65,
                         SpecialDefense = 65,
                         Speed = 45,
@@ -736,6 +767,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 63,
                         Hp = 60,
                         Name = "Ivysaur",
+                        Place = "Meadow",
                         SpecialAttack = 80,
                         SpecialDefense = 80,
                         Speed = 60,
@@ -750,6 +782,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 83,
                         Hp = 80,
                         Name = "Venusaur",
+                        Place = "Meadow",
                         SpecialAttack = 100,
                         SpecialDefense = 100,
                         Speed = 80,
@@ -764,6 +797,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 43,
                         Hp = 39,
                         Name = "Charmander",
+                        Place = "Mountain",
                         SpecialAttack = 60,
                         SpecialDefense = 50,
                         Speed = 65,
@@ -777,6 +811,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 58,
                         Hp = 58,
                         Name = "Charmeleon",
+                        Place = "Mountain",
                         SpecialAttack = 80,
                         SpecialDefense = 65,
                         Speed = 80,
@@ -790,6 +825,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 78,
                         Hp = 78,
                         Name = "Charizard",
+                        Place = "Mountain",
                         SpecialAttack = 109,
                         SpecialDefense = 85,
                         Speed = 100,
@@ -804,6 +840,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 65,
                         Hp = 44,
                         Name = "Squirtle",
+                        Place = "Shore",
                         SpecialAttack = 50,
                         SpecialDefense = 64,
                         Speed = 43,
@@ -817,6 +854,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 80,
                         Hp = 59,
                         Name = "Wartortle",
+                        Place = "Shore",
                         SpecialAttack = 65,
                         SpecialDefense = 80,
                         Speed = 58,
@@ -830,6 +868,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 100,
                         Hp = 79,
                         Name = "Blastoise",
+                        Place = "Shore",
                         SpecialAttack = 85,
                         SpecialDefense = 105,
                         Speed = 78,
@@ -843,6 +882,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 35,
                         Hp = 45,
                         Name = "Caterpie",
+                        Place = "Forest",
                         SpecialAttack = 20,
                         SpecialDefense = 20,
                         Speed = 45,
@@ -856,6 +896,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 55,
                         Hp = 50,
                         Name = "Metapod",
+                        Place = "Forest",
                         SpecialAttack = 25,
                         SpecialDefense = 25,
                         Speed = 30,
@@ -869,6 +910,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 50,
                         Hp = 60,
                         Name = "Butterfree",
+                        Place = "Forest",
                         SpecialAttack = 90,
                         SpecialDefense = 80,
                         Speed = 70,
@@ -883,6 +925,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 30,
                         Hp = 40,
                         Name = "Weedle",
+                        Place = "Forest",
                         SpecialAttack = 20,
                         SpecialDefense = 20,
                         Speed = 50,
@@ -897,6 +940,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 50,
                         Hp = 45,
                         Name = "Kakuna",
+                        Place = "Forest",
                         SpecialAttack = 25,
                         SpecialDefense = 25,
                         Speed = 35,
@@ -911,6 +955,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 40,
                         Hp = 65,
                         Name = "Beedrill",
+                        Place = "Forest",
                         SpecialAttack = 45,
                         SpecialDefense = 80,
                         Speed = 75,
@@ -925,6 +970,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 40,
                         Hp = 40,
                         Name = "Pidgey",
+                        Place = "Forest",
                         SpecialAttack = 35,
                         SpecialDefense = 35,
                         Speed = 56,
@@ -939,6 +985,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 55,
                         Hp = 63,
                         Name = "Pidgeotto",
+                        Place = "Forest",
                         SpecialAttack = 50,
                         SpecialDefense = 50,
                         Speed = 71,
@@ -953,6 +1000,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 75,
                         Hp = 83,
                         Name = "Pidgeot",
+                        Place = "Forest",
                         SpecialAttack = 70,
                         SpecialDefense = 70,
                         Speed = 101,
@@ -967,6 +1015,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 35,
                         Hp = 30,
                         Name = "Rattata",
+                        Place = "Meadow",
                         SpecialAttack = 25,
                         SpecialDefense = 35,
                         Speed = 72,
@@ -980,6 +1029,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 60,
                         Hp = 55,
                         Name = "Raticate",
+                        Place = "Meadow",
                         SpecialAttack = 50,
                         SpecialDefense = 70,
                         Speed = 97,
@@ -993,6 +1043,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 30,
                         Hp = 40,
                         Name = "Spearow",
+                        Place = "Mountain",
                         SpecialAttack = 31,
                         SpecialDefense = 31,
                         Speed = 70,
@@ -1007,6 +1058,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 65,
                         Hp = 65,
                         Name = "Fearow",
+                        Place = "Mountain",
                         SpecialAttack = 61,
                         SpecialDefense = 61,
                         Speed = 100,
@@ -1021,6 +1073,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 44,
                         Hp = 35,
                         Name = "Ekans",
+                        Place = "Meadow",
                         SpecialAttack = 40,
                         SpecialDefense = 54,
                         Speed = 55,
@@ -1034,6 +1087,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 69,
                         Hp = 60,
                         Name = "Arbok",
+                        Place = "Meadow",
                         SpecialAttack = 65,
                         SpecialDefense = 79,
                         Speed = 80,
@@ -1047,6 +1101,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 40,
                         Hp = 35,
                         Name = "Pikachu",
+                        Place = "Forest",
                         SpecialAttack = 50,
                         SpecialDefense = 50,
                         Speed = 90,
@@ -1060,6 +1115,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 55,
                         Hp = 60,
                         Name = "Raichu",
+                        Place = "Forest",
                         SpecialAttack = 90,
                         SpecialDefense = 80,
                         Speed = 110,
@@ -1073,6 +1129,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 85,
                         Hp = 50,
                         Name = "Sandshrew",
+                        Place = "Mountain",
                         SpecialAttack = 20,
                         SpecialDefense = 30,
                         Speed = 40,
@@ -1086,6 +1143,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 110,
                         Hp = 75,
                         Name = "Sandslash",
+                        Place = "Mountain",
                         SpecialAttack = 45,
                         SpecialDefense = 55,
                         Speed = 65,
@@ -1099,6 +1157,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 52,
                         Hp = 55,
                         Name = "Nidoran♀",
+                        Place = "Meadow",
                         SpecialAttack = 40,
                         SpecialDefense = 40,
                         Speed = 41,
@@ -1112,6 +1171,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 67,
                         Hp = 70,
                         Name = "Nidorina",
+                        Place = "Meadow",
                         SpecialAttack = 55,
                         SpecialDefense = 55,
                         Speed = 56,
@@ -1125,6 +1185,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 87,
                         Hp = 90,
                         Name = "Nidoqueen",
+                        Place = "Meadow",
                         SpecialAttack = 75,
                         SpecialDefense = 85,
                         Speed = 76,
@@ -1139,6 +1200,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 40,
                         Hp = 46,
                         Name = "Nidoran♂",
+                        Place = "Meadow",
                         SpecialAttack = 40,
                         SpecialDefense = 40,
                         Speed = 50,
@@ -1152,6 +1214,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 57,
                         Hp = 61,
                         Name = "Nidorino",
+                        Place = "Meadow",
                         SpecialAttack = 55,
                         SpecialDefense = 55,
                         Speed = 65,
@@ -1165,6 +1228,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 77,
                         Hp = 81,
                         Name = "Nidoking",
+                        Place = "Meadow",
                         SpecialAttack = 85,
                         SpecialDefense = 75,
                         Speed = 85,
@@ -1179,6 +1243,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 48,
                         Hp = 70,
                         Name = "Clefairy",
+                        Place = "Mountain",
                         SpecialAttack = 60,
                         SpecialDefense = 65,
                         Speed = 35,
@@ -1192,6 +1257,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 73,
                         Hp = 95,
                         Name = "Clefable",
+                        Place = "Mountain",
                         SpecialAttack = 95,
                         SpecialDefense = 90,
                         Speed = 60,
@@ -1205,6 +1271,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 40,
                         Hp = 38,
                         Name = "Vulpix",
+                        Place = "Meadow",
                         SpecialAttack = 50,
                         SpecialDefense = 65,
                         Speed = 65,
@@ -1218,6 +1285,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 75,
                         Hp = 73,
                         Name = "Ninetales",
+                        Place = "Meadow",
                         SpecialAttack = 81,
                         SpecialDefense = 100,
                         Speed = 100,
@@ -1231,6 +1299,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 20,
                         Hp = 115,
                         Name = "Jigglypuff",
+                        Place = "Meadow",
                         SpecialAttack = 45,
                         SpecialDefense = 25,
                         Speed = 20,
@@ -1245,6 +1314,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 45,
                         Hp = 140,
                         Name = "Wigglytuff",
+                        Place = "Meadow",
                         SpecialAttack = 85,
                         SpecialDefense = 50,
                         Speed = 45,
@@ -1259,6 +1329,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 35,
                         Hp = 40,
                         Name = "Zubat",
+                        Place = "Cave",
                         SpecialAttack = 30,
                         SpecialDefense = 40,
                         Speed = 55,
@@ -1273,6 +1344,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 70,
                         Hp = 75,
                         Name = "Golbat",
+                        Place = "Cave",
                         SpecialAttack = 65,
                         SpecialDefense = 75,
                         Speed = 90,
@@ -1287,6 +1359,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 55,
                         Hp = 45,
                         Name = "Oddish",
+                        Place = "Meadow",
                         SpecialAttack = 75,
                         SpecialDefense = 65,
                         Speed = 30,
@@ -1301,6 +1374,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 70,
                         Hp = 60,
                         Name = "Gloom",
+                        Place = "Meadow",
                         SpecialAttack = 85,
                         SpecialDefense = 75,
                         Speed = 40,
@@ -1315,6 +1389,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 85,
                         Hp = 75,
                         Name = "Vileplume",
+                        Place = "Meadow",
                         SpecialAttack = 110,
                         SpecialDefense = 90,
                         Speed = 50,
@@ -1329,6 +1404,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 55,
                         Hp = 35,
                         Name = "Paras",
+                        Place = "Forest",
                         SpecialAttack = 45,
                         SpecialDefense = 55,
                         Speed = 25,
@@ -1343,6 +1419,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 80,
                         Hp = 60,
                         Name = "Parasect",
+                        Place = "Forest",
                         SpecialAttack = 60,
                         SpecialDefense = 80,
                         Speed = 30,
@@ -1357,6 +1434,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 50,
                         Hp = 60,
                         Name = "Venonat",
+                        Place = "Forest",
                         SpecialAttack = 40,
                         SpecialDefense = 55,
                         Speed = 45,
@@ -1371,6 +1449,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 60,
                         Hp = 70,
                         Name = "Venomoth",
+                        Place = "Forest",
                         SpecialAttack = 90,
                         SpecialDefense = 75,
                         Speed = 90,
@@ -1385,6 +1464,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 25,
                         Hp = 10,
                         Name = "Diglett",
+                        Place = "Cave",
                         SpecialAttack = 35,
                         SpecialDefense = 45,
                         Speed = 95,
@@ -1398,6 +1478,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 50,
                         Hp = 35,
                         Name = "Dugtrio",
+                        Place = "Cave",
                         SpecialAttack = 50,
                         SpecialDefense = 70,
                         Speed = 120,
@@ -1411,6 +1492,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 35,
                         Hp = 40,
                         Name = "Meowth",
+                        Place = "Town",
                         SpecialAttack = 40,
                         SpecialDefense = 40,
                         Speed = 90,
@@ -1424,6 +1506,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 60,
                         Hp = 65,
                         Name = "Persian",
+                        Place = "Town",
                         SpecialAttack = 65,
                         SpecialDefense = 65,
                         Speed = 115,
@@ -1437,6 +1520,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 48,
                         Hp = 50,
                         Name = "Psyduck",
+                        Place = "Shore",
                         SpecialAttack = 65,
                         SpecialDefense = 50,
                         Speed = 55,
@@ -1450,6 +1534,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 78,
                         Hp = 80,
                         Name = "Golduck",
+                        Place = "Shore",
                         SpecialAttack = 95,
                         SpecialDefense = 80,
                         Speed = 85,
@@ -1463,6 +1548,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 35,
                         Hp = 40,
                         Name = "Mankey",
+                        Place = "Mountain",
                         SpecialAttack = 35,
                         SpecialDefense = 45,
                         Speed = 70,
@@ -1476,6 +1562,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 60,
                         Hp = 65,
                         Name = "Primeape",
+                        Place = "Mountain",
                         SpecialAttack = 60,
                         SpecialDefense = 70,
                         Speed = 95,
@@ -1489,6 +1576,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 45,
                         Hp = 55,
                         Name = "Growlithe",
+                        Place = "Meadow",
                         SpecialAttack = 70,
                         SpecialDefense = 50,
                         Speed = 60,
@@ -1502,6 +1590,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 80,
                         Hp = 90,
                         Name = "Arcanine",
+                        Place = "Meadow",
                         SpecialAttack = 100,
                         SpecialDefense = 80,
                         Speed = 95,
@@ -1515,6 +1604,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 40,
                         Hp = 40,
                         Name = "Poliwag",
+                        Place = "Shore",
                         SpecialAttack = 40,
                         SpecialDefense = 40,
                         Speed = 90,
@@ -1528,6 +1618,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 65,
                         Hp = 65,
                         Name = "Poliwhirl",
+                        Place = "Shore",
                         SpecialAttack = 50,
                         SpecialDefense = 50,
                         Speed = 90,
@@ -1541,6 +1632,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 95,
                         Hp = 90,
                         Name = "Poliwrath",
+                        Place = "Shore",
                         SpecialAttack = 70,
                         SpecialDefense = 90,
                         Speed = 70,
@@ -1555,6 +1647,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 15,
                         Hp = 25,
                         Name = "Abra",
+                        Place = "Town",
                         SpecialAttack = 105,
                         SpecialDefense = 55,
                         Speed = 90,
@@ -1568,6 +1661,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 30,
                         Hp = 40,
                         Name = "Kadabra",
+                        Place = "Town",
                         SpecialAttack = 120,
                         SpecialDefense = 70,
                         Speed = 105,
@@ -1581,6 +1675,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 45,
                         Hp = 55,
                         Name = "Alakazam",
+                        Place = "Town",
                         SpecialAttack = 135,
                         SpecialDefense = 95,
                         Speed = 120,
@@ -1594,6 +1689,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 50,
                         Hp = 70,
                         Name = "Machop",
+                        Place = "Mountain",
                         SpecialAttack = 35,
                         SpecialDefense = 35,
                         Speed = 35,
@@ -1607,6 +1703,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 70,
                         Hp = 80,
                         Name = "Machoke",
+                        Place = "Mountain",
                         SpecialAttack = 50,
                         SpecialDefense = 60,
                         Speed = 45,
@@ -1620,6 +1717,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 80,
                         Hp = 90,
                         Name = "Machamp",
+                        Place = "Mountain",
                         SpecialAttack = 65,
                         SpecialDefense = 85,
                         Speed = 55,
@@ -1633,6 +1731,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 35,
                         Hp = 50,
                         Name = "Bellsprout",
+                        Place = "Forest",
                         SpecialAttack = 70,
                         SpecialDefense = 30,
                         Speed = 40,
@@ -1647,6 +1746,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 50,
                         Hp = 65,
                         Name = "Weepinbell",
+                        Place = "Forest",
                         SpecialAttack = 85,
                         SpecialDefense = 45,
                         Speed = 55,
@@ -1661,6 +1761,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 65,
                         Hp = 80,
                         Name = "Victreebel",
+                        Place = "Forest",
                         SpecialAttack = 100,
                         SpecialDefense = 70,
                         Speed = 70,
@@ -1675,6 +1776,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 35,
                         Hp = 40,
                         Name = "Tentacool",
+                        Place = "Sea",
                         SpecialAttack = 50,
                         SpecialDefense = 100,
                         Speed = 70,
@@ -1689,6 +1791,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 65,
                         Hp = 80,
                         Name = "Tentacruel",
+                        Place = "Sea",
                         SpecialAttack = 80,
                         SpecialDefense = 120,
                         Speed = 100,
@@ -1703,6 +1806,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 100,
                         Hp = 40,
                         Name = "Geodude",
+                        Place = "Mountain",
                         SpecialAttack = 30,
                         SpecialDefense = 30,
                         Speed = 20,
@@ -1717,6 +1821,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 115,
                         Hp = 55,
                         Name = "Graveler",
+                        Place = "Mountain",
                         SpecialAttack = 45,
                         SpecialDefense = 45,
                         Speed = 35,
@@ -1731,6 +1836,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 130,
                         Hp = 80,
                         Name = "Golem",
+                        Place = "Mountain",
                         SpecialAttack = 55,
                         SpecialDefense = 65,
                         Speed = 45,
@@ -1745,6 +1851,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 55,
                         Hp = 50,
                         Name = "Ponyta",
+                        Place = "Meadow",
                         SpecialAttack = 65,
                         SpecialDefense = 65,
                         Speed = 90,
@@ -1758,6 +1865,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 70,
                         Hp = 65,
                         Name = "Rapidash",
+                        Place = "Meadow",
                         SpecialAttack = 80,
                         SpecialDefense = 80,
                         Speed = 105,
@@ -1771,6 +1879,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 65,
                         Hp = 90,
                         Name = "Slowpoke",
+                        Place = "Shore",
                         SpecialAttack = 40,
                         SpecialDefense = 40,
                         Speed = 15,
@@ -1785,6 +1894,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 110,
                         Hp = 95,
                         Name = "Slowbro",
+                        Place = "Shore",
                         SpecialAttack = 100,
                         SpecialDefense = 80,
                         Speed = 30,
@@ -1799,6 +1909,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 70,
                         Hp = 25,
                         Name = "Magnemite",
+                        Place = "Mountain",
                         SpecialAttack = 95,
                         SpecialDefense = 55,
                         Speed = 45,
@@ -1813,6 +1924,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 95,
                         Hp = 50,
                         Name = "Magneton",
+                        Place = "Mountain",
                         SpecialAttack = 120,
                         SpecialDefense = 70,
                         Speed = 70,
@@ -1827,6 +1939,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 55,
                         Hp = 52,
                         Name = "Farfetch’d",
+                        Place = "Meadow",
                         SpecialAttack = 58,
                         SpecialDefense = 62,
                         Speed = 60,
@@ -1841,6 +1954,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 45,
                         Hp = 35,
                         Name = "Doduo",
+                        Place = "Meadow",
                         SpecialAttack = 35,
                         SpecialDefense = 35,
                         Speed = 75,
@@ -1855,6 +1969,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 70,
                         Hp = 60,
                         Name = "Dodrio",
+                        Place = "Meadow",
                         SpecialAttack = 60,
                         SpecialDefense = 60,
                         Speed = 110,
@@ -1869,6 +1984,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 55,
                         Hp = 65,
                         Name = "Seel",
+                        Place = "Sea",
                         SpecialAttack = 45,
                         SpecialDefense = 70,
                         Speed = 45,
@@ -1882,6 +1998,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 80,
                         Hp = 90,
                         Name = "Dewgong",
+                        Place = "Sea",
                         SpecialAttack = 70,
                         SpecialDefense = 95,
                         Speed = 70,
@@ -1896,6 +2013,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 50,
                         Hp = 80,
                         Name = "Grimer",
+                        Place = "Town",
                         SpecialAttack = 40,
                         SpecialDefense = 50,
                         Speed = 25,
@@ -1909,6 +2027,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 75,
                         Hp = 105,
                         Name = "Muk",
+                        Place = "Town",
                         SpecialAttack = 65,
                         SpecialDefense = 100,
                         Speed = 50,
@@ -1922,6 +2041,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 100,
                         Hp = 30,
                         Name = "Shellder",
+                        Place = "Sea",
                         SpecialAttack = 45,
                         SpecialDefense = 25,
                         Speed = 40,
@@ -1935,6 +2055,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 180,
                         Hp = 50,
                         Name = "Cloyster",
+                        Place = "Sea",
                         SpecialAttack = 85,
                         SpecialDefense = 45,
                         Speed = 70,
@@ -1949,6 +2070,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 30,
                         Hp = 30,
                         Name = "Gastly",
+                        Place = "Cave",
                         SpecialAttack = 100,
                         SpecialDefense = 35,
                         Speed = 80,
@@ -1963,6 +2085,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 45,
                         Hp = 45,
                         Name = "Haunter",
+                        Place = "Cave",
                         SpecialAttack = 115,
                         SpecialDefense = 55,
                         Speed = 95,
@@ -1977,6 +2100,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 60,
                         Hp = 60,
                         Name = "Gengar",
+                        Place = "Cave",
                         SpecialAttack = 130,
                         SpecialDefense = 75,
                         Speed = 110,
@@ -1991,6 +2115,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 160,
                         Hp = 35,
                         Name = "Onix",
+                        Place = "Cave",
                         SpecialAttack = 30,
                         SpecialDefense = 45,
                         Speed = 70,
@@ -2005,6 +2130,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 45,
                         Hp = 60,
                         Name = "Drowzee",
+                        Place = "Meadow",
                         SpecialAttack = 43,
                         SpecialDefense = 90,
                         Speed = 42,
@@ -2018,6 +2144,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 70,
                         Hp = 85,
                         Name = "Hypno",
+                        Place = "Meadow",
                         SpecialAttack = 73,
                         SpecialDefense = 115,
                         Speed = 67,
@@ -2031,6 +2158,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 90,
                         Hp = 30,
                         Name = "Krabby",
+                        Place = "Shore",
                         SpecialAttack = 25,
                         SpecialDefense = 25,
                         Speed = 50,
@@ -2044,6 +2172,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 115,
                         Hp = 55,
                         Name = "Kingler",
+                        Place = "Shore",
                         SpecialAttack = 50,
                         SpecialDefense = 50,
                         Speed = 75,
@@ -2057,6 +2186,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 50,
                         Hp = 40,
                         Name = "Voltorb",
+                        Place = "Town",
                         SpecialAttack = 55,
                         SpecialDefense = 55,
                         Speed = 100,
@@ -2070,6 +2200,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 70,
                         Hp = 60,
                         Name = "Electrode",
+                        Place = "Town",
                         SpecialAttack = 80,
                         SpecialDefense = 80,
                         Speed = 150,
@@ -2083,6 +2214,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 80,
                         Hp = 60,
                         Name = "Exeggcute",
+                        Place = "Forest",
                         SpecialAttack = 60,
                         SpecialDefense = 45,
                         Speed = 40,
@@ -2097,6 +2229,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 85,
                         Hp = 95,
                         Name = "Exeggutor",
+                        Place = "Forest",
                         SpecialAttack = 125,
                         SpecialDefense = 75,
                         Speed = 55,
@@ -2111,6 +2244,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 95,
                         Hp = 50,
                         Name = "Cubone",
+                        Place = "Mountain",
                         SpecialAttack = 40,
                         SpecialDefense = 50,
                         Speed = 35,
@@ -2124,6 +2258,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 110,
                         Hp = 60,
                         Name = "Marowak",
+                        Place = "Mountain",
                         SpecialAttack = 50,
                         SpecialDefense = 80,
                         Speed = 45,
@@ -2137,6 +2272,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 53,
                         Hp = 50,
                         Name = "Hitmonlee",
+                        Place = "Town",
                         SpecialAttack = 35,
                         SpecialDefense = 110,
                         Speed = 87,
@@ -2150,6 +2286,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 79,
                         Hp = 50,
                         Name = "Hitmonchan",
+                        Place = "Town",
                         SpecialAttack = 35,
                         SpecialDefense = 110,
                         Speed = 76,
@@ -2163,6 +2300,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 75,
                         Hp = 90,
                         Name = "Lickitung",
+                        Place = "Meadow",
                         SpecialAttack = 60,
                         SpecialDefense = 75,
                         Speed = 30,
@@ -2176,6 +2314,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 95,
                         Hp = 40,
                         Name = "Koffing",
+                        Place = "Town",
                         SpecialAttack = 60,
                         SpecialDefense = 45,
                         Speed = 35,
@@ -2189,6 +2328,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 120,
                         Hp = 65,
                         Name = "Weezing",
+                        Place = "Town",
                         SpecialAttack = 85,
                         SpecialDefense = 70,
                         Speed = 60,
@@ -2202,6 +2342,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 95,
                         Hp = 80,
                         Name = "Rhyhorn",
+                        Place = "Mountain",
                         SpecialAttack = 30,
                         SpecialDefense = 30,
                         Speed = 25,
@@ -2216,6 +2357,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 120,
                         Hp = 105,
                         Name = "Rhydon",
+                        Place = "Mountain",
                         SpecialAttack = 45,
                         SpecialDefense = 45,
                         Speed = 40,
@@ -2230,6 +2372,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 5,
                         Hp = 250,
                         Name = "Chansey",
+                        Place = "Town",
                         SpecialAttack = 35,
                         SpecialDefense = 105,
                         Speed = 50,
@@ -2243,6 +2386,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 115,
                         Hp = 65,
                         Name = "Tangela",
+                        Place = "Meadow",
                         SpecialAttack = 100,
                         SpecialDefense = 40,
                         Speed = 60,
@@ -2256,6 +2400,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 80,
                         Hp = 105,
                         Name = "Kangaskhan",
+                        Place = "Meadow",
                         SpecialAttack = 40,
                         SpecialDefense = 80,
                         Speed = 90,
@@ -2269,6 +2414,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 70,
                         Hp = 30,
                         Name = "Horsea",
+                        Place = "Sea",
                         SpecialAttack = 70,
                         SpecialDefense = 25,
                         Speed = 60,
@@ -2282,6 +2428,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 95,
                         Hp = 55,
                         Name = "Seadra",
+                        Place = "Sea",
                         SpecialAttack = 95,
                         SpecialDefense = 45,
                         Speed = 85,
@@ -2295,6 +2442,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 60,
                         Hp = 45,
                         Name = "Goldeen",
+                        Place = "Shore",
                         SpecialAttack = 35,
                         SpecialDefense = 50,
                         Speed = 63,
@@ -2308,6 +2456,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 65,
                         Hp = 80,
                         Name = "Seaking",
+                        Place = "Shore",
                         SpecialAttack = 65,
                         SpecialDefense = 80,
                         Speed = 68,
@@ -2321,6 +2470,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 55,
                         Hp = 30,
                         Name = "Staryu",
+                        Place = "Sea",
                         SpecialAttack = 70,
                         SpecialDefense = 55,
                         Speed = 85,
@@ -2334,6 +2484,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 85,
                         Hp = 60,
                         Name = "Starmie",
+                        Place = "Sea",
                         SpecialAttack = 100,
                         SpecialDefense = 85,
                         Speed = 115,
@@ -2348,6 +2499,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 65,
                         Hp = 40,
                         Name = "Mr. Mime",
+                        Place = "Town",
                         SpecialAttack = 100,
                         SpecialDefense = 120,
                         Speed = 90,
@@ -2362,6 +2514,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 80,
                         Hp = 70,
                         Name = "Scyther",
+                        Place = "Meadow",
                         SpecialAttack = 55,
                         SpecialDefense = 80,
                         Speed = 105,
@@ -2376,6 +2529,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 35,
                         Hp = 65,
                         Name = "Jynx",
+                        Place = "Town",
                         SpecialAttack = 115,
                         SpecialDefense = 95,
                         Speed = 95,
@@ -2390,6 +2544,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 57,
                         Hp = 65,
                         Name = "Electabuzz",
+                        Place = "Meadow",
                         SpecialAttack = 95,
                         SpecialDefense = 85,
                         Speed = 105,
@@ -2403,6 +2558,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 57,
                         Hp = 65,
                         Name = "Magmar",
+                        Place = "Mountain",
                         SpecialAttack = 100,
                         SpecialDefense = 85,
                         Speed = 93,
@@ -2416,6 +2572,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 100,
                         Hp = 65,
                         Name = "Pinsir",
+                        Place = "Forest",
                         SpecialAttack = 55,
                         SpecialDefense = 70,
                         Speed = 85,
@@ -2429,6 +2586,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 95,
                         Hp = 75,
                         Name = "Tauros",
+                        Place = "Meadow",
                         SpecialAttack = 40,
                         SpecialDefense = 70,
                         Speed = 110,
@@ -2442,6 +2600,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 55,
                         Hp = 20,
                         Name = "Magikarp",
+                        Place = "Shore",
                         SpecialAttack = 15,
                         SpecialDefense = 20,
                         Speed = 80,
@@ -2455,6 +2614,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 79,
                         Hp = 95,
                         Name = "Gyarados",
+                        Place = "Shore",
                         SpecialAttack = 60,
                         SpecialDefense = 100,
                         Speed = 81,
@@ -2469,6 +2629,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 80,
                         Hp = 130,
                         Name = "Lapras",
+                        Place = "Sea",
                         SpecialAttack = 85,
                         SpecialDefense = 95,
                         Speed = 60,
@@ -2483,6 +2644,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 48,
                         Hp = 48,
                         Name = "Ditto",
+                        Place = "Town",
                         SpecialAttack = 48,
                         SpecialDefense = 48,
                         Speed = 48,
@@ -2496,6 +2658,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 50,
                         Hp = 55,
                         Name = "Eevee",
+                        Place = "Town",
                         SpecialAttack = 45,
                         SpecialDefense = 65,
                         Speed = 55,
@@ -2509,6 +2672,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 60,
                         Hp = 130,
                         Name = "Vaporeon",
+                        Place = "Town",
                         SpecialAttack = 110,
                         SpecialDefense = 95,
                         Speed = 65,
@@ -2522,6 +2686,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 60,
                         Hp = 65,
                         Name = "Jolteon",
+                        Place = "Town",
                         SpecialAttack = 110,
                         SpecialDefense = 95,
                         Speed = 130,
@@ -2535,6 +2700,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 60,
                         Hp = 65,
                         Name = "Flareon",
+                        Place = "Town",
                         SpecialAttack = 95,
                         SpecialDefense = 110,
                         Speed = 65,
@@ -2548,6 +2714,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 70,
                         Hp = 65,
                         Name = "Porygon",
+                        Place = "Town",
                         SpecialAttack = 85,
                         SpecialDefense = 75,
                         Speed = 40,
@@ -2561,6 +2728,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 100,
                         Hp = 35,
                         Name = "Omanyte",
+                        Place = "Sea",
                         SpecialAttack = 90,
                         SpecialDefense = 55,
                         Speed = 35,
@@ -2575,6 +2743,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 125,
                         Hp = 70,
                         Name = "Omastar",
+                        Place = "Sea",
                         SpecialAttack = 115,
                         SpecialDefense = 70,
                         Speed = 55,
@@ -2589,6 +2758,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 90,
                         Hp = 30,
                         Name = "Kabuto",
+                        Place = "Sea",
                         SpecialAttack = 55,
                         SpecialDefense = 45,
                         Speed = 55,
@@ -2603,6 +2773,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 105,
                         Hp = 60,
                         Name = "Kabutops",
+                        Place = "Sea",
                         SpecialAttack = 65,
                         SpecialDefense = 70,
                         Speed = 80,
@@ -2617,6 +2788,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 65,
                         Hp = 80,
                         Name = "Aerodactyl",
+                        Place = "Mountain",
                         SpecialAttack = 60,
                         SpecialDefense = 75,
                         Speed = 130,
@@ -2631,6 +2803,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 65,
                         Hp = 160,
                         Name = "Snorlax",
+                        Place = "Mountain",
                         SpecialAttack = 65,
                         SpecialDefense = 110,
                         Speed = 30,
@@ -2686,6 +2859,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 45,
                         Hp = 41,
                         Name = "Dratini",
+                        Place = "Shore",
                         SpecialAttack = 50,
                         SpecialDefense = 50,
                         Speed = 50,
@@ -2699,6 +2873,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 65,
                         Hp = 61,
                         Name = "Dragonair",
+                        Place = "Shore",
                         SpecialAttack = 70,
                         SpecialDefense = 70,
                         Speed = 70,
@@ -2712,6 +2887,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Defense = 95,
                         Hp = 91,
                         Name = "Dragonite",
+                        Place = "Shore",
                         SpecialAttack = 100,
                         SpecialDefense = 100,
                         Speed = 80,
@@ -2742,6 +2918,3395 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         SpecialAttack = 100,
                         SpecialDefense = 100,
                         Speed = 100,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 152,
+                        Attack = 49,
+                        CaptureRate = 45,
+                        Defense = 65,
+                        Hp = 45,
+                        Name = "Chikorita",
+                        Place = "Meadow",
+                        SpecialAttack = 49,
+                        SpecialDefense = 65,
+                        Speed = 45,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 153,
+                        Attack = 62,
+                        CaptureRate = 45,
+                        Defense = 80,
+                        Hp = 60,
+                        Name = "Bayleef",
+                        Place = "Meadow",
+                        SpecialAttack = 63,
+                        SpecialDefense = 80,
+                        Speed = 60,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 154,
+                        Attack = 82,
+                        CaptureRate = 45,
+                        Defense = 100,
+                        Hp = 80,
+                        Name = "Meganium",
+                        Place = "Meadow",
+                        SpecialAttack = 83,
+                        SpecialDefense = 100,
+                        Speed = 80,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 155,
+                        Attack = 52,
+                        CaptureRate = 45,
+                        Defense = 43,
+                        Hp = 39,
+                        Name = "Cyndaquil",
+                        Place = "Meadow",
+                        SpecialAttack = 60,
+                        SpecialDefense = 50,
+                        Speed = 65,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 156,
+                        Attack = 64,
+                        CaptureRate = 45,
+                        Defense = 58,
+                        Hp = 58,
+                        Name = "Quilava",
+                        Place = "Meadow",
+                        SpecialAttack = 80,
+                        SpecialDefense = 65,
+                        Speed = 80,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 157,
+                        Attack = 84,
+                        CaptureRate = 45,
+                        Defense = 78,
+                        Hp = 78,
+                        Name = "Typhlosion",
+                        Place = "Meadow",
+                        SpecialAttack = 109,
+                        SpecialDefense = 85,
+                        Speed = 100,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 158,
+                        Attack = 65,
+                        CaptureRate = 45,
+                        Defense = 64,
+                        Hp = 50,
+                        Name = "Totodile",
+                        Place = "Shore",
+                        SpecialAttack = 44,
+                        SpecialDefense = 48,
+                        Speed = 43,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 159,
+                        Attack = 80,
+                        CaptureRate = 45,
+                        Defense = 80,
+                        Hp = 65,
+                        Name = "Croconaw",
+                        Place = "Shore",
+                        SpecialAttack = 59,
+                        SpecialDefense = 63,
+                        Speed = 58,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 160,
+                        Attack = 105,
+                        CaptureRate = 45,
+                        Defense = 100,
+                        Hp = 85,
+                        Name = "Feraligatr",
+                        Place = "Shore",
+                        SpecialAttack = 79,
+                        SpecialDefense = 83,
+                        Speed = 78,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 161,
+                        Attack = 46,
+                        CaptureRate = 255,
+                        Defense = 34,
+                        Hp = 35,
+                        Name = "Sentret",
+                        Place = "Meadow",
+                        SpecialAttack = 35,
+                        SpecialDefense = 45,
+                        Speed = 20,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 162,
+                        Attack = 76,
+                        CaptureRate = 90,
+                        Defense = 64,
+                        Hp = 85,
+                        Name = "Furret",
+                        Place = "Meadow",
+                        SpecialAttack = 45,
+                        SpecialDefense = 55,
+                        Speed = 90,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 163,
+                        Attack = 30,
+                        CaptureRate = 255,
+                        Defense = 30,
+                        Hp = 60,
+                        Name = "Hoothoot",
+                        Place = "Forest",
+                        SpecialAttack = 36,
+                        SpecialDefense = 56,
+                        Speed = 50,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 164,
+                        Attack = 50,
+                        CaptureRate = 90,
+                        Defense = 50,
+                        Hp = 100,
+                        Name = "Noctowl",
+                        Place = "Forest",
+                        SpecialAttack = 86,
+                        SpecialDefense = 96,
+                        Speed = 70,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 165,
+                        Attack = 20,
+                        CaptureRate = 255,
+                        Defense = 30,
+                        Hp = 40,
+                        Name = "Ledyba",
+                        Place = "Forest",
+                        SpecialAttack = 40,
+                        SpecialDefense = 80,
+                        Speed = 55,
+                        Type1 = "Bug",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 166,
+                        Attack = 35,
+                        CaptureRate = 90,
+                        Defense = 50,
+                        Hp = 55,
+                        Name = "Ledian",
+                        Place = "Forest",
+                        SpecialAttack = 55,
+                        SpecialDefense = 110,
+                        Speed = 85,
+                        Type1 = "Bug",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 167,
+                        Attack = 60,
+                        CaptureRate = 255,
+                        Defense = 40,
+                        Hp = 40,
+                        Name = "Spinarak",
+                        Place = "Forest",
+                        SpecialAttack = 40,
+                        SpecialDefense = 40,
+                        Speed = 30,
+                        Type1 = "Bug",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 168,
+                        Attack = 90,
+                        CaptureRate = 90,
+                        Defense = 70,
+                        Hp = 70,
+                        Name = "Ariados",
+                        Place = "Forest",
+                        SpecialAttack = 60,
+                        SpecialDefense = 70,
+                        Speed = 40,
+                        Type1 = "Bug",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 169,
+                        Attack = 90,
+                        CaptureRate = 90,
+                        Defense = 80,
+                        Hp = 85,
+                        Name = "Crobat",
+                        Place = "Cave",
+                        SpecialAttack = 70,
+                        SpecialDefense = 80,
+                        Speed = 130,
+                        Type1 = "Poison",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 170,
+                        Attack = 38,
+                        CaptureRate = 190,
+                        Defense = 38,
+                        Hp = 75,
+                        Name = "Chinchou",
+                        Place = "Sea",
+                        SpecialAttack = 56,
+                        SpecialDefense = 56,
+                        Speed = 67,
+                        Type1 = "Water",
+                        Type2 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 171,
+                        Attack = 58,
+                        CaptureRate = 75,
+                        Defense = 58,
+                        Hp = 125,
+                        Name = "Lanturn",
+                        Place = "Sea",
+                        SpecialAttack = 76,
+                        SpecialDefense = 76,
+                        Speed = 67,
+                        Type1 = "Water",
+                        Type2 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 172,
+                        Attack = 40,
+                        CaptureRate = 190,
+                        Defense = 15,
+                        Hp = 20,
+                        Name = "Pichu",
+                        Place = "Forest",
+                        SpecialAttack = 35,
+                        SpecialDefense = 35,
+                        Speed = 60,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 173,
+                        Attack = 25,
+                        CaptureRate = 150,
+                        Defense = 28,
+                        Hp = 50,
+                        Name = "Cleffa",
+                        Place = "Mountain",
+                        SpecialAttack = 45,
+                        SpecialDefense = 55,
+                        Speed = 15,
+                        Type1 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 174,
+                        Attack = 30,
+                        CaptureRate = 170,
+                        Defense = 15,
+                        Hp = 90,
+                        Name = "Igglybuff",
+                        Place = "Meadow",
+                        SpecialAttack = 40,
+                        SpecialDefense = 20,
+                        Speed = 15,
+                        Type1 = "Normal",
+                        Type2 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 175,
+                        Attack = 20,
+                        CaptureRate = 190,
+                        Defense = 65,
+                        Hp = 35,
+                        Name = "Togepi",
+                        Place = "Forest",
+                        SpecialAttack = 40,
+                        SpecialDefense = 65,
+                        Speed = 20,
+                        Type1 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 176,
+                        Attack = 40,
+                        CaptureRate = 75,
+                        Defense = 85,
+                        Hp = 55,
+                        Name = "Togetic",
+                        Place = "Forest",
+                        SpecialAttack = 80,
+                        SpecialDefense = 105,
+                        Speed = 40,
+                        Type1 = "Fairy",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 177,
+                        Attack = 50,
+                        CaptureRate = 190,
+                        Defense = 45,
+                        Hp = 40,
+                        Name = "Natu",
+                        Place = "Forest",
+                        SpecialAttack = 70,
+                        SpecialDefense = 45,
+                        Speed = 70,
+                        Type1 = "Psychic",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 178,
+                        Attack = 75,
+                        CaptureRate = 75,
+                        Defense = 70,
+                        Hp = 65,
+                        Name = "Xatu",
+                        Place = "Forest",
+                        SpecialAttack = 95,
+                        SpecialDefense = 70,
+                        Speed = 95,
+                        Type1 = "Psychic",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 179,
+                        Attack = 40,
+                        CaptureRate = 235,
+                        Defense = 40,
+                        Hp = 55,
+                        Name = "Mareep",
+                        Place = "Meadow",
+                        SpecialAttack = 65,
+                        SpecialDefense = 45,
+                        Speed = 35,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 180,
+                        Attack = 55,
+                        CaptureRate = 120,
+                        Defense = 55,
+                        Hp = 70,
+                        Name = "Flaaffy",
+                        Place = "Meadow",
+                        SpecialAttack = 80,
+                        SpecialDefense = 60,
+                        Speed = 45,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 181,
+                        Attack = 75,
+                        CaptureRate = 45,
+                        Defense = 85,
+                        Hp = 90,
+                        Name = "Ampharos",
+                        Place = "Meadow",
+                        SpecialAttack = 115,
+                        SpecialDefense = 90,
+                        Speed = 55,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 182,
+                        Attack = 80,
+                        CaptureRate = 45,
+                        Defense = 95,
+                        Hp = 75,
+                        Name = "Bellossom",
+                        Place = "Meadow",
+                        SpecialAttack = 90,
+                        SpecialDefense = 100,
+                        Speed = 50,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 183,
+                        Attack = 20,
+                        CaptureRate = 190,
+                        Defense = 50,
+                        Hp = 70,
+                        Name = "Marill",
+                        Place = "Shore",
+                        SpecialAttack = 20,
+                        SpecialDefense = 50,
+                        Speed = 40,
+                        Type1 = "Water",
+                        Type2 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 184,
+                        Attack = 50,
+                        CaptureRate = 75,
+                        Defense = 80,
+                        Hp = 100,
+                        Name = "Azumarill",
+                        Place = "Shore",
+                        SpecialAttack = 60,
+                        SpecialDefense = 80,
+                        Speed = 50,
+                        Type1 = "Water",
+                        Type2 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 185,
+                        Attack = 100,
+                        CaptureRate = 65,
+                        Defense = 115,
+                        Hp = 70,
+                        Name = "Sudowoodo",
+                        Place = "Forest",
+                        SpecialAttack = 30,
+                        SpecialDefense = 65,
+                        Speed = 30,
+                        Type1 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 186,
+                        Attack = 75,
+                        CaptureRate = 45,
+                        Defense = 75,
+                        Hp = 90,
+                        Name = "Politoed",
+                        Place = "Shore",
+                        SpecialAttack = 90,
+                        SpecialDefense = 100,
+                        Speed = 70,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 187,
+                        Attack = 35,
+                        CaptureRate = 255,
+                        Defense = 40,
+                        Hp = 35,
+                        Name = "Hoppip",
+                        Place = "Meadow",
+                        SpecialAttack = 35,
+                        SpecialDefense = 55,
+                        Speed = 50,
+                        Type1 = "Grass",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 188,
+                        Attack = 45,
+                        CaptureRate = 120,
+                        Defense = 50,
+                        Hp = 55,
+                        Name = "Skiploom",
+                        Place = "Meadow",
+                        SpecialAttack = 45,
+                        SpecialDefense = 65,
+                        Speed = 80,
+                        Type1 = "Grass",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 189,
+                        Attack = 55,
+                        CaptureRate = 45,
+                        Defense = 70,
+                        Hp = 75,
+                        Name = "Jumpluff",
+                        Place = "Meadow",
+                        SpecialAttack = 55,
+                        SpecialDefense = 95,
+                        Speed = 110,
+                        Type1 = "Grass",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 190,
+                        Attack = 70,
+                        CaptureRate = 45,
+                        Defense = 55,
+                        Hp = 55,
+                        Name = "Aipom",
+                        Place = "Forest",
+                        SpecialAttack = 40,
+                        SpecialDefense = 55,
+                        Speed = 85,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 191,
+                        Attack = 30,
+                        CaptureRate = 235,
+                        Defense = 30,
+                        Hp = 30,
+                        Name = "Sunkern",
+                        Place = "Meadow",
+                        SpecialAttack = 30,
+                        SpecialDefense = 30,
+                        Speed = 30,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 192,
+                        Attack = 75,
+                        CaptureRate = 120,
+                        Defense = 55,
+                        Hp = 75,
+                        Name = "Sunflora",
+                        Place = "Meadow",
+                        SpecialAttack = 105,
+                        SpecialDefense = 85,
+                        Speed = 30,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 193,
+                        Attack = 65,
+                        CaptureRate = 75,
+                        Defense = 45,
+                        Hp = 65,
+                        Name = "Yanma",
+                        Place = "Forest",
+                        SpecialAttack = 75,
+                        SpecialDefense = 45,
+                        Speed = 95,
+                        Type1 = "Bug",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 194,
+                        Attack = 45,
+                        CaptureRate = 255,
+                        Defense = 45,
+                        Hp = 55,
+                        Name = "Wooper",
+                        Place = "Shore",
+                        SpecialAttack = 25,
+                        SpecialDefense = 25,
+                        Speed = 15,
+                        Type1 = "Water",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 195,
+                        Attack = 85,
+                        CaptureRate = 90,
+                        Defense = 85,
+                        Hp = 95,
+                        Name = "Quagsire",
+                        Place = "Shore",
+                        SpecialAttack = 65,
+                        SpecialDefense = 65,
+                        Speed = 35,
+                        Type1 = "Water",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 196,
+                        Attack = 65,
+                        CaptureRate = 45,
+                        Defense = 60,
+                        Hp = 65,
+                        Name = "Espeon",
+                        Place = "Town",
+                        SpecialAttack = 130,
+                        SpecialDefense = 95,
+                        Speed = 110,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 197,
+                        Attack = 65,
+                        CaptureRate = 45,
+                        Defense = 110,
+                        Hp = 95,
+                        Name = "Umbreon",
+                        Place = "Town",
+                        SpecialAttack = 60,
+                        SpecialDefense = 130,
+                        Speed = 65,
+                        Type1 = "Dark"
+                    },
+                    new
+                    {
+                        Id = 198,
+                        Attack = 85,
+                        CaptureRate = 30,
+                        Defense = 42,
+                        Hp = 60,
+                        Name = "Murkrow",
+                        Place = "Forest",
+                        SpecialAttack = 85,
+                        SpecialDefense = 42,
+                        Speed = 91,
+                        Type1 = "Dark",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 199,
+                        Attack = 75,
+                        CaptureRate = 70,
+                        Defense = 80,
+                        Hp = 95,
+                        Name = "Slowking",
+                        Place = "Shore",
+                        SpecialAttack = 100,
+                        SpecialDefense = 110,
+                        Speed = 30,
+                        Type1 = "Water",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 200,
+                        Attack = 60,
+                        CaptureRate = 45,
+                        Defense = 60,
+                        Hp = 60,
+                        Name = "Misdreavus",
+                        Place = "Cave",
+                        SpecialAttack = 85,
+                        SpecialDefense = 85,
+                        Speed = 85,
+                        Type1 = "Ghost"
+                    },
+                    new
+                    {
+                        Id = 201,
+                        Attack = 72,
+                        CaptureRate = 225,
+                        Defense = 48,
+                        Hp = 48,
+                        Name = "Unown",
+                        Place = "Cave",
+                        SpecialAttack = 72,
+                        SpecialDefense = 48,
+                        Speed = 48,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 202,
+                        Attack = 33,
+                        CaptureRate = 45,
+                        Defense = 58,
+                        Hp = 190,
+                        Name = "Wobbuffet",
+                        Place = "Cave",
+                        SpecialAttack = 33,
+                        SpecialDefense = 58,
+                        Speed = 33,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 203,
+                        Attack = 80,
+                        CaptureRate = 60,
+                        Defense = 65,
+                        Hp = 70,
+                        Name = "Girafarig",
+                        Place = "Meadow",
+                        SpecialAttack = 90,
+                        SpecialDefense = 65,
+                        Speed = 85,
+                        Type1 = "Normal",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 204,
+                        Attack = 65,
+                        CaptureRate = 190,
+                        Defense = 90,
+                        Hp = 50,
+                        Name = "Pineco",
+                        Place = "Forest",
+                        SpecialAttack = 35,
+                        SpecialDefense = 35,
+                        Speed = 15,
+                        Type1 = "Bug"
+                    },
+                    new
+                    {
+                        Id = 205,
+                        Attack = 90,
+                        CaptureRate = 75,
+                        Defense = 140,
+                        Hp = 75,
+                        Name = "Forretress",
+                        Place = "Forest",
+                        SpecialAttack = 60,
+                        SpecialDefense = 60,
+                        Speed = 40,
+                        Type1 = "Bug",
+                        Type2 = "Steel"
+                    },
+                    new
+                    {
+                        Id = 206,
+                        Attack = 70,
+                        CaptureRate = 190,
+                        Defense = 70,
+                        Hp = 100,
+                        Name = "Dunsparce",
+                        Place = "Cave",
+                        SpecialAttack = 65,
+                        SpecialDefense = 65,
+                        Speed = 45,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 207,
+                        Attack = 75,
+                        CaptureRate = 60,
+                        Defense = 105,
+                        Hp = 65,
+                        Name = "Gligar",
+                        Place = "Mountain",
+                        SpecialAttack = 35,
+                        SpecialDefense = 65,
+                        Speed = 85,
+                        Type1 = "Ground",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 208,
+                        Attack = 85,
+                        CaptureRate = 25,
+                        Defense = 200,
+                        Hp = 75,
+                        Name = "Steelix",
+                        Place = "Cave",
+                        SpecialAttack = 55,
+                        SpecialDefense = 65,
+                        Speed = 30,
+                        Type1 = "Steel",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 209,
+                        Attack = 80,
+                        CaptureRate = 190,
+                        Defense = 50,
+                        Hp = 60,
+                        Name = "Snubbull",
+                        Place = "Town",
+                        SpecialAttack = 40,
+                        SpecialDefense = 40,
+                        Speed = 30,
+                        Type1 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 210,
+                        Attack = 120,
+                        CaptureRate = 75,
+                        Defense = 75,
+                        Hp = 90,
+                        Name = "Granbull",
+                        Place = "Town",
+                        SpecialAttack = 60,
+                        SpecialDefense = 60,
+                        Speed = 45,
+                        Type1 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 211,
+                        Attack = 95,
+                        CaptureRate = 45,
+                        Defense = 85,
+                        Hp = 65,
+                        Name = "Qwilfish",
+                        Place = "Sea",
+                        SpecialAttack = 55,
+                        SpecialDefense = 55,
+                        Speed = 85,
+                        Type1 = "Water",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 212,
+                        Attack = 130,
+                        CaptureRate = 25,
+                        Defense = 100,
+                        Hp = 70,
+                        Name = "Scizor",
+                        Place = "Meadow",
+                        SpecialAttack = 55,
+                        SpecialDefense = 80,
+                        Speed = 65,
+                        Type1 = "Bug",
+                        Type2 = "Steel"
+                    },
+                    new
+                    {
+                        Id = 213,
+                        Attack = 10,
+                        CaptureRate = 190,
+                        Defense = 230,
+                        Hp = 20,
+                        Name = "Shuckle",
+                        Place = "Mountain",
+                        SpecialAttack = 10,
+                        SpecialDefense = 230,
+                        Speed = 5,
+                        Type1 = "Bug",
+                        Type2 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 214,
+                        Attack = 125,
+                        CaptureRate = 45,
+                        Defense = 75,
+                        Hp = 80,
+                        Name = "Heracross",
+                        Place = "Forest",
+                        SpecialAttack = 40,
+                        SpecialDefense = 95,
+                        Speed = 85,
+                        Type1 = "Bug",
+                        Type2 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 215,
+                        Attack = 95,
+                        CaptureRate = 60,
+                        Defense = 55,
+                        Hp = 55,
+                        Name = "Sneasel",
+                        Place = "Forest",
+                        SpecialAttack = 35,
+                        SpecialDefense = 75,
+                        Speed = 115,
+                        Type1 = "Dark",
+                        Type2 = "Ice"
+                    },
+                    new
+                    {
+                        Id = 216,
+                        Attack = 80,
+                        CaptureRate = 120,
+                        Defense = 50,
+                        Hp = 60,
+                        Name = "Teddiursa",
+                        Place = "Mountain",
+                        SpecialAttack = 50,
+                        SpecialDefense = 50,
+                        Speed = 40,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 217,
+                        Attack = 130,
+                        CaptureRate = 60,
+                        Defense = 75,
+                        Hp = 90,
+                        Name = "Ursaring",
+                        Place = "Mountain",
+                        SpecialAttack = 75,
+                        SpecialDefense = 75,
+                        Speed = 55,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 218,
+                        Attack = 40,
+                        CaptureRate = 190,
+                        Defense = 40,
+                        Hp = 40,
+                        Name = "Slugma",
+                        Place = "Mountain",
+                        SpecialAttack = 70,
+                        SpecialDefense = 40,
+                        Speed = 20,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 219,
+                        Attack = 50,
+                        CaptureRate = 75,
+                        Defense = 120,
+                        Hp = 60,
+                        Name = "Magcargo",
+                        Place = "Mountain",
+                        SpecialAttack = 90,
+                        SpecialDefense = 80,
+                        Speed = 30,
+                        Type1 = "Fire",
+                        Type2 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 220,
+                        Attack = 50,
+                        CaptureRate = 225,
+                        Defense = 40,
+                        Hp = 50,
+                        Name = "Swinub",
+                        Place = "Cave",
+                        SpecialAttack = 30,
+                        SpecialDefense = 30,
+                        Speed = 50,
+                        Type1 = "Ice",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 221,
+                        Attack = 100,
+                        CaptureRate = 75,
+                        Defense = 80,
+                        Hp = 100,
+                        Name = "Piloswine",
+                        Place = "Cave",
+                        SpecialAttack = 60,
+                        SpecialDefense = 60,
+                        Speed = 50,
+                        Type1 = "Ice",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 222,
+                        Attack = 55,
+                        CaptureRate = 60,
+                        Defense = 95,
+                        Hp = 65,
+                        Name = "Corsola",
+                        Place = "Sea",
+                        SpecialAttack = 65,
+                        SpecialDefense = 95,
+                        Speed = 35,
+                        Type1 = "Water",
+                        Type2 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 223,
+                        Attack = 65,
+                        CaptureRate = 190,
+                        Defense = 35,
+                        Hp = 35,
+                        Name = "Remoraid",
+                        Place = "Sea",
+                        SpecialAttack = 65,
+                        SpecialDefense = 35,
+                        Speed = 65,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 224,
+                        Attack = 105,
+                        CaptureRate = 75,
+                        Defense = 75,
+                        Hp = 75,
+                        Name = "Octillery",
+                        Place = "Sea",
+                        SpecialAttack = 105,
+                        SpecialDefense = 75,
+                        Speed = 45,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 225,
+                        Attack = 55,
+                        CaptureRate = 45,
+                        Defense = 45,
+                        Hp = 45,
+                        Name = "Delibird",
+                        Place = "Mountain",
+                        SpecialAttack = 65,
+                        SpecialDefense = 45,
+                        Speed = 75,
+                        Type1 = "Ice",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 226,
+                        Attack = 40,
+                        CaptureRate = 25,
+                        Defense = 70,
+                        Hp = 85,
+                        Name = "Mantine",
+                        Place = "Sea",
+                        SpecialAttack = 80,
+                        SpecialDefense = 140,
+                        Speed = 70,
+                        Type1 = "Water",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 227,
+                        Attack = 80,
+                        CaptureRate = 25,
+                        Defense = 140,
+                        Hp = 65,
+                        Name = "Skarmory",
+                        Place = "Mountain",
+                        SpecialAttack = 40,
+                        SpecialDefense = 70,
+                        Speed = 70,
+                        Type1 = "Steel",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 228,
+                        Attack = 60,
+                        CaptureRate = 120,
+                        Defense = 30,
+                        Hp = 45,
+                        Name = "Houndour",
+                        Place = "Mountain",
+                        SpecialAttack = 80,
+                        SpecialDefense = 50,
+                        Speed = 65,
+                        Type1 = "Dark",
+                        Type2 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 229,
+                        Attack = 90,
+                        CaptureRate = 45,
+                        Defense = 50,
+                        Hp = 75,
+                        Name = "Houndoom",
+                        Place = "Mountain",
+                        SpecialAttack = 110,
+                        SpecialDefense = 80,
+                        Speed = 95,
+                        Type1 = "Dark",
+                        Type2 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 230,
+                        Attack = 95,
+                        CaptureRate = 45,
+                        Defense = 95,
+                        Hp = 75,
+                        Name = "Kingdra",
+                        Place = "Sea",
+                        SpecialAttack = 95,
+                        SpecialDefense = 95,
+                        Speed = 85,
+                        Type1 = "Water",
+                        Type2 = "Dragon"
+                    },
+                    new
+                    {
+                        Id = 231,
+                        Attack = 60,
+                        CaptureRate = 120,
+                        Defense = 60,
+                        Hp = 90,
+                        Name = "Phanpy",
+                        Place = "Mountain",
+                        SpecialAttack = 40,
+                        SpecialDefense = 40,
+                        Speed = 40,
+                        Type1 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 232,
+                        Attack = 120,
+                        CaptureRate = 60,
+                        Defense = 120,
+                        Hp = 90,
+                        Name = "Donphan",
+                        Place = "Mountain",
+                        SpecialAttack = 60,
+                        SpecialDefense = 60,
+                        Speed = 50,
+                        Type1 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 233,
+                        Attack = 80,
+                        CaptureRate = 45,
+                        Defense = 90,
+                        Hp = 85,
+                        Name = "Porygon2",
+                        Place = "Town",
+                        SpecialAttack = 105,
+                        SpecialDefense = 95,
+                        Speed = 60,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 234,
+                        Attack = 95,
+                        CaptureRate = 45,
+                        Defense = 62,
+                        Hp = 73,
+                        Name = "Stantler",
+                        Place = "Forest",
+                        SpecialAttack = 85,
+                        SpecialDefense = 65,
+                        Speed = 85,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 235,
+                        Attack = 20,
+                        CaptureRate = 45,
+                        Defense = 35,
+                        Hp = 55,
+                        Name = "Smeargle",
+                        Place = "Town",
+                        SpecialAttack = 20,
+                        SpecialDefense = 45,
+                        Speed = 75,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 236,
+                        Attack = 35,
+                        CaptureRate = 75,
+                        Defense = 35,
+                        Hp = 35,
+                        Name = "Tyrogue",
+                        Place = "Town",
+                        SpecialAttack = 35,
+                        SpecialDefense = 35,
+                        Speed = 35,
+                        Type1 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 237,
+                        Attack = 95,
+                        CaptureRate = 45,
+                        Defense = 95,
+                        Hp = 50,
+                        Name = "Hitmontop",
+                        Place = "Town",
+                        SpecialAttack = 35,
+                        SpecialDefense = 110,
+                        Speed = 70,
+                        Type1 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 238,
+                        Attack = 30,
+                        CaptureRate = 45,
+                        Defense = 15,
+                        Hp = 45,
+                        Name = "Smoochum",
+                        Place = "Town",
+                        SpecialAttack = 85,
+                        SpecialDefense = 65,
+                        Speed = 65,
+                        Type1 = "Ice",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 239,
+                        Attack = 63,
+                        CaptureRate = 45,
+                        Defense = 37,
+                        Hp = 45,
+                        Name = "Elekid",
+                        Place = "Meadow",
+                        SpecialAttack = 65,
+                        SpecialDefense = 55,
+                        Speed = 95,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 240,
+                        Attack = 75,
+                        CaptureRate = 45,
+                        Defense = 37,
+                        Hp = 45,
+                        Name = "Magby",
+                        Place = "Mountain",
+                        SpecialAttack = 70,
+                        SpecialDefense = 55,
+                        Speed = 83,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 241,
+                        Attack = 80,
+                        CaptureRate = 45,
+                        Defense = 105,
+                        Hp = 95,
+                        Name = "Miltank",
+                        Place = "Meadow",
+                        SpecialAttack = 40,
+                        SpecialDefense = 70,
+                        Speed = 100,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 242,
+                        Attack = 10,
+                        CaptureRate = 30,
+                        Defense = 10,
+                        Hp = 255,
+                        Name = "Blissey",
+                        Place = "Town",
+                        SpecialAttack = 75,
+                        SpecialDefense = 135,
+                        Speed = 55,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 243,
+                        Attack = 85,
+                        CaptureRate = 3,
+                        Defense = 75,
+                        Hp = 90,
+                        Name = "Raikou",
+                        SpecialAttack = 115,
+                        SpecialDefense = 100,
+                        Speed = 115,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 244,
+                        Attack = 115,
+                        CaptureRate = 3,
+                        Defense = 85,
+                        Hp = 115,
+                        Name = "Entei",
+                        SpecialAttack = 90,
+                        SpecialDefense = 75,
+                        Speed = 100,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 245,
+                        Attack = 75,
+                        CaptureRate = 3,
+                        Defense = 115,
+                        Hp = 100,
+                        Name = "Suicune",
+                        SpecialAttack = 90,
+                        SpecialDefense = 115,
+                        Speed = 85,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 246,
+                        Attack = 64,
+                        CaptureRate = 45,
+                        Defense = 50,
+                        Hp = 50,
+                        Name = "Larvitar",
+                        Place = "Mountain",
+                        SpecialAttack = 45,
+                        SpecialDefense = 50,
+                        Speed = 41,
+                        Type1 = "Rock",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 247,
+                        Attack = 84,
+                        CaptureRate = 45,
+                        Defense = 70,
+                        Hp = 70,
+                        Name = "Pupitar",
+                        Place = "Mountain",
+                        SpecialAttack = 65,
+                        SpecialDefense = 70,
+                        Speed = 51,
+                        Type1 = "Rock",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 248,
+                        Attack = 134,
+                        CaptureRate = 45,
+                        Defense = 110,
+                        Hp = 100,
+                        Name = "Tyranitar",
+                        Place = "Mountain",
+                        SpecialAttack = 95,
+                        SpecialDefense = 100,
+                        Speed = 61,
+                        Type1 = "Rock",
+                        Type2 = "Dark"
+                    },
+                    new
+                    {
+                        Id = 249,
+                        Attack = 90,
+                        CaptureRate = 3,
+                        Defense = 130,
+                        Hp = 106,
+                        Name = "Lugia",
+                        SpecialAttack = 90,
+                        SpecialDefense = 154,
+                        Speed = 110,
+                        Type1 = "Psychic",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 250,
+                        Attack = 130,
+                        CaptureRate = 3,
+                        Defense = 90,
+                        Hp = 106,
+                        Name = "Ho-Oh",
+                        SpecialAttack = 110,
+                        SpecialDefense = 154,
+                        Speed = 90,
+                        Type1 = "Fire",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 251,
+                        Attack = 100,
+                        CaptureRate = 45,
+                        Defense = 100,
+                        Hp = 100,
+                        Name = "Celebi",
+                        SpecialAttack = 100,
+                        SpecialDefense = 100,
+                        Speed = 100,
+                        Type1 = "Psychic",
+                        Type2 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 252,
+                        Attack = 45,
+                        CaptureRate = 45,
+                        Defense = 35,
+                        Hp = 40,
+                        Name = "Treecko",
+                        Place = "Forest",
+                        SpecialAttack = 65,
+                        SpecialDefense = 55,
+                        Speed = 70,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 253,
+                        Attack = 65,
+                        CaptureRate = 45,
+                        Defense = 45,
+                        Hp = 50,
+                        Name = "Grovyle",
+                        Place = "Forest",
+                        SpecialAttack = 85,
+                        SpecialDefense = 65,
+                        Speed = 95,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 254,
+                        Attack = 85,
+                        CaptureRate = 45,
+                        Defense = 65,
+                        Hp = 70,
+                        Name = "Sceptile",
+                        Place = "Forest",
+                        SpecialAttack = 105,
+                        SpecialDefense = 85,
+                        Speed = 120,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 255,
+                        Attack = 60,
+                        CaptureRate = 45,
+                        Defense = 40,
+                        Hp = 45,
+                        Name = "Torchic",
+                        Place = "Meadow",
+                        SpecialAttack = 70,
+                        SpecialDefense = 50,
+                        Speed = 45,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 256,
+                        Attack = 85,
+                        CaptureRate = 45,
+                        Defense = 60,
+                        Hp = 60,
+                        Name = "Combusken",
+                        Place = "Meadow",
+                        SpecialAttack = 85,
+                        SpecialDefense = 60,
+                        Speed = 55,
+                        Type1 = "Fire",
+                        Type2 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 257,
+                        Attack = 120,
+                        CaptureRate = 45,
+                        Defense = 70,
+                        Hp = 80,
+                        Name = "Blaziken",
+                        Place = "Meadow",
+                        SpecialAttack = 110,
+                        SpecialDefense = 70,
+                        Speed = 80,
+                        Type1 = "Fire",
+                        Type2 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 258,
+                        Attack = 70,
+                        CaptureRate = 45,
+                        Defense = 50,
+                        Hp = 50,
+                        Name = "Mudkip",
+                        Place = "Shore",
+                        SpecialAttack = 50,
+                        SpecialDefense = 50,
+                        Speed = 40,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 259,
+                        Attack = 85,
+                        CaptureRate = 45,
+                        Defense = 70,
+                        Hp = 70,
+                        Name = "Marshtomp",
+                        Place = "Shore",
+                        SpecialAttack = 60,
+                        SpecialDefense = 70,
+                        Speed = 50,
+                        Type1 = "Water",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 260,
+                        Attack = 110,
+                        CaptureRate = 45,
+                        Defense = 90,
+                        Hp = 100,
+                        Name = "Swampert",
+                        Place = "Shore",
+                        SpecialAttack = 85,
+                        SpecialDefense = 90,
+                        Speed = 60,
+                        Type1 = "Water",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 261,
+                        Attack = 55,
+                        CaptureRate = 255,
+                        Defense = 35,
+                        Hp = 35,
+                        Name = "Poochyena",
+                        Place = "Meadow",
+                        SpecialAttack = 30,
+                        SpecialDefense = 30,
+                        Speed = 35,
+                        Type1 = "Dark"
+                    },
+                    new
+                    {
+                        Id = 262,
+                        Attack = 90,
+                        CaptureRate = 127,
+                        Defense = 70,
+                        Hp = 70,
+                        Name = "Mightyena",
+                        Place = "Meadow",
+                        SpecialAttack = 60,
+                        SpecialDefense = 60,
+                        Speed = 70,
+                        Type1 = "Dark"
+                    },
+                    new
+                    {
+                        Id = 263,
+                        Attack = 30,
+                        CaptureRate = 255,
+                        Defense = 41,
+                        Hp = 38,
+                        Name = "Zigzagoon",
+                        Place = "Meadow",
+                        SpecialAttack = 30,
+                        SpecialDefense = 41,
+                        Speed = 60,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 264,
+                        Attack = 70,
+                        CaptureRate = 90,
+                        Defense = 61,
+                        Hp = 78,
+                        Name = "Linoone",
+                        Place = "Meadow",
+                        SpecialAttack = 50,
+                        SpecialDefense = 61,
+                        Speed = 100,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 265,
+                        Attack = 45,
+                        CaptureRate = 255,
+                        Defense = 35,
+                        Hp = 45,
+                        Name = "Wurmple",
+                        Place = "Forest",
+                        SpecialAttack = 20,
+                        SpecialDefense = 30,
+                        Speed = 20,
+                        Type1 = "Bug"
+                    },
+                    new
+                    {
+                        Id = 266,
+                        Attack = 35,
+                        CaptureRate = 120,
+                        Defense = 55,
+                        Hp = 50,
+                        Name = "Silcoon",
+                        Place = "Forest",
+                        SpecialAttack = 25,
+                        SpecialDefense = 25,
+                        Speed = 15,
+                        Type1 = "Bug"
+                    },
+                    new
+                    {
+                        Id = 267,
+                        Attack = 70,
+                        CaptureRate = 45,
+                        Defense = 50,
+                        Hp = 60,
+                        Name = "Beautifly",
+                        Place = "Forest",
+                        SpecialAttack = 100,
+                        SpecialDefense = 50,
+                        Speed = 65,
+                        Type1 = "Bug",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 268,
+                        Attack = 35,
+                        CaptureRate = 120,
+                        Defense = 55,
+                        Hp = 50,
+                        Name = "Cascoon",
+                        Place = "Forest",
+                        SpecialAttack = 25,
+                        SpecialDefense = 25,
+                        Speed = 15,
+                        Type1 = "Bug"
+                    },
+                    new
+                    {
+                        Id = 269,
+                        Attack = 50,
+                        CaptureRate = 45,
+                        Defense = 70,
+                        Hp = 60,
+                        Name = "Dustox",
+                        Place = "Forest",
+                        SpecialAttack = 50,
+                        SpecialDefense = 90,
+                        Speed = 65,
+                        Type1 = "Bug",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 270,
+                        Attack = 30,
+                        CaptureRate = 255,
+                        Defense = 30,
+                        Hp = 40,
+                        Name = "Lotad",
+                        Place = "Shore",
+                        SpecialAttack = 40,
+                        SpecialDefense = 50,
+                        Speed = 30,
+                        Type1 = "Water",
+                        Type2 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 271,
+                        Attack = 50,
+                        CaptureRate = 120,
+                        Defense = 50,
+                        Hp = 60,
+                        Name = "Lombre",
+                        Place = "Shore",
+                        SpecialAttack = 60,
+                        SpecialDefense = 70,
+                        Speed = 50,
+                        Type1 = "Water",
+                        Type2 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 272,
+                        Attack = 70,
+                        CaptureRate = 45,
+                        Defense = 70,
+                        Hp = 80,
+                        Name = "Ludicolo",
+                        Place = "Shore",
+                        SpecialAttack = 90,
+                        SpecialDefense = 100,
+                        Speed = 70,
+                        Type1 = "Water",
+                        Type2 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 273,
+                        Attack = 40,
+                        CaptureRate = 255,
+                        Defense = 50,
+                        Hp = 40,
+                        Name = "Seedot",
+                        Place = "Forest",
+                        SpecialAttack = 30,
+                        SpecialDefense = 30,
+                        Speed = 30,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 274,
+                        Attack = 70,
+                        CaptureRate = 120,
+                        Defense = 40,
+                        Hp = 70,
+                        Name = "Nuzleaf",
+                        Place = "Forest",
+                        SpecialAttack = 60,
+                        SpecialDefense = 40,
+                        Speed = 60,
+                        Type1 = "Grass",
+                        Type2 = "Dark"
+                    },
+                    new
+                    {
+                        Id = 275,
+                        Attack = 100,
+                        CaptureRate = 45,
+                        Defense = 60,
+                        Hp = 90,
+                        Name = "Shiftry",
+                        Place = "Forest",
+                        SpecialAttack = 90,
+                        SpecialDefense = 60,
+                        Speed = 80,
+                        Type1 = "Grass",
+                        Type2 = "Dark"
+                    },
+                    new
+                    {
+                        Id = 276,
+                        Attack = 55,
+                        CaptureRate = 200,
+                        Defense = 30,
+                        Hp = 40,
+                        Name = "Taillow",
+                        Place = "Meadow",
+                        SpecialAttack = 30,
+                        SpecialDefense = 30,
+                        Speed = 85,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 277,
+                        Attack = 85,
+                        CaptureRate = 45,
+                        Defense = 60,
+                        Hp = 60,
+                        Name = "Swellow",
+                        Place = "Meadow",
+                        SpecialAttack = 75,
+                        SpecialDefense = 50,
+                        Speed = 125,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 278,
+                        Attack = 30,
+                        CaptureRate = 190,
+                        Defense = 30,
+                        Hp = 40,
+                        Name = "Wingull",
+                        Place = "Sea",
+                        SpecialAttack = 55,
+                        SpecialDefense = 30,
+                        Speed = 85,
+                        Type1 = "Water",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 279,
+                        Attack = 50,
+                        CaptureRate = 45,
+                        Defense = 100,
+                        Hp = 60,
+                        Name = "Pelipper",
+                        Place = "Sea",
+                        SpecialAttack = 95,
+                        SpecialDefense = 70,
+                        Speed = 65,
+                        Type1 = "Water",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 280,
+                        Attack = 25,
+                        CaptureRate = 235,
+                        Defense = 25,
+                        Hp = 28,
+                        Name = "Ralts",
+                        Place = "Town",
+                        SpecialAttack = 45,
+                        SpecialDefense = 35,
+                        Speed = 40,
+                        Type1 = "Psychic",
+                        Type2 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 281,
+                        Attack = 35,
+                        CaptureRate = 120,
+                        Defense = 35,
+                        Hp = 38,
+                        Name = "Kirlia",
+                        Place = "Town",
+                        SpecialAttack = 65,
+                        SpecialDefense = 55,
+                        Speed = 50,
+                        Type1 = "Psychic",
+                        Type2 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 282,
+                        Attack = 65,
+                        CaptureRate = 45,
+                        Defense = 65,
+                        Hp = 68,
+                        Name = "Gardevoir",
+                        Place = "Town",
+                        SpecialAttack = 125,
+                        SpecialDefense = 115,
+                        Speed = 80,
+                        Type1 = "Psychic",
+                        Type2 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 283,
+                        Attack = 30,
+                        CaptureRate = 200,
+                        Defense = 32,
+                        Hp = 40,
+                        Name = "Surskit",
+                        Place = "Shore",
+                        SpecialAttack = 50,
+                        SpecialDefense = 52,
+                        Speed = 65,
+                        Type1 = "Bug",
+                        Type2 = "Water"
+                    },
+                    new
+                    {
+                        Id = 284,
+                        Attack = 60,
+                        CaptureRate = 75,
+                        Defense = 62,
+                        Hp = 70,
+                        Name = "Masquerain",
+                        Place = "Shore",
+                        SpecialAttack = 100,
+                        SpecialDefense = 82,
+                        Speed = 80,
+                        Type1 = "Bug",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 285,
+                        Attack = 40,
+                        CaptureRate = 255,
+                        Defense = 60,
+                        Hp = 60,
+                        Name = "Shroomish",
+                        Place = "Forest",
+                        SpecialAttack = 40,
+                        SpecialDefense = 60,
+                        Speed = 35,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 286,
+                        Attack = 130,
+                        CaptureRate = 90,
+                        Defense = 80,
+                        Hp = 60,
+                        Name = "Breloom",
+                        Place = "Forest",
+                        SpecialAttack = 60,
+                        SpecialDefense = 60,
+                        Speed = 70,
+                        Type1 = "Grass",
+                        Type2 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 287,
+                        Attack = 60,
+                        CaptureRate = 255,
+                        Defense = 60,
+                        Hp = 60,
+                        Name = "Slakoth",
+                        Place = "Forest",
+                        SpecialAttack = 35,
+                        SpecialDefense = 35,
+                        Speed = 30,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 288,
+                        Attack = 80,
+                        CaptureRate = 120,
+                        Defense = 80,
+                        Hp = 80,
+                        Name = "Vigoroth",
+                        Place = "Forest",
+                        SpecialAttack = 55,
+                        SpecialDefense = 55,
+                        Speed = 90,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 289,
+                        Attack = 160,
+                        CaptureRate = 45,
+                        Defense = 100,
+                        Hp = 150,
+                        Name = "Slaking",
+                        Place = "Forest",
+                        SpecialAttack = 95,
+                        SpecialDefense = 65,
+                        Speed = 100,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 290,
+                        Attack = 45,
+                        CaptureRate = 255,
+                        Defense = 90,
+                        Hp = 31,
+                        Name = "Nincada",
+                        Place = "Forest",
+                        SpecialAttack = 30,
+                        SpecialDefense = 30,
+                        Speed = 40,
+                        Type1 = "Bug",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 291,
+                        Attack = 90,
+                        CaptureRate = 120,
+                        Defense = 45,
+                        Hp = 61,
+                        Name = "Ninjask",
+                        Place = "Forest",
+                        SpecialAttack = 50,
+                        SpecialDefense = 50,
+                        Speed = 160,
+                        Type1 = "Bug",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 292,
+                        Attack = 90,
+                        CaptureRate = 45,
+                        Defense = 45,
+                        Hp = 1,
+                        Name = "Shedinja",
+                        Place = "Forest",
+                        SpecialAttack = 30,
+                        SpecialDefense = 30,
+                        Speed = 40,
+                        Type1 = "Bug",
+                        Type2 = "Ghost"
+                    },
+                    new
+                    {
+                        Id = 293,
+                        Attack = 51,
+                        CaptureRate = 190,
+                        Defense = 23,
+                        Hp = 64,
+                        Name = "Whismur",
+                        Place = "Cave",
+                        SpecialAttack = 51,
+                        SpecialDefense = 23,
+                        Speed = 28,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 294,
+                        Attack = 71,
+                        CaptureRate = 120,
+                        Defense = 43,
+                        Hp = 84,
+                        Name = "Loudred",
+                        Place = "Cave",
+                        SpecialAttack = 71,
+                        SpecialDefense = 43,
+                        Speed = 48,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 295,
+                        Attack = 91,
+                        CaptureRate = 45,
+                        Defense = 63,
+                        Hp = 104,
+                        Name = "Exploud",
+                        Place = "Cave",
+                        SpecialAttack = 91,
+                        SpecialDefense = 73,
+                        Speed = 68,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 296,
+                        Attack = 60,
+                        CaptureRate = 180,
+                        Defense = 30,
+                        Hp = 72,
+                        Name = "Makuhita",
+                        Place = "Mountain",
+                        SpecialAttack = 20,
+                        SpecialDefense = 30,
+                        Speed = 25,
+                        Type1 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 297,
+                        Attack = 120,
+                        CaptureRate = 200,
+                        Defense = 60,
+                        Hp = 144,
+                        Name = "Hariyama",
+                        Place = "Mountain",
+                        SpecialAttack = 40,
+                        SpecialDefense = 60,
+                        Speed = 50,
+                        Type1 = "Fighting"
+                    },
+                    new
+                    {
+                        Id = 298,
+                        Attack = 20,
+                        CaptureRate = 150,
+                        Defense = 40,
+                        Hp = 50,
+                        Name = "Azurill",
+                        Place = "Shore",
+                        SpecialAttack = 20,
+                        SpecialDefense = 40,
+                        Speed = 20,
+                        Type1 = "Normal",
+                        Type2 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 299,
+                        Attack = 45,
+                        CaptureRate = 255,
+                        Defense = 135,
+                        Hp = 30,
+                        Name = "Nosepass",
+                        Place = "Cave",
+                        SpecialAttack = 45,
+                        SpecialDefense = 90,
+                        Speed = 30,
+                        Type1 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 300,
+                        Attack = 45,
+                        CaptureRate = 255,
+                        Defense = 45,
+                        Hp = 50,
+                        Name = "Skitty",
+                        Place = "Forest",
+                        SpecialAttack = 35,
+                        SpecialDefense = 35,
+                        Speed = 50,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 301,
+                        Attack = 65,
+                        CaptureRate = 60,
+                        Defense = 65,
+                        Hp = 70,
+                        Name = "Delcatty",
+                        Place = "Forest",
+                        SpecialAttack = 55,
+                        SpecialDefense = 55,
+                        Speed = 90,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 302,
+                        Attack = 75,
+                        CaptureRate = 45,
+                        Defense = 75,
+                        Hp = 50,
+                        Name = "Sableye",
+                        Place = "Cave",
+                        SpecialAttack = 65,
+                        SpecialDefense = 65,
+                        Speed = 50,
+                        Type1 = "Dark",
+                        Type2 = "Ghost"
+                    },
+                    new
+                    {
+                        Id = 303,
+                        Attack = 85,
+                        CaptureRate = 45,
+                        Defense = 85,
+                        Hp = 50,
+                        Name = "Mawile",
+                        Place = "Cave",
+                        SpecialAttack = 55,
+                        SpecialDefense = 55,
+                        Speed = 50,
+                        Type1 = "Steel",
+                        Type2 = "Fairy"
+                    },
+                    new
+                    {
+                        Id = 304,
+                        Attack = 70,
+                        CaptureRate = 180,
+                        Defense = 100,
+                        Hp = 50,
+                        Name = "Aron",
+                        Place = "Mountain",
+                        SpecialAttack = 40,
+                        SpecialDefense = 40,
+                        Speed = 30,
+                        Type1 = "Steel",
+                        Type2 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 305,
+                        Attack = 90,
+                        CaptureRate = 90,
+                        Defense = 140,
+                        Hp = 60,
+                        Name = "Lairon",
+                        Place = "Mountain",
+                        SpecialAttack = 50,
+                        SpecialDefense = 50,
+                        Speed = 40,
+                        Type1 = "Steel",
+                        Type2 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 306,
+                        Attack = 110,
+                        CaptureRate = 45,
+                        Defense = 180,
+                        Hp = 70,
+                        Name = "Aggron",
+                        Place = "Mountain",
+                        SpecialAttack = 60,
+                        SpecialDefense = 60,
+                        Speed = 50,
+                        Type1 = "Steel",
+                        Type2 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 307,
+                        Attack = 40,
+                        CaptureRate = 180,
+                        Defense = 55,
+                        Hp = 30,
+                        Name = "Meditite",
+                        Place = "Mountain",
+                        SpecialAttack = 40,
+                        SpecialDefense = 55,
+                        Speed = 60,
+                        Type1 = "Fighting",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 308,
+                        Attack = 60,
+                        CaptureRate = 90,
+                        Defense = 75,
+                        Hp = 60,
+                        Name = "Medicham",
+                        Place = "Mountain",
+                        SpecialAttack = 60,
+                        SpecialDefense = 75,
+                        Speed = 80,
+                        Type1 = "Fighting",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 309,
+                        Attack = 45,
+                        CaptureRate = 120,
+                        Defense = 40,
+                        Hp = 40,
+                        Name = "Electrike",
+                        Place = "Meadow",
+                        SpecialAttack = 65,
+                        SpecialDefense = 40,
+                        Speed = 65,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 310,
+                        Attack = 75,
+                        CaptureRate = 45,
+                        Defense = 60,
+                        Hp = 70,
+                        Name = "Manectric",
+                        Place = "Meadow",
+                        SpecialAttack = 105,
+                        SpecialDefense = 60,
+                        Speed = 105,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 311,
+                        Attack = 50,
+                        CaptureRate = 200,
+                        Defense = 40,
+                        Hp = 60,
+                        Name = "Plusle",
+                        Place = "Meadow",
+                        SpecialAttack = 85,
+                        SpecialDefense = 75,
+                        Speed = 95,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 312,
+                        Attack = 40,
+                        CaptureRate = 200,
+                        Defense = 50,
+                        Hp = 60,
+                        Name = "Minun",
+                        Place = "Meadow",
+                        SpecialAttack = 75,
+                        SpecialDefense = 85,
+                        Speed = 95,
+                        Type1 = "Electric"
+                    },
+                    new
+                    {
+                        Id = 313,
+                        Attack = 73,
+                        CaptureRate = 150,
+                        Defense = 75,
+                        Hp = 65,
+                        Name = "Volbeat",
+                        Place = "Forest",
+                        SpecialAttack = 47,
+                        SpecialDefense = 85,
+                        Speed = 85,
+                        Type1 = "Bug"
+                    },
+                    new
+                    {
+                        Id = 314,
+                        Attack = 47,
+                        CaptureRate = 150,
+                        Defense = 75,
+                        Hp = 65,
+                        Name = "Illumise",
+                        Place = "Forest",
+                        SpecialAttack = 73,
+                        SpecialDefense = 85,
+                        Speed = 85,
+                        Type1 = "Bug"
+                    },
+                    new
+                    {
+                        Id = 315,
+                        Attack = 60,
+                        CaptureRate = 150,
+                        Defense = 45,
+                        Hp = 50,
+                        Name = "Roselia",
+                        Place = "Meadow",
+                        SpecialAttack = 100,
+                        SpecialDefense = 80,
+                        Speed = 65,
+                        Type1 = "Grass",
+                        Type2 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 316,
+                        Attack = 43,
+                        CaptureRate = 225,
+                        Defense = 53,
+                        Hp = 70,
+                        Name = "Gulpin",
+                        Place = "Meadow",
+                        SpecialAttack = 43,
+                        SpecialDefense = 53,
+                        Speed = 40,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 317,
+                        Attack = 73,
+                        CaptureRate = 75,
+                        Defense = 83,
+                        Hp = 100,
+                        Name = "Swalot",
+                        Place = "Meadow",
+                        SpecialAttack = 73,
+                        SpecialDefense = 83,
+                        Speed = 55,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 318,
+                        Attack = 90,
+                        CaptureRate = 225,
+                        Defense = 20,
+                        Hp = 45,
+                        Name = "Carvanha",
+                        Place = "Sea",
+                        SpecialAttack = 65,
+                        SpecialDefense = 20,
+                        Speed = 65,
+                        Type1 = "Water",
+                        Type2 = "Dark"
+                    },
+                    new
+                    {
+                        Id = 319,
+                        Attack = 120,
+                        CaptureRate = 60,
+                        Defense = 40,
+                        Hp = 70,
+                        Name = "Sharpedo",
+                        Place = "Sea",
+                        SpecialAttack = 95,
+                        SpecialDefense = 40,
+                        Speed = 95,
+                        Type1 = "Water",
+                        Type2 = "Dark"
+                    },
+                    new
+                    {
+                        Id = 320,
+                        Attack = 70,
+                        CaptureRate = 125,
+                        Defense = 35,
+                        Hp = 130,
+                        Name = "Wailmer",
+                        Place = "Sea",
+                        SpecialAttack = 70,
+                        SpecialDefense = 35,
+                        Speed = 60,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 321,
+                        Attack = 90,
+                        CaptureRate = 60,
+                        Defense = 45,
+                        Hp = 170,
+                        Name = "Wailord",
+                        Place = "Sea",
+                        SpecialAttack = 90,
+                        SpecialDefense = 45,
+                        Speed = 60,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 322,
+                        Attack = 60,
+                        CaptureRate = 255,
+                        Defense = 40,
+                        Hp = 60,
+                        Name = "Numel",
+                        Place = "Mountain",
+                        SpecialAttack = 65,
+                        SpecialDefense = 45,
+                        Speed = 35,
+                        Type1 = "Fire",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 323,
+                        Attack = 100,
+                        CaptureRate = 150,
+                        Defense = 70,
+                        Hp = 70,
+                        Name = "Camerupt",
+                        Place = "Mountain",
+                        SpecialAttack = 105,
+                        SpecialDefense = 75,
+                        Speed = 40,
+                        Type1 = "Fire",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 324,
+                        Attack = 85,
+                        CaptureRate = 90,
+                        Defense = 140,
+                        Hp = 70,
+                        Name = "Torkoal",
+                        Place = "Mountain",
+                        SpecialAttack = 85,
+                        SpecialDefense = 70,
+                        Speed = 20,
+                        Type1 = "Fire"
+                    },
+                    new
+                    {
+                        Id = 325,
+                        Attack = 25,
+                        CaptureRate = 255,
+                        Defense = 35,
+                        Hp = 60,
+                        Name = "Spoink",
+                        Place = "Mountain",
+                        SpecialAttack = 70,
+                        SpecialDefense = 80,
+                        Speed = 60,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 326,
+                        Attack = 45,
+                        CaptureRate = 60,
+                        Defense = 65,
+                        Hp = 80,
+                        Name = "Grumpig",
+                        Place = "Mountain",
+                        SpecialAttack = 90,
+                        SpecialDefense = 110,
+                        Speed = 80,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 327,
+                        Attack = 60,
+                        CaptureRate = 255,
+                        Defense = 60,
+                        Hp = 60,
+                        Name = "Spinda",
+                        Place = "Mountain",
+                        SpecialAttack = 60,
+                        SpecialDefense = 60,
+                        Speed = 60,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 328,
+                        Attack = 100,
+                        CaptureRate = 255,
+                        Defense = 45,
+                        Hp = 45,
+                        Name = "Trapinch",
+                        Place = "Mountain",
+                        SpecialAttack = 45,
+                        SpecialDefense = 45,
+                        Speed = 10,
+                        Type1 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 329,
+                        Attack = 70,
+                        CaptureRate = 120,
+                        Defense = 50,
+                        Hp = 50,
+                        Name = "Vibrava",
+                        Place = "Mountain",
+                        SpecialAttack = 50,
+                        SpecialDefense = 50,
+                        Speed = 70,
+                        Type1 = "Ground",
+                        Type2 = "Dragon"
+                    },
+                    new
+                    {
+                        Id = 330,
+                        Attack = 100,
+                        CaptureRate = 45,
+                        Defense = 80,
+                        Hp = 80,
+                        Name = "Flygon",
+                        Place = "Mountain",
+                        SpecialAttack = 80,
+                        SpecialDefense = 80,
+                        Speed = 100,
+                        Type1 = "Ground",
+                        Type2 = "Dragon"
+                    },
+                    new
+                    {
+                        Id = 331,
+                        Attack = 85,
+                        CaptureRate = 190,
+                        Defense = 40,
+                        Hp = 50,
+                        Name = "Cacnea",
+                        Place = "Mountain",
+                        SpecialAttack = 85,
+                        SpecialDefense = 40,
+                        Speed = 35,
+                        Type1 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 332,
+                        Attack = 115,
+                        CaptureRate = 60,
+                        Defense = 60,
+                        Hp = 70,
+                        Name = "Cacturne",
+                        Place = "Mountain",
+                        SpecialAttack = 115,
+                        SpecialDefense = 60,
+                        Speed = 55,
+                        Type1 = "Grass",
+                        Type2 = "Dark"
+                    },
+                    new
+                    {
+                        Id = 333,
+                        Attack = 40,
+                        CaptureRate = 255,
+                        Defense = 60,
+                        Hp = 45,
+                        Name = "Swablu",
+                        Place = "Forest",
+                        SpecialAttack = 40,
+                        SpecialDefense = 75,
+                        Speed = 50,
+                        Type1 = "Normal",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 334,
+                        Attack = 70,
+                        CaptureRate = 45,
+                        Defense = 90,
+                        Hp = 75,
+                        Name = "Altaria",
+                        Place = "Forest",
+                        SpecialAttack = 70,
+                        SpecialDefense = 105,
+                        Speed = 80,
+                        Type1 = "Dragon",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 335,
+                        Attack = 115,
+                        CaptureRate = 90,
+                        Defense = 60,
+                        Hp = 73,
+                        Name = "Zangoose",
+                        Place = "Meadow",
+                        SpecialAttack = 60,
+                        SpecialDefense = 60,
+                        Speed = 90,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 336,
+                        Attack = 100,
+                        CaptureRate = 90,
+                        Defense = 60,
+                        Hp = 73,
+                        Name = "Seviper",
+                        Place = "Meadow",
+                        SpecialAttack = 100,
+                        SpecialDefense = 60,
+                        Speed = 65,
+                        Type1 = "Poison"
+                    },
+                    new
+                    {
+                        Id = 337,
+                        Attack = 55,
+                        CaptureRate = 45,
+                        Defense = 65,
+                        Hp = 90,
+                        Name = "Lunatone",
+                        Place = "Cave",
+                        SpecialAttack = 95,
+                        SpecialDefense = 85,
+                        Speed = 70,
+                        Type1 = "Rock",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 338,
+                        Attack = 95,
+                        CaptureRate = 45,
+                        Defense = 85,
+                        Hp = 90,
+                        Name = "Solrock",
+                        Place = "Cave",
+                        SpecialAttack = 55,
+                        SpecialDefense = 65,
+                        Speed = 70,
+                        Type1 = "Rock",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 339,
+                        Attack = 48,
+                        CaptureRate = 190,
+                        Defense = 43,
+                        Hp = 50,
+                        Name = "Barboach",
+                        Place = "Shore",
+                        SpecialAttack = 46,
+                        SpecialDefense = 41,
+                        Speed = 60,
+                        Type1 = "Water",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 340,
+                        Attack = 78,
+                        CaptureRate = 75,
+                        Defense = 73,
+                        Hp = 110,
+                        Name = "Whiscash",
+                        Place = "Shore",
+                        SpecialAttack = 76,
+                        SpecialDefense = 71,
+                        Speed = 60,
+                        Type1 = "Water",
+                        Type2 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 341,
+                        Attack = 80,
+                        CaptureRate = 205,
+                        Defense = 65,
+                        Hp = 43,
+                        Name = "Corphish",
+                        Place = "Shore",
+                        SpecialAttack = 50,
+                        SpecialDefense = 35,
+                        Speed = 35,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 342,
+                        Attack = 120,
+                        CaptureRate = 155,
+                        Defense = 85,
+                        Hp = 63,
+                        Name = "Crawdaunt",
+                        Place = "Shore",
+                        SpecialAttack = 90,
+                        SpecialDefense = 55,
+                        Speed = 55,
+                        Type1 = "Water",
+                        Type2 = "Dark"
+                    },
+                    new
+                    {
+                        Id = 343,
+                        Attack = 40,
+                        CaptureRate = 255,
+                        Defense = 55,
+                        Hp = 40,
+                        Name = "Baltoy",
+                        Place = "Mountain",
+                        SpecialAttack = 40,
+                        SpecialDefense = 70,
+                        Speed = 55,
+                        Type1 = "Ground",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 344,
+                        Attack = 70,
+                        CaptureRate = 90,
+                        Defense = 105,
+                        Hp = 60,
+                        Name = "Claydol",
+                        Place = "Mountain",
+                        SpecialAttack = 70,
+                        SpecialDefense = 120,
+                        Speed = 75,
+                        Type1 = "Ground",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 345,
+                        Attack = 41,
+                        CaptureRate = 45,
+                        Defense = 77,
+                        Hp = 66,
+                        Name = "Lileep",
+                        Place = "Sea",
+                        SpecialAttack = 61,
+                        SpecialDefense = 87,
+                        Speed = 23,
+                        Type1 = "Rock",
+                        Type2 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 346,
+                        Attack = 81,
+                        CaptureRate = 45,
+                        Defense = 97,
+                        Hp = 86,
+                        Name = "Cradily",
+                        Place = "Sea",
+                        SpecialAttack = 81,
+                        SpecialDefense = 107,
+                        Speed = 43,
+                        Type1 = "Rock",
+                        Type2 = "Grass"
+                    },
+                    new
+                    {
+                        Id = 347,
+                        Attack = 95,
+                        CaptureRate = 45,
+                        Defense = 50,
+                        Hp = 45,
+                        Name = "Anorith",
+                        Place = "Shore",
+                        SpecialAttack = 40,
+                        SpecialDefense = 50,
+                        Speed = 75,
+                        Type1 = "Rock",
+                        Type2 = "Bug"
+                    },
+                    new
+                    {
+                        Id = 348,
+                        Attack = 125,
+                        CaptureRate = 45,
+                        Defense = 100,
+                        Hp = 75,
+                        Name = "Armaldo",
+                        Place = "Shore",
+                        SpecialAttack = 70,
+                        SpecialDefense = 80,
+                        Speed = 45,
+                        Type1 = "Rock",
+                        Type2 = "Bug"
+                    },
+                    new
+                    {
+                        Id = 349,
+                        Attack = 15,
+                        CaptureRate = 255,
+                        Defense = 20,
+                        Hp = 20,
+                        Name = "Feebas",
+                        Place = "Shore",
+                        SpecialAttack = 10,
+                        SpecialDefense = 55,
+                        Speed = 80,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 350,
+                        Attack = 60,
+                        CaptureRate = 60,
+                        Defense = 79,
+                        Hp = 95,
+                        Name = "Milotic",
+                        Place = "Shore",
+                        SpecialAttack = 100,
+                        SpecialDefense = 125,
+                        Speed = 81,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 351,
+                        Attack = 70,
+                        CaptureRate = 45,
+                        Defense = 70,
+                        Hp = 70,
+                        Name = "Castform",
+                        Place = "Meadow",
+                        SpecialAttack = 70,
+                        SpecialDefense = 70,
+                        Speed = 70,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 352,
+                        Attack = 90,
+                        CaptureRate = 200,
+                        Defense = 70,
+                        Hp = 60,
+                        Name = "Kecleon",
+                        Place = "Forest",
+                        SpecialAttack = 60,
+                        SpecialDefense = 120,
+                        Speed = 40,
+                        Type1 = "Normal"
+                    },
+                    new
+                    {
+                        Id = 353,
+                        Attack = 75,
+                        CaptureRate = 225,
+                        Defense = 35,
+                        Hp = 44,
+                        Name = "Shuppet",
+                        Place = "Town",
+                        SpecialAttack = 63,
+                        SpecialDefense = 33,
+                        Speed = 45,
+                        Type1 = "Ghost"
+                    },
+                    new
+                    {
+                        Id = 354,
+                        Attack = 115,
+                        CaptureRate = 45,
+                        Defense = 65,
+                        Hp = 64,
+                        Name = "Banette",
+                        Place = "Town",
+                        SpecialAttack = 83,
+                        SpecialDefense = 63,
+                        Speed = 65,
+                        Type1 = "Ghost"
+                    },
+                    new
+                    {
+                        Id = 355,
+                        Attack = 40,
+                        CaptureRate = 190,
+                        Defense = 90,
+                        Hp = 20,
+                        Name = "Duskull",
+                        Place = "Forest",
+                        SpecialAttack = 30,
+                        SpecialDefense = 90,
+                        Speed = 25,
+                        Type1 = "Ghost"
+                    },
+                    new
+                    {
+                        Id = 356,
+                        Attack = 70,
+                        CaptureRate = 90,
+                        Defense = 130,
+                        Hp = 40,
+                        Name = "Dusclops",
+                        Place = "Forest",
+                        SpecialAttack = 60,
+                        SpecialDefense = 130,
+                        Speed = 25,
+                        Type1 = "Ghost"
+                    },
+                    new
+                    {
+                        Id = 357,
+                        Attack = 68,
+                        CaptureRate = 200,
+                        Defense = 83,
+                        Hp = 99,
+                        Name = "Tropius",
+                        Place = "Forest",
+                        SpecialAttack = 72,
+                        SpecialDefense = 87,
+                        Speed = 51,
+                        Type1 = "Grass",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 358,
+                        Attack = 50,
+                        CaptureRate = 45,
+                        Defense = 80,
+                        Hp = 75,
+                        Name = "Chimecho",
+                        Place = "Meadow",
+                        SpecialAttack = 95,
+                        SpecialDefense = 90,
+                        Speed = 65,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 359,
+                        Attack = 130,
+                        CaptureRate = 30,
+                        Defense = 60,
+                        Hp = 65,
+                        Name = "Absol",
+                        Place = "Mountain",
+                        SpecialAttack = 75,
+                        SpecialDefense = 60,
+                        Speed = 75,
+                        Type1 = "Dark"
+                    },
+                    new
+                    {
+                        Id = 360,
+                        Attack = 23,
+                        CaptureRate = 125,
+                        Defense = 48,
+                        Hp = 95,
+                        Name = "Wynaut",
+                        Place = "Cave",
+                        SpecialAttack = 23,
+                        SpecialDefense = 48,
+                        Speed = 23,
+                        Type1 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 361,
+                        Attack = 50,
+                        CaptureRate = 190,
+                        Defense = 50,
+                        Hp = 50,
+                        Name = "Snorunt",
+                        Place = "Cave",
+                        SpecialAttack = 50,
+                        SpecialDefense = 50,
+                        Speed = 50,
+                        Type1 = "Ice"
+                    },
+                    new
+                    {
+                        Id = 362,
+                        Attack = 80,
+                        CaptureRate = 75,
+                        Defense = 80,
+                        Hp = 80,
+                        Name = "Glalie",
+                        Place = "Cave",
+                        SpecialAttack = 80,
+                        SpecialDefense = 80,
+                        Speed = 80,
+                        Type1 = "Ice"
+                    },
+                    new
+                    {
+                        Id = 363,
+                        Attack = 40,
+                        CaptureRate = 255,
+                        Defense = 50,
+                        Hp = 70,
+                        Name = "Spheal",
+                        Place = "Sea",
+                        SpecialAttack = 55,
+                        SpecialDefense = 50,
+                        Speed = 25,
+                        Type1 = "Ice",
+                        Type2 = "Water"
+                    },
+                    new
+                    {
+                        Id = 364,
+                        Attack = 60,
+                        CaptureRate = 120,
+                        Defense = 70,
+                        Hp = 90,
+                        Name = "Sealeo",
+                        Place = "Sea",
+                        SpecialAttack = 75,
+                        SpecialDefense = 70,
+                        Speed = 45,
+                        Type1 = "Ice",
+                        Type2 = "Water"
+                    },
+                    new
+                    {
+                        Id = 365,
+                        Attack = 80,
+                        CaptureRate = 45,
+                        Defense = 90,
+                        Hp = 110,
+                        Name = "Walrein",
+                        Place = "Sea",
+                        SpecialAttack = 95,
+                        SpecialDefense = 90,
+                        Speed = 65,
+                        Type1 = "Ice",
+                        Type2 = "Water"
+                    },
+                    new
+                    {
+                        Id = 366,
+                        Attack = 64,
+                        CaptureRate = 255,
+                        Defense = 85,
+                        Hp = 35,
+                        Name = "Clamperl",
+                        Place = "Sea",
+                        SpecialAttack = 74,
+                        SpecialDefense = 55,
+                        Speed = 32,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 367,
+                        Attack = 104,
+                        CaptureRate = 60,
+                        Defense = 105,
+                        Hp = 55,
+                        Name = "Huntail",
+                        Place = "Sea",
+                        SpecialAttack = 94,
+                        SpecialDefense = 75,
+                        Speed = 52,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 368,
+                        Attack = 84,
+                        CaptureRate = 60,
+                        Defense = 105,
+                        Hp = 55,
+                        Name = "Gorebyss",
+                        Place = "Sea",
+                        SpecialAttack = 114,
+                        SpecialDefense = 75,
+                        Speed = 52,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 369,
+                        Attack = 90,
+                        CaptureRate = 25,
+                        Defense = 130,
+                        Hp = 100,
+                        Name = "Relicanth",
+                        Place = "Sea",
+                        SpecialAttack = 45,
+                        SpecialDefense = 65,
+                        Speed = 55,
+                        Type1 = "Water",
+                        Type2 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 370,
+                        Attack = 30,
+                        CaptureRate = 225,
+                        Defense = 55,
+                        Hp = 43,
+                        Name = "Luvdisc",
+                        Place = "Sea",
+                        SpecialAttack = 40,
+                        SpecialDefense = 65,
+                        Speed = 97,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 371,
+                        Attack = 75,
+                        CaptureRate = 45,
+                        Defense = 60,
+                        Hp = 45,
+                        Name = "Bagon",
+                        Place = "Mountain",
+                        SpecialAttack = 40,
+                        SpecialDefense = 30,
+                        Speed = 50,
+                        Type1 = "Dragon"
+                    },
+                    new
+                    {
+                        Id = 372,
+                        Attack = 95,
+                        CaptureRate = 45,
+                        Defense = 100,
+                        Hp = 65,
+                        Name = "Shelgon",
+                        Place = "Mountain",
+                        SpecialAttack = 60,
+                        SpecialDefense = 50,
+                        Speed = 50,
+                        Type1 = "Dragon"
+                    },
+                    new
+                    {
+                        Id = 373,
+                        Attack = 135,
+                        CaptureRate = 45,
+                        Defense = 80,
+                        Hp = 95,
+                        Name = "Salamence",
+                        Place = "Mountain",
+                        SpecialAttack = 110,
+                        SpecialDefense = 80,
+                        Speed = 100,
+                        Type1 = "Dragon",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 374,
+                        Attack = 55,
+                        CaptureRate = 3,
+                        Defense = 80,
+                        Hp = 40,
+                        Name = "Beldum",
+                        Place = "Mountain",
+                        SpecialAttack = 35,
+                        SpecialDefense = 60,
+                        Speed = 30,
+                        Type1 = "Steel",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 375,
+                        Attack = 75,
+                        CaptureRate = 3,
+                        Defense = 100,
+                        Hp = 60,
+                        Name = "Metang",
+                        Place = "Mountain",
+                        SpecialAttack = 55,
+                        SpecialDefense = 80,
+                        Speed = 50,
+                        Type1 = "Steel",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 376,
+                        Attack = 135,
+                        CaptureRate = 3,
+                        Defense = 130,
+                        Hp = 80,
+                        Name = "Metagross",
+                        Place = "Mountain",
+                        SpecialAttack = 95,
+                        SpecialDefense = 90,
+                        Speed = 70,
+                        Type1 = "Steel",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 377,
+                        Attack = 100,
+                        CaptureRate = 3,
+                        Defense = 200,
+                        Hp = 80,
+                        Name = "Regirock",
+                        SpecialAttack = 50,
+                        SpecialDefense = 100,
+                        Speed = 50,
+                        Type1 = "Rock"
+                    },
+                    new
+                    {
+                        Id = 378,
+                        Attack = 50,
+                        CaptureRate = 3,
+                        Defense = 100,
+                        Hp = 80,
+                        Name = "Regice",
+                        SpecialAttack = 100,
+                        SpecialDefense = 200,
+                        Speed = 50,
+                        Type1 = "Ice"
+                    },
+                    new
+                    {
+                        Id = 379,
+                        Attack = 75,
+                        CaptureRate = 3,
+                        Defense = 150,
+                        Hp = 80,
+                        Name = "Registeel",
+                        SpecialAttack = 75,
+                        SpecialDefense = 150,
+                        Speed = 50,
+                        Type1 = "Steel"
+                    },
+                    new
+                    {
+                        Id = 380,
+                        Attack = 80,
+                        CaptureRate = 3,
+                        Defense = 90,
+                        Hp = 80,
+                        Name = "Latias",
+                        SpecialAttack = 110,
+                        SpecialDefense = 130,
+                        Speed = 110,
+                        Type1 = "Dragon",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 381,
+                        Attack = 90,
+                        CaptureRate = 3,
+                        Defense = 80,
+                        Hp = 80,
+                        Name = "Latios",
+                        SpecialAttack = 130,
+                        SpecialDefense = 110,
+                        Speed = 110,
+                        Type1 = "Dragon",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 382,
+                        Attack = 100,
+                        CaptureRate = 3,
+                        Defense = 90,
+                        Hp = 100,
+                        Name = "Kyogre",
+                        SpecialAttack = 150,
+                        SpecialDefense = 140,
+                        Speed = 90,
+                        Type1 = "Water"
+                    },
+                    new
+                    {
+                        Id = 383,
+                        Attack = 150,
+                        CaptureRate = 3,
+                        Defense = 140,
+                        Hp = 100,
+                        Name = "Groudon",
+                        SpecialAttack = 100,
+                        SpecialDefense = 90,
+                        Speed = 90,
+                        Type1 = "Ground"
+                    },
+                    new
+                    {
+                        Id = 384,
+                        Attack = 150,
+                        CaptureRate = 45,
+                        Defense = 90,
+                        Hp = 105,
+                        Name = "Rayquaza",
+                        SpecialAttack = 150,
+                        SpecialDefense = 90,
+                        Speed = 95,
+                        Type1 = "Dragon",
+                        Type2 = "Flying"
+                    },
+                    new
+                    {
+                        Id = 385,
+                        Attack = 100,
+                        CaptureRate = 3,
+                        Defense = 100,
+                        Hp = 100,
+                        Name = "Jirachi",
+                        SpecialAttack = 100,
+                        SpecialDefense = 100,
+                        Speed = 100,
+                        Type1 = "Steel",
+                        Type2 = "Psychic"
+                    },
+                    new
+                    {
+                        Id = 386,
+                        Attack = 150,
+                        CaptureRate = 3,
+                        Defense = 50,
+                        Hp = 50,
+                        Name = "Deoxys",
+                        SpecialAttack = 150,
+                        SpecialDefense = 50,
+                        Speed = 150,
                         Type1 = "Psychic"
                     });
             });

@@ -1,11 +1,13 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Pokedex;
 using PokemonInHome.Domain.Species;
 using PokemonInHome.Infrastructure.Persistence;
 
@@ -50,13 +52,13 @@ internal static class TestHost
     }
 
     /// <summary>Registers a new player and signs in, through the real endpoints.</summary>
-    public static async Task<TestPlayer> CreatePlayerAsync(this WebApplicationFactory<Program> host, string? trainerName = null)
+    public static async Task<TestPlayer> CreatePlayerAsync(this WebApplicationFactory<Program> host, string? trainerName = null, string hometown = "Kanto")
     {
         (host as ApiFactory)?.SkipWithoutDocker();
         trainerName ??= ApiFactory.NewTrainerName();
         var client = host.CreateClient(ApiFactory.HttpsClient);
         var email = $"{Guid.NewGuid():N}@example.com";
-        var registered = await client.PostAsJsonAsync("/api/auth/register", new { email, password = TestPlayer.Password, trainerName });
+        var registered = await client.PostAsJsonAsync("/api/auth/register", new { email, password = TestPlayer.Password, trainerName, hometown });
         var id = (await registered.ShouldBe(HttpStatusCode.Created)).GetProperty("id").GetGuid();
         await (await client.PostAsJsonAsync("/api/auth/login", new { email, password = TestPlayer.Password })).ShouldBe(HttpStatusCode.OK);
         return new TestPlayer(id, trainerName, email, client);
@@ -74,6 +76,25 @@ internal static class TestHost
         await db.SaveChangesAsync();
         return encounter.CaughtPokemonId!.Value.Value;
     }
+
+    /// <summary>Fills in the Pokédex without the encounters.</summary>
+    public static async Task KnowsAsync(this WebApplicationFactory<Program> host, TestPlayer player, IEnumerable<int> species)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var owner = new PlayerId(player.Id);
+        var known = await db.Set<PokedexEntry>().Where(entry => entry.PlayerId == owner).ToDictionaryAsync(entry => entry.SpeciesId.Value);
+        foreach (var id in species)
+        {
+            if (!known.TryGetValue(id, out var entry)) db.Add(entry = PokedexEntry.See(owner, new SpeciesId(id), DateTimeOffset.UtcNow));
+            entry.MarkCaught(DateTimeOffset.UtcNow);
+        }
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>Looks for a wild Pokémon in a place.</summary>
+    public static Task<HttpResponseMessage> LookAsync(this TestPlayer player, string place = "Meadow") =>
+        player.Client.PostAsJsonAsync("/api/encounters", new { place });
 
     /// <summary>GETs the path and counts its database commands. Other tests run at the same time, so it counts only the trace of this request.</summary>
     public static async Task<int> DatabaseCallsOfAsync(this TestPlayer player, string path)

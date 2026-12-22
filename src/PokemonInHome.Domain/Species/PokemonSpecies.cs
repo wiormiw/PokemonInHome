@@ -1,9 +1,9 @@
 namespace PokemonInHome.Domain.Species;
 
-/// <summary>One of the 151 species of Generation 1. Reference data: it comes with the migrations, and the game never changes it.</summary>
+/// <summary>One of the 386 species of Generations 1 to 3. Reference data: it comes with the migrations, and the game never changes it.</summary>
 public sealed class PokemonSpecies(
     SpeciesId id, string name, PokemonType type1, PokemonType? type2,
-    int hp, int attack, int defense, int specialAttack, int specialDefense, int speed, int captureRate)
+    int hp, int attack, int defense, int specialAttack, int specialDefense, int speed, int captureRate, Place? place)
 {
     public SpeciesId Id { get; private init; } = id;
 
@@ -27,4 +27,7 @@ public sealed class PokemonSpecies(
 
     /// <summary>3 (rare, hard to catch) to 255 (common, easy to catch).</summary>
     public int CaptureRate { get; private init; } = captureRate;
+
+    /// <summary>Null for a legendary Pokémon: it has no home.</summary>
+    public Place? Place { get; private init; } = place;
 }
