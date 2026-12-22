@@ -41,6 +41,7 @@ var api = builder.AddProject("api", "../PokemonInHome.Api/PokemonInHome.Api.cspr
     .WithEnvironment("S3__AccessKey", storageKey)
     .WithEnvironment("S3__SecretKey", storageKey)
     .WithEnvironment("S3__CreateBucket", "true")
+    .WithEnvironment("S3__DownloadSprites", "true")
     .WaitFor(storage);
 
 // Vite serves the client and sends /api and /hubs to the API (client/vite.config.ts reads API_HTTP), so the browser sees one origin.

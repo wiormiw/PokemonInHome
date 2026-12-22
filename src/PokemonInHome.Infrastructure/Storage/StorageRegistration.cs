@@ -19,6 +19,7 @@ internal static class StorageRegistration
                 : new AmazonS3Client(new BasicAWSCredentials(options.AccessKey, options.SecretKey), new AmazonS3Config { ServiceURL = options.Endpoint, ForcePathStyle = true });
         });
         builder.Services.AddHttpClient<ISpriteFiles, SpriteFiles>(source => source.BaseAddress = SpriteFiles.Source);
+        builder.Services.AddHostedService<SpriteDownloader>();
         return builder;
     }
 

@@ -1,4 +1,7 @@
 using System.Collections.Concurrent;
+using Amazon.S3;
+using Amazon.S3.Model;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace PokemonInHome.Api.Tests.Integration;
@@ -54,13 +57,60 @@ public sealed class SpriteTests(ApiFactory factory)
         source.Asked.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task The_download_job_fetches_every_missing_picture_and_continues_after_a_refusal()
+    {
+        factory.CreateApiClient().Dispose();
+        const string bucket = "all-sprites";
+        var s3 = factory.Services.GetRequiredService<IAmazonS3>();
+        await s3.PutBucketAsync(bucket, Ct);
+        await s3.PutObjectAsync(new PutObjectRequest { BucketName = bucket, Key = "sprites/25.png", ContentBody = "our own picture" }, Ct);
+        var source = new Source { Refuses = 1, Lacks = "shiny/26.png" };
+        await using var small = factory.WithServices(services => { source.Replace(services); services.AddSingleton<TimeProvider>(new HastyClock()); });
+        // All 386 species take a minute.
+        await small.QueryAsync(db => db.Database.ExecuteSqlAsync($"DELETE FROM species WHERE id > 26", Ct));
+        await using var host = small.WithWebHostBuilder(builder => builder.UseSetting("S3:Bucket", bucket).UseSetting("S3:DownloadSprites", "true"));
+        using var visitor = host.CreateClient(ApiFactory.HttpsClient);
+
+        // 26 species, 8 pictures each, without the one that the source lacks.
+        var saved = await TestHost.EventuallyAsync(SavedAsync, keys => keys.Count >= (26 * 8) - 1);
+
+        saved.Count.ShouldBe((26 * 8) - 1);
+        saved.ShouldContain("sprites/animated/back/shiny/26.gif");
+        source.Asked.ShouldNotContain("25.png", "it was there already");
+        // A refusal also ends the three others that are on their way. They come again.
+        source.Given.Count.ShouldBeLessThanOrEqualTo((26 * 8) - 1 + 3);
+        (await visitor.GetStringAsync("/api/sprites/25.png", Ct)).ShouldBe("our own picture");
+
+        async Task<List<string>> SavedAsync()
+        {
+            List<string> keys = [];
+            await foreach (var one in s3.Paginators.ListObjectsV2(new ListObjectsV2Request { BucketName = bucket }).S3Objects.WithCancellation(Ct)) keys.Add(one.Key);
+            return keys;
+        }
+    }
+
+    /// <summary>The real clock, but nobody waits for minutes.</summary>
+    private sealed class HastyClock : TimeProvider
+    {
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+            base.CreateTimer(callback, state, dueTime == TimeSpan.FromMinutes(10) ? TimeSpan.FromMilliseconds(50) : dueTime, period);
+    }
+
     private sealed class Source : HttpMessageHandler
     {
         private const string Folder = "/generation-v/black-white/";
 
         public ConcurrentQueue<string> Asked { get; } = [];
 
+        public ConcurrentQueue<string> Given { get; } = [];
+
         public HttpStatusCode Answer { get; init; } = HttpStatusCode.OK;
+
+        /// <summary>So many first requests get a refusal that a retry does not help.</summary>
+        public int Refuses { get; init; }
+
+        public string? Lacks { get; init; }
 
         public void Replace(IServiceCollection services) => services.AddHttpClient("ISpriteFiles").ConfigurePrimaryHttpMessageHandler(() => this);
 
@@ -69,6 +119,9 @@ public sealed class SpriteTests(ApiFactory factory)
             var path = request.RequestUri!.AbsolutePath;
             var name = path[(path.IndexOf(Folder, StringComparison.Ordinal) + Folder.Length)..];
             Asked.Enqueue(name);
+            if (Asked.Count <= Refuses) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden));
+            if (name == Lacks) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+            Given.Enqueue(name);
             return Task.FromResult(new HttpResponseMessage(Answer) { Content = new StringContent($"picture of {name}") });
         }
     }

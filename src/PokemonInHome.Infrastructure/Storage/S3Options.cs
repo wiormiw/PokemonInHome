@@ -19,4 +19,7 @@ internal sealed class S3Options
 
     /// <summary>Makes the bucket at startup. In production the credentials should not be able to do that.</summary>
     public bool CreateBucket { get; init; }
+
+    /// <summary>Fetches all missing pictures of the Pokémon after the start, so the game does not need the internet for them later.</summary>
+    public bool DownloadSprites { get; init; }
 }

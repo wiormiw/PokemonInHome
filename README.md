@@ -2,6 +2,17 @@
 
 Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and trade and fight with trainers that you know, live.
 
+![A trainer at a crossing in the meadow](docs/images/world.png)
+
+| | |
+|---|---|
+| ![Regice shows itself in the mountains](docs/images/encounter.png) | ![Rayquaza against Hoppip in the battle room](docs/images/battle.png) |
+| **Meet** Pokémon where they live, and throw | **Fight** with a friend, live |
+| ![The Pokédex of Hoenn, with 74 of 135 caught](docs/images/pokedex.png) | ![The box, with 103 Pokémon](docs/images/box.png) |
+| **Fill** the Pokédex, one region at a time | **Keep** everything you caught in the box |
+| ![The trainer card, with catches, battles and team](docs/images/trainer-card.png) | ![The card of a caught Regice](docs/images/catch-card.png) |
+| **Save** your trainer card | **Share** a catch. Its code proves that it is real |
+
 The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade, fight, chat and share gifts with friends, and read their news. The mobile app comes later.
 
 This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
@@ -158,7 +169,7 @@ Measured with 10 million rows (466 MB) in the containers of `deploy/compose.yaml
 
 ## Pictures
 
-`GET /api/sprites/animated/back/shiny/25.gif` reads the picture from the S3 storage. A picture that is not there yet comes from the [PokeAPI repository](https://github.com/PokeAPI/sprites) one time, and stays. The bucket is private and needs no presigned URLs: everybody may see a picture, and one address that never changes lets the browser keep it for 30 days. The pictures belong to Nintendo, so replace them before a public release: put your own under the same names in `sprites/`.
+`GET /api/sprites/animated/back/shiny/25.gif` reads the picture from the S3 storage. A picture that is not there yet comes from the [PokeAPI repository](https://github.com/PokeAPI/sprites) one time, and stays. With `S3:DownloadSprites` a background job fetches all missing ones after the start (3,088 for 386 species), four at a time, so players never wait for the internet. It is on in the AppHost and in `deploy/compose.yaml`. It never replaces a picture that is there. After a refusal it stops, and continues 10 minutes later. The bucket is private and needs no presigned URLs: everybody may see a picture, and one address that never changes lets the browser keep it for 30 days. The pictures belong to Nintendo, so replace them before a public release: put your own under the same names in `sprites/`.
 
 ## Rules
 
@@ -191,7 +202,7 @@ dotnet ef migrations add <Name> --project src/PokemonInHome.Infrastructure --sta
 
 - [ ] Put HTTPS in front. The session cookie is `Secure`.
 - [ ] Set `ApiLimits:KnownProxies` to your reverse proxy. Without it, all players share one IP address and one sign-in limit.
-- [ ] Set `S3:CreateBucket` to false, and use a storage key that can only read and write that bucket.
+- [ ] Set `S3:CreateBucket` to false, and use a storage key that can only list, read and write that bucket.
 - [ ] Encrypt the Data Protection keys. They are in Postgres as plain XML, and they protect all sign-ins.
 - [ ] Add email confirmation and password reset. There is none yet.
 - [ ] Run the migration bundle (`--target migrate`) before the new version starts.
