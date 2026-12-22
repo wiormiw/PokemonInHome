@@ -126,5 +126,5 @@ On a desktop the world fills the window and the controls stay in one narrow colu
 
 ## Open
 
-- **Sprites:** they belong to Nintendo. The prototype loads them from the PokeAPI repository. A public release or an app store can bring a takedown. Original creatures would solve it, and would fit the wish to go a different way later.
+- **Sprites:** they belong to Nintendo. The server keeps copies from the PokeAPI repository in its own storage, and that does not change whose they are. A public release or an app store can bring a takedown. Original creatures would solve it, and would fit the wish to go a different way later.
 - Sound: not planned yet.

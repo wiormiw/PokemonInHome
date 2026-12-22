@@ -13,10 +13,10 @@ internal static class ListMyPokemonEndpoint
     public static void Map(IEndpointRouteBuilder pokemon) => pokemon
         .MapGet("/", Handle)
         .WithName("ListMyPokemon")
-        .WithSummary("My collection, newest first")
+        .WithSummary("My collection, newest first. forBattle=true: the last team first, then the ones that fight most often.")
         .ProducesValidationProblem();
 
     private static async Task<Results<Ok<PagedResponse<PokemonResponse>>, ProblemHttpResult>> Handle(
-        [AsParameters] PageRequest page, IQueryHandler<ListMyPokemonQuery, PagedResponse<PokemonResponse>> handler, CancellationToken cancellationToken) =>
-        (await handler.Handle(new ListMyPokemonQuery(page.Page, page.PageSize), cancellationToken)).ToOk();
+        [AsParameters] PageRequest page, IQueryHandler<ListMyPokemonQuery, PagedResponse<PokemonResponse>> handler, CancellationToken cancellationToken, bool forBattle = false) =>
+        (await handler.Handle(new ListMyPokemonQuery(page.Page, page.PageSize, forBattle), cancellationToken)).ToOk();
 }

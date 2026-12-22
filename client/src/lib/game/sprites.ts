@@ -1,7 +1,7 @@
 import { calm, dot, pen } from './pixels.ts';
 
-// The one place for the pictures, so they can be replaced. They belong to Nintendo.
-const FROM = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/';
+// The one place for the pictures. The server keeps them in its own storage.
+const FROM = '/api/sprites/';
 
 /** The rare colors have the same file names in another folder. */
 export const sprite = (id: number, { shiny = false, moving = false, back = false } = {}) => {
@@ -20,10 +20,20 @@ function shape() {
 	return canvas.toDataURL();
 }
 
-export async function loadSprite(image: HTMLImageElement, id: number, shiny: boolean, back = false) {
+/**
+ * Shows a Pokémon and answers with the width of its picture. Firefox still tells the size of the old picture right after a new one,
+ * so image.naturalWidth is wrong here: a small one after a big one was drawn as wide as the big one.
+ */
+export async function loadSprite(image: HTMLImageElement, id: number, shiny: boolean, back = false): Promise<number> {
 	for (const src of [sprite(id, { shiny, moving: true, back }), sprite(id, { shiny, back }), shape()]) {
-		image.src = src;
+		const fresh = new Image();
+		fresh.crossOrigin = image.crossOrigin;
+		fresh.src = src;
 		const late = new Promise<boolean>((done) => setTimeout(done, 8000, false));
-		if (await Promise.race([image.decode().then(() => true, () => false), late])) return;
+		if (await Promise.race([fresh.decode().then(() => true, () => false), late])) {
+			image.src = src;
+			return fresh.naturalWidth;
+		}
 	}
+	return 40;
 }

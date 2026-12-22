@@ -59,6 +59,66 @@ public sealed class BattleTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task The_record_shows_wins_losses_and_both_teams_only_after_the_end()
+    {
+        using var ash = await factory.CreatePlayerAsync();
+        using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
+        await factory.GoOnlineAsync(ash, misty);
+        Guid[] hers = [await factory.CatchAsync(ash, 25), await factory.CatchAsync(ash, 16)];
+        var onix = await factory.CatchAsync(misty, 95);
+        async Task<JsonElement> List(TestPlayer player) => await (await player.Client.GetAsync("/api/battles", Ct)).ShouldBe(HttpStatusCode.OK);
+        static (int Won, int Lost, int Drawn) Record(JsonElement list) =>
+            (list.GetProperty("won").GetInt32(), list.GetProperty("lost").GetInt32(), list.GetProperty("drawn").GetInt32());
+        Record(await List(ash)).ShouldBe((0, 0, 0));
+
+        var battle = await Challenged(ash, misty, hers);
+        (await List(misty)).GetProperty("open").EnumerateArray().Single().TryGetProperty("challengerTeam", out _)
+            .ShouldBeFalse("the opponent picks a team without seeing this one");
+        await (await Accept(misty, battle, onix)).ShouldBe(HttpStatusCode.NoContent);
+        Record(await List(ash)).ShouldBe((0, 0, 0), "a battle that runs does not count");
+        await (await misty.Client.PostAsync($"/api/battles/{battle}/forfeit", null, Ct)).ShouldBe(HttpStatusCode.NoContent);
+
+        var (winner, loser) = (await List(ash), await List(misty));
+        Record(winner).ShouldBe((1, 0, 0));
+        Record(loser).ShouldBe((0, 1, 0));
+        var ended = winner.GetProperty("finished").EnumerateArray().Single();
+        ended.GetProperty("challengerTeam").EnumerateArray().Select(one => one.GetProperty("speciesId").GetInt32()).ShouldBe([25, 16]);
+        ended.GetProperty("opponentTeam").EnumerateArray().Select(one => one.GetProperty("speciesId").GetInt32()).ShouldBe([95]);
+        ended.GetProperty("opponentTeam")[0].GetProperty("hasFainted").GetBoolean().ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task The_box_for_a_battle_starts_with_the_last_team_and_then_the_ones_that_fight_often()
+    {
+        using var ash = await factory.CreatePlayerAsync();
+        using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
+        await factory.GoOnlineAsync(ash, misty);
+        var onix = await factory.CatchAsync(misty, 95);
+        var (often, once, last, first, never) = (
+            await factory.CatchAsync(ash, 1), await factory.CatchAsync(ash, 4), await factory.CatchAsync(ash, 7), await factory.CatchAsync(ash, 10), await factory.CatchAsync(ash, 13));
+        async Task<Guid[]> Box(TestPlayer player) => [.. (await (await player.Client.GetAsync("/api/pokemon?forBattle=true", Ct)).ShouldBe(HttpStatusCode.OK))
+            .GetProperty("items").EnumerateArray().Select(one => one.GetProperty("id").GetGuid())];
+        async Task<Guid[]> LastTeam(TestPlayer player) => [.. (await (await player.Client.GetAsync("/api/battles", Ct)).ShouldBe(HttpStatusCode.OK))
+            .GetProperty("lastTeam").EnumerateArray().Select(one => one.GetGuid())];
+        (await Box(ash)).ShouldBe([never, first, last, once, often], "newest first, before the first battle");
+        (await LastTeam(ash)).ShouldBeEmpty();
+
+        foreach (var team in (Guid[][])[[often, once], [often], [first, last]])
+        {
+            var battle = await Started(ash, team, misty, [onix]);
+            await (await misty.Client.PostAsync($"/api/battles/{battle}/forfeit", null, Ct)).ShouldBe(HttpStatusCode.NoContent);
+        }
+        // A challenge that nobody accepted is not a battle.
+        await Challenged(ash, misty, never);
+
+        (await Box(ash)).ShouldBe([first, last, often, once, never]);
+        (await LastTeam(ash)).ShouldBe([first, last]);
+        (await Box(misty)).ShouldBe([onix]);
+    }
+
+    [Fact]
     public async Task A_pokemon_in_a_battle_cannot_leave_and_can_after_it()
     {
         using var ash = await factory.CreatePlayerAsync();

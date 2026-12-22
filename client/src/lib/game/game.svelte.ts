@@ -1,4 +1,4 @@
-import { api, ApiError, type BattleSummary, type Encounter, explain, type Friend, type Passport, type Pokedex, post, type Species } from '#lib/api.ts';
+import { api, ApiError, type BattleRecord, type BattleSummary, type Encounter, explain, type Friend, type Passport, type Pokedex, post, type Species } from '#lib/api.ts';
 import { active, look, settle, type Throw, throwBall } from '#lib/encounters.ts';
 import { listen } from '#lib/live.ts';
 import type { Prize } from './card.ts';
@@ -12,7 +12,7 @@ import { loadSprite } from './sprites.ts';
 import { compass, TILE, Walk, type Way } from './walk.ts';
 
 type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost' | 'battle';
-type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends';
+type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles';
 type Foe = Encounter & { name: string; isLegend: boolean; isRare: boolean };
 type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasElement; front: HTMLCanvasElement; wild: HTMLImageElement; ball: HTMLElement; bubble: HTMLElement };
 /** What stays on the device. Everything else comes from the server. `known` is the last Pokémon that was met. */
@@ -62,6 +62,7 @@ export class Game {
 	friends = $state.raw<Friend[]>([]);
 	/** The challenges and the battle that are open. */
 	battles = $state.raw<BattleSummary[]>([]);
+	record = $state.raw<BattleRecord>();
 	/** The battle on the screen. */
 	fight = $state<string>();
 	/** Goes up when something happened in a battle. */
@@ -80,6 +81,7 @@ export class Game {
 	private readonly caught = new Set<number>();
 	private loaded!: Promise<boolean>;
 	private waiting?: Encounter;
+	private wildWidth = 0;
 	private foe?: Foe;
 	private known?: string;
 	private throws = 0;
@@ -238,17 +240,19 @@ export class Game {
 
 	private readonly battleMoved = () => {
 		this.battleNews++;
-		this.reread();
+		// The room asks for its own battle, and the rest is read after it.
+		if (!this.fight) this.reread();
 	};
 
 	/** The friends, their questions, and the battles. */
 	private async callFriends() {
 		const mine = ++this.meeting;
-		const [friends, { open }] = await Promise.all([api<Friend[]>('/friends'), api<{ open: BattleSummary[] }>('/battles')]);
+		const [friends, record] = await Promise.all([api<Friend[]>('/friends'), api<BattleRecord>('/battles')]);
 		if (mine !== this.meeting) return;
 		const known = new Set([...this.calls.map((one) => one.id), ...this.asking().map((one) => one.trainerName)]);
 		this.friends = friends;
-		this.battles = open;
+		this.battles = record.open;
+		this.record = record;
 		const call = this.calls.find((one) => !known.has(one.id));
 		const question = this.asking().find((one) => !known.has(one.trainerName));
 		if (this.mode === 'walk' && (call || question)) this.whisper(call ? `${call.challenger} wants to fight with you` : `${question!.trainerName} wants to know you`);
@@ -326,6 +330,7 @@ export class Game {
 		this.meeting++;
 		this.friends = [];
 		this.battles = [];
+		this.record = undefined;
 		this.fight = undefined;
 		this.hangUp?.();
 		this.dialog = null;
@@ -598,7 +603,7 @@ export class Game {
 		this.say('Do not move');
 		try {
 			const [found] = await Promise.all([look('Legend', { again, known: this.known }), sleep(calm ? 200 : 1100)]);
-			await loadSprite(this.wild, found.speciesId, found.isShiny);
+			this.wildWidth = await loadSprite(this.wild, found.speciesId, found.isShiny);
 			if (mine !== this.trip) return;
 			this.view.omen = undefined;
 			await this.appear(this.foeOf(found), this.walk.tile.place);
@@ -631,7 +636,7 @@ export class Game {
 		const stories = WAITING.map(([after, text]) => setTimeout(() => this.say(null, text), after));
 		try {
 			const [found] = await Promise.all([look(spot.place, { again, known: this.known }), sleep(calm ? 200 : 700)]);
-			await loadSprite(this.wild, found.speciesId, found.isShiny);
+			this.wildWidth = await loadSprite(this.wild, found.speciesId, found.isShiny);
 			if (mine !== this.trip) return;
 			const foe = this.foeOf(found);
 			this.stayed = foe.isRare ? { place: '', times: 0 } : { place: spot.place, times: this.stayed.place === spot.place ? this.stayed.times + 1 : 1 };
@@ -649,7 +654,7 @@ export class Game {
 	/** The one from before a reload. It waited. */
 	private async meetAgain(found: Encounter) {
 		this.waiting = undefined;
-		await loadSprite(this.wild, found.speciesId, found.isShiny);
+		this.wildWidth = await loadSprite(this.wild, found.speciesId, found.isShiny);
 		await this.appear(this.foeOf(found), this.walk.tile.place);
 	}
 
@@ -882,7 +887,7 @@ export class Game {
 	private fit() {
 		const { wild } = this.stage;
 		wild.style.top = `${this.scene.feet * this.scene.cell}px`;
-		if (wild.naturalWidth) wild.style.width = `${wild.naturalWidth * this.scene.cell}px`;
+		if (this.wildWidth) wild.style.width = `${this.wildWidth * this.scene.cell}px`;
 	}
 
 	private async wipe(shut: boolean, what: HTMLElement = this.stage.world) {

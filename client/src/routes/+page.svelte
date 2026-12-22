@@ -5,6 +5,7 @@
 	import { Game } from '#lib/game/game.svelte.ts';
 	import { calm, pen } from '#lib/game/pixels.ts';
 	import type { Way } from '#lib/game/walk.ts';
+	import BattleLog from '#lib/ui/BattleLog.svelte';
 	import BattleRoom from '#lib/ui/BattleRoom.svelte';
 	import Box from '#lib/ui/Box.svelte';
 	import CatchCard from '#lib/ui/CatchCard.svelte';
@@ -15,7 +16,7 @@
 	import SignIn from '#lib/ui/SignIn.svelte';
 
 	const KEYS: Record<string, Way> = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
-	const SCREENS = { p: 'passport', b: 'box', k: 'pokedex', f: 'friends' } as const;
+	const SCREENS = { p: 'passport', b: 'box', k: 'pokedex', f: 'friends', l: 'battles' } as const;
 	const FRAME = 30;
 	const game = new Game();
 	let world: HTMLElement, back: HTMLCanvasElement, front: HTMLCanvasElement, map: HTMLCanvasElement, wild: HTMLImageElement, ball: HTMLButtonElement, ballInk: HTMLCanvasElement, bubble: HTMLElement;
@@ -119,6 +120,8 @@
 	<Pokedex {game} />
 {:else if game.dialog === 'friends' && game.passport}
 	<Friends {game} />
+{:else if game.dialog === 'battles' && game.passport}
+	<BattleLog {game} />
 {/if}
 
 <style>

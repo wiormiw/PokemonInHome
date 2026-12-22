@@ -4,8 +4,8 @@ import type { Region } from './game/land.ts';
 export const PAGE = 24;
 
 /** The next Pokémon of the box, after the ones that are here. The pages move when one comes or goes, so the same one can come twice. */
-export async function moreOf(here: Owned[]) {
-	const { items, totalCount } = await api<{ items: Owned[]; totalCount: number }>(`/pokemon?page=${Math.floor(here.length / PAGE) + 1}&pageSize=${PAGE}`);
+export async function moreOf(here: Owned[], forBattle = false) {
+	const { items, totalCount } = await api<{ items: Owned[]; totalCount: number }>(`/pokemon?page=${Math.floor(here.length / PAGE) + 1}&pageSize=${PAGE}${forBattle ? '&forBattle=true' : ''}`);
 	const known = new Set(here.map((one) => one.id));
 	return { items: [...here, ...items.filter((one) => !known.has(one.id))], total: totalCount };
 }

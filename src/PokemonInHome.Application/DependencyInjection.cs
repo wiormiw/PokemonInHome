@@ -12,6 +12,7 @@ using PokemonInHome.Application.Pokedex;
 using PokemonInHome.Application.Pokemon;
 using PokemonInHome.Application.Sightings;
 using PokemonInHome.Application.Species;
+using PokemonInHome.Application.Sprites;
 using PokemonInHome.Application.Trades;
 
 namespace PokemonInHome.Application;
@@ -27,6 +28,7 @@ public static class DependencyInjection
 
         AccountsFeature.AddServices(services);
         SpeciesFeature.AddServices(services);
+        SpritesFeature.AddServices(services);
         EncountersFeature.AddServices(services);
         PokemonFeature.AddServices(services);
         CardsFeature.AddServices(services);

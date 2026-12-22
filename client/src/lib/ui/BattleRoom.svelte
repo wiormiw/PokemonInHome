@@ -143,11 +143,11 @@
 		const picture = image(side);
 		drawn[side] = one.slot;
 		picture.style.visibility = 'hidden';
-		await loadSprite(picture, one.speciesId, one.isShiny, side === 'mine');
+		const wide = await loadSprite(picture, one.speciesId, one.isShiny, side === 'mine');
 		if (gone) return;
 		for (const old of picture.getAnimations()) old.cancel();
 		picture.alt = nameOf(one.speciesId);
-		picture.style.width = `${picture.naturalWidth * room.cell * (side === 'mine' ? 0.95 : 0.8)}px`;
+		picture.style.width = `${wide * room.cell * (side === 'mine' ? 0.95 : 0.8)}px`;
 		picture.style.visibility = 'visible';
 		await move(picture, [{ transform: 'scale(0)', filter: 'brightness(6)' }, { transform: 'scale(1.08)', filter: 'brightness(1)', offset: 0.7 }, { transform: 'none', filter: 'none' }], 340);
 	}
@@ -278,6 +278,8 @@
 	img { position: absolute; translate: -50% -100%; transform-origin: 50% 100%; image-rendering: pixelated; visibility: hidden; }
 	img.mine { left: calc(20% + 30px); top: calc(var(--mine) + 8px); }
 	img.its { left: calc(80% - 24px); top: calc(var(--its) + 8px); }
+	/* The biggest ones would stand behind the name of the other one. */
+	@media (width < 700px) { img { max-width: 44vw; } }
 	.hp { position: absolute; width: min(44%, 220px); padding: 9px 14px 11px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-size: .9375rem; font-variant-numeric: tabular-nums; }
 	.hp.its { right: calc(50% + 6px); top: calc(var(--its) - 74px); }
 	.hp.mine { left: calc(50% + 6px); top: calc(var(--mine) - 86px); }
@@ -291,9 +293,10 @@
 	.ui { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: calc(16px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom)); pointer-events: none; }
 	.ui > * { width: 100%; max-width: 440px; }
 	.ui button { pointer-events: auto; }
-	h1 { font-size: clamp(2.25rem, 10vw, 3.25rem); }
+	h1 { font-size: clamp(1.875rem, 8vw, 2.5rem); }
 	h1:focus { outline: none; }
-	.talk p { margin-top: 8px; }
+	.talk { place-self: start center; padding: 12px 18px 14px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); }
+	.talk p { min-height: 1.45em; margin-top: 4px; }
 	.go { align-content: center; padding: 6px 8px; line-height: .9; overflow-wrap: anywhere; }
 	.go small { font: 400 .875rem/1.2 var(--body); }
 	.quiet { padding: 6px 8px; }

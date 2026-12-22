@@ -10,6 +10,7 @@ using PokemonInHome.Api.Endpoints.Pokedex;
 using PokemonInHome.Api.Endpoints.Pokemon;
 using PokemonInHome.Api.Endpoints.Sightings;
 using PokemonInHome.Api.Endpoints.Species;
+using PokemonInHome.Api.Endpoints.Sprites;
 using PokemonInHome.Api.Endpoints.Trades;
 
 namespace PokemonInHome.Api.Endpoints;
@@ -29,6 +30,7 @@ internal static class ApiEndpoints
         GetMeEndpoint.Map(auth);
 
         ListSpeciesEndpoint.Map(api);
+        GetSpriteEndpoint.Map(api);
 
         var encounters = api.MapGroup("/encounters").WithTags("Encounters");
         StartEncounterEndpoint.Map(encounters);

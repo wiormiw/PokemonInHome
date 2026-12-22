@@ -1,6 +1,7 @@
 using Amazon.Runtime;
 using Amazon.S3;
 using Microsoft.Extensions.Options;
+using PokemonInHome.Application.Sprites;
 
 namespace PokemonInHome.Infrastructure.Storage;
 
@@ -17,6 +18,7 @@ internal static class StorageRegistration
                 // The bucket in the path: a server of our own has no DNS name for each bucket.
                 : new AmazonS3Client(new BasicAWSCredentials(options.AccessKey, options.SecretKey), new AmazonS3Config { ServiceURL = options.Endpoint, ForcePathStyle = true });
         });
+        builder.Services.AddHttpClient<ISpriteFiles, SpriteFiles>(source => source.BaseAddress = SpriteFiles.Source);
         return builder;
     }
 

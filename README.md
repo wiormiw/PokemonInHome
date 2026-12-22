@@ -136,9 +136,13 @@ upload → S3 storage, in parts → SightingReader → Channel (2 batches) → C
 - **The parser allocates nothing for a line:** it reads the bytes with `Span`, takes its arrays from `ArrayPool`, and finds the species in a `FrozenDictionary`. Use these only in a hot loop like this one, and measure first.
 - **The same file counts one time.** Its SHA-256 is unique.
 - Only the players in `Sightings:Importers` can upload.
-- **The storage is [RustFS](https://github.com/rustfs/rustfs)** (Apache 2.0) in the containers here. The app speaks plain S3, so a different server needs only other `S3` settings. The game works without it, except for uploads.
+- **The storage is [RustFS](https://github.com/rustfs/rustfs)** (Apache 2.0) in the containers here. The app speaks plain S3, so a different server needs only other `S3` settings. Without it the game still runs, but uploads fail and dark shapes stand in for the pictures.
 
 Measured with 10 million rows (466 MB) in the containers of `deploy/compose.yaml`, all on one PC: 5 seconds for the upload, 39 seconds for the import with a `kill -9` at 40%, about 150 MB of memory for the API, and exact counts.
+
+## Pictures
+
+`GET /api/sprites/animated/back/shiny/25.gif` reads the picture from the S3 storage. A picture that is not there yet comes from the [PokeAPI repository](https://github.com/PokeAPI/sprites) one time, and stays. The bucket is private and needs no presigned URLs: everybody may see a picture, and one address that never changes lets the browser keep it for 30 days. The pictures belong to Nintendo, so replace them before a public release: put your own under the same names in `sprites/`.
 
 ## Rules
 

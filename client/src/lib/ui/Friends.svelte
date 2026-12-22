@@ -68,12 +68,14 @@
 		await tick();
 		head.focus();
 	}
-	const more = () => ask(async () => void ({ items: box, total } = await moreOf(box)));
+	const more = () => ask(async () => void ({ items: box, total } = await moreOf(box, true)));
 	async function pickTeam(name: string, battle?: string) {
 		await turnTo({ name, battle });
 		if (total === undefined) {
 			await more();
-			team = box.slice(0, TEAM).map((one) => one.id);
+			const last = game.record?.lastTeam ?? [];
+			// The server puts the last team first, so all of it is on this page.
+			team = last.length ? last : box.slice(0, TEAM).map((one) => one.id);
 		}
 	}
 	const toggle = (id: string) => (team = team.includes(id) ? team.filter((one) => one !== id) : team.length < TEAM ? [...team, id] : team);
@@ -134,6 +136,7 @@
 				</li>
 			{/each}
 		</ul>
+		{#if game.record?.finished.length}<div class="act more"><button class="quiet" onclick={() => game.openDialog('battles')}>Battle log, {game.record.won} won and {game.record.lost} lost</button></div>{/if}
 		<form onsubmit={invite}>
 			<label>Name or trainer ID<input bind:value={who} maxlength="20" autocomplete="off" autocapitalize="none" /></label>
 			<button class="quiet" disabled={busy}>Ask</button>
