@@ -64,6 +64,14 @@ No other players walk on the map. That would need positions many times a second 
 - **News** is the feed: who caught a legend, traded, gave, won, or came to a new region.
 - **Battle room:** a battle needs a friend who is online. When they say yes, both land in an old hall, wherever they were. After it, both are back at the same spot.
 
+## Chat
+
+- From Friends: **Talk** with a friend or in a small group. Text on one line, no pictures and no links that open.
+- **Show a Pokémon** puts one from the box in the chat. The client draws it from the server's data, so what you see is what the trainer owns now. A picture can be fake, this cannot.
+- A yellow square on Friends means a new message. The server sends `ChatChanged`, the client reads `GET /api/chats` and compares the last message with the last one that it showed.
+- When the connection drops, the words stay in the field. A message that arrives while I choose a Pokémon waits and does not close the list.
+- **Report** is under each message of somebody else, and **Block** is one tap away in each chat. After a block, the words of that trainer are gone from groups too, and Friends shows the way back.
+
 ## Time and maps
 
 - **Light:** the clock of the device decides (`new Date().getHours()`). It already follows the time zone, so no location permission is needed. The server stays on UTC and does not use the time of day for any rule. A wrong clock changes only the colors.

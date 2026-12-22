@@ -95,7 +95,7 @@ Anybody can draw a picture, so a picture proves nothing. `POST /api/pokemon/{id}
 
 ## Chat
 
-- `POST /api/friends/{trainerName}/messages` writes to a friend and `POST /api/groups/{id}/messages` to a group: a text of up to 300 characters, one of my Pokémon, or both. The Pokémon comes from the server each time, with its nickname and owner history of now, so nobody can fake one.
+- `POST /api/friends/{trainerName}/messages` writes to a friend and `POST /api/groups/{id}/messages` to a group: a text of up to 300 characters, one of my Pokémon, or both. The Pokémon comes from the server each time as it is now, so nobody can fake one.
 - `GET` on the same paths reads the last 30 days, newest first. `GET /api/chats` lists all chats with their last message, so the device can mark the new ones. The live message `ChatChanged` says when to read again.
 - **Groups** have at most 20 trainers. Members invite their own friends, and nobody is in a group before they say yes. The first member can remove others.
 - **Block** (`/api/blocks`) ends the friendship, refuses new questions with the answer for "nobody", and hides the words of that trainer in groups. **Report** (`POST /api/messages/{id}/report`) keeps a row in `message_reports`, and a reported message stays when everybody left the group. There is no screen to read the reports yet.

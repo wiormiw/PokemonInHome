@@ -114,6 +114,15 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; }
 #box .sticky { margin-inline: -20px; padding-inline: 20px; }
 .portrait { display: grid; place-items: end center; height: 208px; margin: 14px -20px 18px; padding-bottom: 28px; background-size: 192px 192px; image-rendering: pixelated; } .portrait img { height: 150px; image-rendering: pixelated; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 14px; } input { font: 400 1.0625rem var(--body); min-height: 44px; min-width: 0; padding: 0 12px; border: 0; background: var(--panel-ink); color: var(--panel); }
+.rows .pair { display: flex; gap: 6px; } .rows .pair .quiet { padding: 0 12px; }
+.fresh::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 7px; background: var(--sun); vertical-align: middle; }
+#chat[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; height: 92dvh; } #chat .tabs { grid-auto-columns: auto; justify-content: start; margin-bottom: 12px; } #chat .tabs .quiet { padding: 0 14px; }
+#lines { list-style: none; padding: 0 0 12px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; scrollbar-color: var(--panel-muted) var(--panel); } #lines > :first-child { margin-top: auto; }
+#lines li { max-width: 82%; align-self: start; display: grid; gap: 2px; justify-items: start; } #lines .own { align-self: end; justify-items: end; } #lines .say { padding: 9px 14px 10px; background: var(--panel-2); clip-path: var(--notch); overflow-wrap: anywhere; } #lines .own .say { background: var(--panel-ink); color: var(--panel); }
+#lines small { color: var(--panel-muted); font-size: .875rem; } #lines .tell { min-height: 28px; padding: 0 6px; border: 0; background: none; color: var(--panel-muted); font: 400 .875rem var(--body); text-decoration: underline; cursor: pointer; }
+#lines.picking > li { display: block; justify-items: normal; max-width: none; align-self: stretch; margin: 0; } #lines.picking .yard { margin: 0; } #lines.picking .yard li { max-width: none; display: block; }
+.shown { width: 176px; background: var(--panel-2); clip-path: var(--notch); padding-bottom: 9px; text-align: center; } .shown .stand { display: grid; place-items: end center; height: 104px; margin-bottom: 7px; background-size: 192px 192px; image-rendering: pixelated; } .shown img { max-height: 96px; } .shown b { font: 400 1.375rem/1 var(--display); display: block; }
+#compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } #compose .wide { grid-column: 1 / -1; }
 @media (max-height: 620px) { #talk { padding-top: 10px; } h1 { font-size: 2.5rem; } }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } .print.fine::after { display: none; } button { transition: none !important; } }
 </style>
@@ -171,9 +180,12 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; }
 </dialog>
 <dialog id="friends" aria-labelledby="friendsName"><h2 id="friendsName">Friends</h2><p>You can trade, give and fight only with trainers that you know</p>
   <form class="field" id="askForm"><label>Name or trainer ID<input id="askWho" maxlength="20" autocomplete="off" required></label><button class="quiet">Ask</button></form><p id="askLine" aria-live="polite" hidden></p>
-  <ul class="rows" id="known"></ul><h3>News</h3><ul class="rows" id="news"></ul>
+  <ul class="rows" id="known"></ul><h3>Groups</h3><ul class="rows" id="groups"></ul><form class="field" id="groupForm"><label>Start a group<input id="groupName" maxlength="30" autocomplete="off" placeholder="Name of the group" required></label><button class="quiet">Start</button></form><h3>News</h3><ul class="rows" id="news"></ul>
   <div class="sticky"><button class="go" id="closeFriends">Back to the map</button></div>
 </dialog>
+
+<dialog id="chat" aria-labelledby="chatName"><div><h2 id="chatName" tabindex="-1"></h2><p id="chatText" aria-live="polite"></p></div><div class="tabs" id="chatTabs"></div><ul id="lines" tabindex="0" aria-label="Messages"></ul>
+  <form id="compose"><input id="words" maxlength="300" autocomplete="off" aria-label="Your message" placeholder="Write something"><button class="quiet">Send</button><button class="go wide" type="button" id="closeChat">Back to friends</button></form></dialog>
 
 <script type="module">
 const $ = id => document.getElementById(id);
@@ -763,11 +775,11 @@ $('openBox').onclick = () => { shownInBox = 24; openBox(); };
 const KEPT = 'pokemon-in-home-prototype'; let wiped = false;
 function save() {
   if (!home || wiped) return; const spot = { dark: !!map.dark, x: Math.floor(me.x / TILE), y: Math.floor(me.y / TILE) };
-  try { localStorage.setItem(KEPT, JSON.stringify({ home, region, ID, spot, box, last1, lastLegend: Number.isFinite(lastLegend) ? lastLegend : 0, open: [...open], seen: [...seen], caught: [...caught], shinies: [...shinies], news: NEWS, people: PEOPLE, asks, cards })); } catch { /* A private window can refuse. Then nothing is kept. */ }
+  try { localStorage.setItem(KEPT, JSON.stringify({ home, region, ID, spot, box, last1, lastLegend: Number.isFinite(lastLegend) ? lastLegend : 0, open: [...open], seen: [...seen], caught: [...caught], shinies: [...shinies], news: NEWS, people: PEOPLE, asks, cards, talks, groups, blocked, unread: news })); } catch { /* A private window can refuse. Then nothing is kept. */ }
 }
 function wake() {
   let kept; try { kept = JSON.parse(localStorage.getItem(KEPT)); } catch { return false; } if (!kept?.home) return false;
-  ({ home, region, ID, box, last1, lastLegend, asks, cards = {} } = kept); for (const [set, list] of [[open, kept.open], [seen, kept.seen], [caught, kept.caught], [shinies, kept.shinies]]) for (const one of list) set.add(one); NEWS.splice(0, NEWS.length, ...kept.news); Object.assign(PEOPLE, kept.people); for (const who of Object.keys(PEOPLE)) delete STRANGERS[who];
+  ({ home, region, ID, box, last1, lastLegend, asks, cards = {}, talks = talks, groups = groups, blocked = blocked, unread: news = news } = kept); for (const [set, list] of [[open, kept.open], [seen, kept.seen], [caught, kept.caught], [shinies, kept.shinies]]) for (const one of list) set.add(one); NEWS.splice(0, NEWS.length, ...kept.news); for (const who of Object.keys(PEOPLE)) delete PEOPLE[who]; Object.assign(PEOPLE, kept.people); for (const who of [...Object.keys(PEOPLE), ...Object.keys(blocked)]) delete STRANGERS[who]; mark();
   const { dark, x, y } = kept.spot, above = landOf[region] ??= makeLand(region), next = dark ? caveOf[region] ??= makeCave(region) : above, tile = next.tiles[y * next.cols + x]; load(next, tile && !tile.solid && tile.kind !== 'door' ? [x, y] : next.start); return true;
 }
 addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -805,16 +817,54 @@ $('askForm').onsubmit = async e => {
   e.preventDefault(); const text = $('askWho').value.trim(), digits = text.replaceAll(' ', ''), tell = line => { $('askLine').hidden = false; $('askLine').textContent = line; }; tell('Looking');
   try { await server(() => 1); } catch { return tell('Your connection dropped. Nobody was asked'); }
   const same = who => who.toLowerCase() === text.toLowerCase(), who = Object.keys(STRANGERS).find(one => STRANGERS[one][0] === digits || same(one));
-  if (same(WHO) || digits === ID) return tell('That is you'); if (Object.keys(PEOPLE).some(same)) return tell('You know this trainer already'); if (asks.some(same)) return tell('They asked you first. Say yes below');
+  if (same(WHO) || digits === ID) return tell('That is you'); if (Object.keys(blocked).some(same)) return tell('You blocked this trainer. Take the block back first'); if (Object.keys(PEOPLE).some(same)) return tell('You know this trainer already'); if (asks.some(same)) return tell('They asked you first. Say yes below');
   if (!who) return tell(`Nobody is called ${text}. Try Sana, or 4815 1623`); if (asked.includes(who)) return tell(`${who} did not answer yet`);
   asked.push(who); $('askWho').value = ''; tell(`${who} got your question`); openFriends(); await sleep(6000); asked = []; PEOPLE[who] = { on: true, look: STRANGERS[who][1], team: [282, 281, 280] }; delete STRANGERS[who]; save(); if ($('friends').open) { tell(`${who} said yes`); openFriends(); }
 };
 function openFriends() {
   $('known').replaceChildren(...asks.map(who => el('li', '', head2(who), el('div', '', who, el('small', '', 'Wants to know you')), button('Say yes', () => { asks = []; PEOPLE[who] = { on: true, look: ROWAN, team: [94, 131, 68] }; openFriends(); }))), ...asked.map(who => el('li', '', head2(who), el('div', '', who, el('small', '', 'Did not answer yet')))),
-    ...Object.entries(PEOPLE).sort((a, b) => b[1].on - a[1].on).map(([who, one]) => el('li', '', head2(who), el('div', '', who, el('small', one.on ? 'here' : '', one.on ? 'Online now' : 'Not online, so no battle')), one.on ? button('Battle', () => challenge(who)) : '')));
+    ...Object.entries(PEOPLE).sort((a, b) => b[1].on - a[1].on).map(([who, one]) => el('li', '', head2(who), el('div', '', who, el('small', one.on || news.includes(who) ? 'here' : '', news.includes(who) ? 'New message' : one.on ? 'Online now' : 'Not online')), el('div', 'pair', button('Talk', () => openChat(who)), ...one.on ? [button('Battle', () => challenge(who))] : []))),
+    ...Object.keys(blocked).map(who => el('li', '', head2(who), el('div', '', who, el('small', '', 'Blocked')), button('Unblock', () => { delete blocked[who]; save(); openFriends(); })))); drawGroups();
   $('news').replaceChildren(...NEWS.slice(0, 20).map(n => el('li', '', head2(n.who), el('div', '', TELL[n.kind](n), el('small', '', ago(n))), el('div', 'pics', ...[n.a, n.b].filter(Boolean).map((id, i) => Object.assign(new Image(), { src: sprite(id, n.shiny && !i), alt: '' })))))); if (!$('friends').open) $('friends').showModal();
 }
 $('openFriends').onclick = () => { $('askLine').hidden = true; openFriends(); }; $('closeFriends').onclick = () => $('friends').close();
+
+// ---------- Chat: a friend or a small group. A Pokémon in it comes from the box and not from a picture ----------
+let talks = { Mika: [{ who: 'Mika', text: 'Did you see the lights in the sky last night?', at: Date.now() - 540e3 }], Tomo: [], Lou: [{ who: 'Lou', text: 'I got it. It just stood there and looked at me', at: Date.now() - 260e3 }, { who: 'Lou', mon: { id: 244, level: 50 }, at: Date.now() - 250e3 }] }, news = ['Mika', 'Lou'], blocked = {}, chat;
+let groups = [{ name: 'Cave explorers', members: ['Tomo', 'Mika'], invite: 'Tomo', lines: [{ who: 'Tomo', text: 'Bring a lamp. And do not follow the eyes', at: Date.now() - 4000e3 }] }];
+const ANSWERS = ['Haha, yes', 'Wait, really?', 'I was there this morning and saw nothing', 'Come to the battle room and say that again', 'I am in the forest right now. Something is moving'], WOW = { shiny: 'No way. Look at those colors', legend: 'You met it? You really met it?', rare: 'I look for that one since last week', wild: 'Aww. What is it called?' };
+const group = () => groups.find(one => one.name === chat), lines = () => group()?.lines ?? (talks[chat] ??= []);
+const mark = () => { $('openFriends').classList.toggle('fresh', news.length > 0); $('openFriends').setAttribute('aria-label', news.length ? 'Friends, new messages' : 'Friends'); };
+function hear(where, line) { const list = groups.find(one => one.name === where)?.lines ?? talks[where]; if (!list || blocked[line.who]) return; list.push({ ...line, at: Date.now() }); if (chat === where && $('chat').open) { if (!$('lines').className) drawChat(); } else if (!news.includes(where)) news.push(where); mark(); if ($('friends').open) openFriends(); save(); }
+function shownOne(mon) { const now = box.find(one => one.key === mon.key) ?? mon, stage = el('span', 'stand', Object.assign(new Image(), { src: sprite(now.id, now.shiny, true), alt: '' })); stage.style.backgroundImage = lawn(); return el('div', 'shown', stage, el('b', '', called(now)), `${now.shiny ? 'Shiny, level' : 'Level'} ${now.level}`); }
+function drawChat() {
+  const one = group(); $('lines').className = ''; $('lines').replaceChildren(...lines().filter(line => !blocked[line.who]).map(line => { const mine = line.who === WHO, li = el('li', mine ? 'own' : ''); if (one && !mine) li.append(el('small', '', line.who)); if (line.mon) li.append(shownOne(line.mon)); if (line.text) li.append(el('div', 'say', line.text));
+    if (!mine) { const tell = button(line.told ? 'Reported, thank you' : 'Report', () => { line.told = true; save(); drawChat(); }, { name: 'tell' }); tell.disabled = !!line.told; li.append(tell); } return li; })); $('lines').scrollTop = $('lines').scrollHeight;
+}
+function openChat(where, line) {
+  chat = where; const one = group(), all = one ? ['You', ...one.members] : []; news = news.filter(other => other !== where); mark(); $('chatName').textContent = where; $('chatText').textContent = line ?? (one ? `${all.slice(0, -1).join(', ')}${all.length > 1 ? ' and ' : ''}${all.at(-1)}${one.members.length ? '' : ', alone for now. Invite somebody'}` : PEOPLE[where].on ? 'Online now' : 'Not online. They read it later');
+  const choose = (text, ...choices) => { $('chatText').textContent = text; $('chatTabs').replaceChildren(...choices, button('Go back', () => openChat(where))); $('chatTabs').firstChild.focus(); };
+  $('chatTabs').style.gridAutoFlow = 'row'; $('chatTabs').style.gridTemplateColumns = 'repeat(2, 1fr)';
+  $('chatTabs').replaceChildren(...box.length ? [button('Show a Pokémon', pickOne)] : [], one
+    ? button('Invite', () => { const free = Object.keys(PEOPLE).filter(who => !one.members.includes(who)); choose(free.length ? 'Who should come?' : 'All your friends are here already', ...free.map(who => button(who, async () => { openChat(where, `${who} got the invite`); await sleep(2500); one.members.push(who); hear(where, { who, text: 'Hi all' }); if (chat === where) openChat(where); }))); })
+    : button('Block', () => choose(`${where} cannot write to you or ask you again, and does not get a message about it`, button(`Block ${where}`, () => { blocked[where] = PEOPLE[where]; delete PEOPLE[where]; save(); $('chat').close(); }))),
+    ...one ? [button('Leave', () => choose('You will not see this group any more', button('Leave the group', () => { groups = groups.filter(other => other !== one); save(); $('chat').close(); })))] : []);
+  drawChat(); if (!$('chat').open) $('chat').showModal(); save();
+}
+function pickOne() {
+  $('chatText').textContent = 'Which one do you want to show?'; $('chatTabs').replaceChildren(button('Go back', () => openChat(chat))); $('lines').replaceChildren(el('li', '', el('ul', 'yard', ...box.slice(0, 60).map(one => { const b = el('button'); b.type = 'button'; b.onclick = () => { write({ mon: { ...one } }); openChat(chat); }; b.append(el('span', 'stand', Object.assign(new Image(), { loading: 'lazy', src: sprite(one.id, one.shiny), alt: '' })), el('span', 'sign', called(one), el('small', '', `Level ${one.level}`))); return el('li', '', b); }))));
+  $('lines').className = 'picking'; $('lines').querySelector('.yard').style.backgroundImage = lawn(); $('lines').scrollTop = 0;
+}
+async function write(line) {
+  const where = chat, one = group(), readers = (one ? one.members : [where]).filter(who => PEOPLE[who]?.on); lines().push({ who: WHO, ...line, at: Date.now() }); save(); if (!readers.length) return;
+  await sleep(1400 + Math.random() * 1600); const d = line.mon && DEX[line.mon.id - 1]; hear(where, { who: pick(readers), text: d ? WOW[kindOf({ shiny: line.mon.shiny, legend: d[3] === 'legend', rate: d[2] })] : pick(ANSWERS) });
+}
+$('compose').onsubmit = async e => { e.preventDefault(); const text = $('words').value.trim(); if (!text) return; $('words').disabled = true; try { await server(() => 1); $('words').value = ''; write({ text }); drawChat(); $('chatText').textContent = 'Sent'; } catch { $('chatText').textContent = 'Your connection dropped. Your words are still here, send them again'; } $('words').disabled = false; $('words').focus(); };
+$('closeChat').onclick = () => $('chat').close(); $('chat').addEventListener('close', () => { chat = undefined; openFriends(); });
+$('groupForm').onsubmit = e => { e.preventDefault(); const name = $('groupName').value.trim(); if (!name || groups.some(one => one.name === name) || PEOPLE[name]) return; groups.push({ name, members: [], lines: [] }); $('groupName').value = ''; openChat(name); };
+function drawGroups() {
+  $('groups').replaceChildren(...groups.map(one => el('li', '', head2(one.members[0] ?? WHO), el('div', '', one.name, el('small', news.includes(one.name) ? 'here' : '', one.invite ? `${one.invite} invites you` : news.includes(one.name) ? 'New message' : one.members.length ? `${one.members.length + 1} trainers` : 'Only you')), el('div', 'pair', ...one.invite ? [button('Join', () => { delete one.invite; openChat(one.name); }), button('No', () => { groups = groups.filter(other => other !== one); save(); openFriends(); })] : [button('Talk', () => openChat(one.name))]))));
+}
 
 // ---------- The battle room ----------
 let fight;
@@ -878,6 +928,7 @@ const b = ball.firstElementChild.getContext('2d');
 for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) { const d = Math.hypot(x - 6.5, y - 6.5), m = Math.hypot(x - 6.5, y - 6.5); if (d > 7) continue;
   b.fillStyle = d > 5.9 ? '#1b1d22' : m < 1.3 ? '#ffffff' : m < 2.6 || y === 6 || y === 7 ? '#1b1d22' : y < 7 ? (x < 5 && y < 5 ? '#ff7b6b' : '#e2372f') : (x > 8 && y > 9 ? '#c3cdd1' : '#f7fafa'); b.fillRect(x, y, 1, 1); }
 setTime(); resize(); if (wake()) { say(`Good to see you, ${WHO}`, `You stopped in ${region}, ${{ sea: 'out on the deep water', cave: 'down in the cave', shore: 'at the shore', mountain: 'up in the mountain', forest: 'in the forest', town: 'in town' }[tiles[at(Math.floor(me.x / TILE), Math.floor(me.y / TILE))].where] ?? 'in the meadow'}`); show('Go on'); } else { load(landOf.Kanto = makeLand('Kanto')); say('Ready for an adventure?', 'Three regions, 386 Pokémon, and a few that nobody can look for'); show("Let's go"); }
+mark();
 if (location.hash.startsWith('#card=')) prove(location.hash.slice(6));
 if (calm) { draw(); setInterval(() => { if ($('map').hidden) draw(); }, 1000); let was = performance.now(); setInterval(() => { const t = performance.now(), dt = Math.min(.1, (t - was) / 1000); was = t; if (!$('map').hidden) { stepLand(dt); drawLand(); } }, 40); } else requestAnimationFrame(frame);
 </script>
