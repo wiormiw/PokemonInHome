@@ -1,7 +1,9 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using PokemonInHome.Api.Http;
+using Microsoft.Extensions.DependencyInjection;
 using PokemonInHome.Application.Abstractions.Messaging;
+using PokemonInHome.Application.Events;
 using PokemonInHome.Domain.Abstractions;
 using PokemonInHome.Domain.Results;
 using PokemonInHome.Domain.Players;
@@ -129,6 +131,26 @@ public sealed partial class ArchitectureTests
             .ShouldNotContain(name => name.Contains("UnitOfWork", StringComparison.Ordinal) || name.EndsWith("Repository", StringComparison.Ordinal)
                 || name.EndsWith("Queries", StringComparison.Ordinal));
 
+    // Domain events.
+
+    [Fact]
+    public void Outbox_handlers_do_not_use_the_DbContext() => Holds(
+        Types.InAssembly(Application).That().ImplementInterface(typeof(IOutboxHandler<>)).ShouldNot().HaveDependencyOn("Microsoft.EntityFrameworkCore").GetResult(),
+        "outbox handlers run after the commit and can run two times; only in-transaction handlers change aggregates");
+
+    [Fact]
+    public void Every_outbox_event_is_registered()
+    {
+        var services = new ServiceCollection();
+        PokemonInHome.Application.DependencyInjection.AddApplication(services);
+        using var provider = services.BuildServiceProvider();
+        var registry = provider.GetRequiredService<DomainEventRegistry>();
+
+        Domain.GetTypes().Where(type => type.IsClass && type.IsAssignableTo(typeof(IOutboxEvent)))
+            .Where(type => registry.Find(DomainEventRegistry.Name(type)) != type)
+            .ShouldBeEmpty("the outbox cannot read an event that no feature registers, and it becomes a dead letter");
+    }
+
     // Code style.
 
     [Fact]
@@ -140,6 +162,8 @@ public sealed partial class ArchitectureTests
     [InlineData("MediatR")]
     [InlineData("AutoMapper")]
     [InlineData("Scrutor")]
+    [InlineData("MassTransit")]
+    [InlineData("FluentAssertions")]
     public void Banned_libraries_are_not_referenced(string library)
     {
         foreach (var assembly in Source) ReferenceNames(assembly).ShouldNotContain(library);

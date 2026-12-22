@@ -1,109 +1,106 @@
-# PokemonInHome: Clean Architecture + DDD API
+# Pokémon In Home
 
-An ASP.NET Core API on .NET 11 / C# 15 with PostgreSQL, built with Clean Architecture and the tactical patterns of Domain-Driven Design:
+Catch random Pokémon, fill your Pokédex, and trade with other players, live.
 
-- aggregates, value objects and domain events
-- repository ports and a unit of work
-- CQRS read models
-- a transactional outbox
+The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL and Redis: Clean Architecture, aggregates, and two kinds of domain event. The web client (SvelteKit) and the mobile app come later, in `client/`.
 
-The Application layer has no EF Core: it knows only its ports.
+This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
 
 ## Run it
 
+You need the .NET 11 SDK and Docker.
+
 ```bash
-# 1. Development: Postgres in a container, the API, and the Aspire dashboard.
+# Postgres, Redis, the API on http://localhost:5080, and the Aspire dashboard.
 dotnet user-secrets set Parameters:postgres-password <password> --project src/PokemonInHome.AppHost
 dotnet run --project src/PokemonInHome.AppHost
 
-# 2. A token for the API (one time). Paste it into src/PokemonInHome.Api/PokemonInHome.Api.http.
-dotnet user-jwts create --project src/PokemonInHome.Api --name alice --audience pokemoninhome-api
-
-# 3. Tests (Docker must run for the integration tests).
+# All tests. The integration tests start their own Postgres and Redis.
 dotnet test --solution PokemonInHome.slnx
 ```
 
-**Note:** `dotnet run --environment X` sets an environment variable in .NET 11. To choose the ASP.NET Core environment, set `ASPNETCORE_ENVIRONMENT`.
+Play with `src/PokemonInHome.Api/PokemonInHome.Api.http`, or open the API reference at `http://localhost:5080/scalar`.
 
-Production-like, in containers: `cp deploy/.env.example deploy/.env`, fill it in, then `docker compose -f deploy/compose.yaml --env-file deploy/.env up --build`.
+Production-like, in containers: `cp deploy/.env.example deploy/.env`, fill it in, then
+`docker compose -f deploy/compose.yaml --env-file deploy/.env up --build`.
 
 ## Layout
 
 ```text
 src/
-  PokemonInHome.Domain/            The core. Plain C#, no packages.
-    Abstractions/            Entity, AggregateRoot (events + version + audit times), IDomainEvent
-    Results/                 Result<T> union, closed Error hierarchy (NotFound, Validation, Conflict)
-    Users/UserId             Value object
-    TodoLists/               TodoList (aggregate root), TodoItem, Title (value object), events, errors,
-                             ITodoListRepository (port)
-  PokemonInHome.Application/       The use cases. Ports only: no EF Core, no HTTP.
-    Abstractions/            ICommand/IQuery + handlers, IUnitOfWork, ICurrentUser
-    Pipeline/                Logging → Validation → UnitOfWork decorators
-    Events/                  Event registry and dispatcher (the outbox calls it)
-    TodoLists/               ITodoListQueries (read port), DTOs, one folder for each use case
-  PokemonInHome.Infrastructure/    Adapters, all internal: AppDbContext, repository, unit of work, queries,
-                             outbox (interceptor, processor), mappings, migrations
-  PokemonInHome.Api/               Contracts (HTTP DTOs), endpoints, Result → problem details, auth, limits
-  PokemonInHome.ServiceDefaults/   OpenTelemetry, health endpoints, HttpClient resilience
-  PokemonInHome.AppHost/           Aspire: Postgres + API for development
+  PokemonInHome.Domain/           The rules of the game. Plain C#, no packages.
+    Encounters/ Pokemon/ Pokedex/ Trades/ Players/ Species/
+  PokemonInHome.Application/      The use cases: one folder for each, and the event handlers.
+    Pipeline/                     Logging → Validation → SaveChanges, around each command
+    Events/                       IInTransactionHandler, IOutboxHandler, and their registration
+  PokemonInHome.Infrastructure/   EF Core mappings and migrations, the event interceptor, the outbox, Identity, the cache
+  PokemonInHome.Api/              Endpoints, HTTP contracts, sign-in, the SignalR hub
+  PokemonInHome.ServiceDefaults/  OpenTelemetry and health endpoints
+  PokemonInHome.AppHost/          Aspire, for development
 tests/
-  PokemonInHome.Domain.Tests/        Aggregate and value object rules
-  PokemonInHome.Application.Tests/   The real pipeline with in-memory fakes of the ports, no database
-  PokemonInHome.Architecture.Tests/  The rules below, checked in IL and in source files
-  PokemonInHome.Api.Tests/           HTTP end to end, outbox and concurrency, with Testcontainers Postgres
-deploy/                      Dockerfile (API + migration bundle), compose
+  Domain.Tests                    Rules of the game, without a database
+  Architecture.Tests              The rules below
+  Api.Tests                       The real app over HTTP and WebSockets, with Postgres and Redis in containers
+tools/FetchSpecies.cs             Made the species data. The game never calls PokeAPI.
+deploy/                           Dockerfile (API and migration bundle) and compose
 ```
 
-## The rules of this architecture
+## Two kinds of domain event
+
+An aggregate raises an event with `Raise(...)`. `DomainEventInterceptor` takes it from there, before EF saves:
+
+```text
+SaveChangesAsync → interceptor: run the in-transaction handlers, again for the events that they raise (10 rounds at most)
+                 → add an outbox row for each IOutboxEvent
+                 → EF saves everything in one transaction → commit
+OutboxProcessor  → run the outbox handlers, with retries
+```
+
+| | In-transaction | Outbox |
+|---|---|---|
+| Interface | `IInTransactionHandler<T>` | `IOutboxHandler<T>`, and the event is an `IOutboxEvent` |
+| Use it for | changes that must happen together: add the caught Pokémon, mark the Pokédex, swap owners | work after the commit: clear a cache, send a SignalR message |
+| When it fails | everything rolls back | only that message tries again; the change stays |
+| May change aggregates | yes | no |
+| Can run two times | no | yes, so make it idempotent |
+
+One event can have both. `TradeAccepted` swaps the owners, marks both Pokédexes and cancels conflicting offers in the transaction. After the commit it clears two cached Pokédexes and tells both players.
+
+A message that fails 5 times stays in `outbox_messages` with its `last_error`. Events are stored by class name as JSON: add properties, but do not rename or remove them.
+
+## Rules
+
+The architecture tests check most of these.
 
 - **Dependencies point inward:** Api → Infrastructure → Application → Domain.
-- **Application has no persistence technology.** It references no EF Core, no Npgsql and no ASP.NET Core. The architecture tests check the IL and the assembly references.
-- **One aggregate for each transaction.** A command loads one aggregate through its repository, calls one method of it, and returns.
-- **Repositories only for aggregate roots.** `I<Aggregate>Repository` is an interface in Domain for a type that implements `IAggregateRoot`, and it loads and stores whole aggregates. The tests check it.
-- **Handlers never save.** The unit-of-work decorator saves one time, only after a success. After a refusal nothing is saved, also when the handler already changed the aggregate in memory. The tests fail when a handler uses `IUnitOfWork`.
-- **CQRS:**
-  - Commands return only an id or `Success`.
-  - Queries go through `ITodoListQueries`, which returns DTOs from projections with no tracking. They never load an aggregate to change it.
-- **Value objects are always valid.** `Title.Create` is the only way to make a `Title`. `UserId` refuses an empty id.
-- **Every refusal is a `Result<T>`** with an `Error` from the `closed` hierarchy. `ResultHttp.ToProblem` switches over all kinds with no default arm, so a new kind of error is a compile error until it has an HTTP status.
-- **No public setters in the domain.** State changes through methods (tip 25.05). Each change raises the aggregate `Version`, which is the concurrency token. A change to an item conflicts with a parallel rename of its list.
-- **The owner is part of every lookup** (`GetAsync(id, owner)`). Another user's list is a 404 (tip 19.05).
-- **Infrastructure is internal.** Only `DependencyInjection`, `PersistenceRegistration` and `OutboxOptions` are public.
-- **Logging uses `[LoggerMessage]` only.** No MediatR, AutoMapper or Scrutor.
-
-## The outbox
-
-1. An aggregate raises a domain event during a change.
-2. `OutboxInterceptor` writes the event as an `outbox_messages` row **in the same `SaveChangesAsync`**. The change and the event commit together, or neither does (tip 17.04).
-3. `OutboxProcessor` (a `BackgroundService`) claims a batch with `FOR UPDATE SKIP LOCKED`, so several replicas can run it (tip 17.05). It calls the handlers through `DomainEventDispatcher` and marks each row as processed.
-4. A failed message is tried again. After `Outbox:MaxAttempts` it stays as a dead letter, with `last_error` (tip 17.07).
-
-**Warning:** Delivery is at least once. A crash after a handler ran but before the commit runs that handler again. Make each handler idempotent (tip 17.06).
-
-Event types are stored by their class name, from `DomainEventRegistry`. Register each event type: use `AddDomainEventHandler` when it has a handler, or `AddDomainEvent` when it has none yet.
-An event payload must stay readable by the next version of the app, so add properties, but do not rename or remove them.
+- **The `DbContext` is the unit of work and the repository.** Handlers use it directly. There is no wrapper.
+- **Only the pipeline saves,** one time, after a success. A handler that refuses changes nothing.
+- **A command changes one aggregate.** Only in-transaction handlers change others.
+- **Concurrency:** each aggregate has a `uint RowVersion` (`IsRowVersion()`, Postgres `xmin`). Two changes at the same time give one success and one 409.
+- **Refusals are values:** `Result<T>` with an `Error`. Exceptions are for bugs and conflicts.
+- **The player is part of each lookup.** The encounter, Pokémon or trade of somebody else is a 404.
+- **The cache holds only what can be old for a moment:** the species and the Pokédex. Never ownership or trades. The game works without Redis, except for live messages.
+- **No MediatR, MassTransit, AutoMapper, Scrutor or FluentAssertions.** Logging uses `[LoggerMessage]`.
 
 ## Add a use case
 
-1. Domain: add the behavior as a method of the aggregate that returns `Result<T>`. Add new refusals to `<Aggregate>Errors`. Add domain tests.
-2. Make a folder `src/PokemonInHome.Application/<Feature>/<UseCase>/`:
-   - `<UseCase>Command` or `<UseCase>Query`
-   - its validator
-   - `<UseCase>Handler`, `internal sealed`, that uses the repository or the query port
-3. Add one line in `<Feature>Feature.cs`: `AddCommand<…>()` or `AddQuery<…>()`, plus `AddValidator<…>()`.
-4. Add the HTTP contract in `Api/Contracts` when there is a body, and `Api/Endpoints/<Feature>/<UseCase>Endpoint.cs`. Use `ToOk`, `ToCreated` or `ToNoContent`.
-5. For a new read: add a method to the query port and implement it in `Infrastructure/Persistence/Queries`.
-6. When the model changes: `dotnet ef migrations add <Name> --project src/PokemonInHome.Infrastructure --startup-project src/PokemonInHome.Infrastructure --output-dir Persistence/Migrations`.
+1. Domain: a method on the aggregate that returns `Result<T>`, with a test. Raise an event when others must react.
+2. Application: a folder `<Feature>/<UseCase>/` with the command or query, its handler (`internal sealed`), and a validator when the input needs one.
+3. Event handlers go in `<Feature>/On<Event>/`.
+4. One line for each in `<Feature>Feature.cs`.
+5. Api: an endpoint in `Endpoints/<Feature>/`, mapped in `ApiEndpoints.cs`.
+6. When the model changes:
+
+```bash
+dotnet ef migrations add <Name> --project src/PokemonInHome.Infrastructure --startup-project src/PokemonInHome.Infrastructure --output-dir Persistence/Migrations
+```
 
 ## Before production
 
-- [ ] Set `Authentication:Schemes:Bearer:Authority` and `ValidAudiences`. The app does not start without an authority or signing keys.
-- [ ] Set `ApiLimits:KnownProxies` to the address of your reverse proxy.
-- [ ] Set `ApiLimits:RequestsPerMinute`. The limit is for each instance (tip 15.10).
-- [ ] Run the migration bundle (`--target migrate`) as a deploy step, with expand/contract changes (tip 28.01).
-- [ ] Monitor the outbox: alert on rows where `processed_at IS NULL AND attempts >= MaxAttempts` (dead letters), and on old unprocessed rows.
-- [ ] Delete processed outbox rows after some days, with a scheduled job.
-- [ ] Set `OTEL_EXPORTER_OTLP_ENDPOINT` and add alerts on the 5xx rate and `app.use_case.duration`.
-- [ ] Probe `/health/live` (liveness) and `/health/ready` (readiness). Give the container a grace period of 35 s or more.
-- [ ] Size the connection pool: (`max_connections` − reserve) ÷ instances (tip 10.27).
+- [ ] Put HTTPS in front. The session cookie is `Secure`.
+- [ ] Set `ApiLimits:KnownProxies` to your reverse proxy. Without it, all players share one IP address and one sign-in limit.
+- [ ] Encrypt the Data Protection keys. They are in Postgres as plain XML, and they protect all sign-ins.
+- [ ] Add email confirmation and password reset. There is none yet.
+- [ ] Run the migration bundle (`--target migrate`) before the new version starts.
+- [ ] Alert on dead letters: `processed_at IS NULL AND attempts >= 5`. Delete processed rows after some days.
+- [ ] Set `OTEL_EXPORTER_OTLP_ENDPOINT`. Probe `/health/live` and `/health/ready`.

@@ -24,3 +24,30 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 ### The Pokémon in front of me
 GET {{baseUrl}}/api/encounters/active
 Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Throw a ball. Paste the id of the encounter.
+POST {{baseUrl}}/api/encounters/00000000-0000-0000-0000-000000000000/throws
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### My collection
+GET {{baseUrl}}/api/pokemon
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### My Pokédex
+GET {{baseUrl}}/api/pokedex
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### The collection of another player
+GET {{baseUrl}}/api/players/Misty/pokemon
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Offer a trade
+POST {{baseUrl}}/api/trades
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "offeredPokemonId": "00000000-0000-0000-0000-000000000000", "requestedPokemonId": "00000000-0000-0000-0000-000000000000" }
+
+### My trades. Answer with POST /api/trades/{id}/accept, /reject or /cancel.
+GET {{baseUrl}}/api/trades
+Authorization: Bearer {{login.response.body.$.accessToken}}
