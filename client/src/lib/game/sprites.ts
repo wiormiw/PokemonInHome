@@ -1,0 +1,29 @@
+import { calm, dot, pen } from './pixels.ts';
+
+// The one place for the pictures, so they can be replaced. They belong to Nintendo.
+const FROM = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/versions/generation-v/black-white/';
+
+/** The rare colors have the same file names in another folder. */
+export const sprite = (id: number, { shiny = false, moving = false } = {}) => {
+	const alive = moving && !calm;
+	return `${FROM}${alive ? 'animated/' : ''}${shiny ? 'shiny/' : ''}${id}.${alive ? 'gif' : 'png'}`;
+};
+
+/** A dark shape for a picture that does not come. The game goes on without it. */
+function shape() {
+	const canvas = Object.assign(document.createElement('canvas'), { width: 40, height: 40 });
+	for (let y = 0; y < 34; y++) {
+		const w = Math.round(Math.sqrt(1 - ((y - 17) / 17) ** 2) * 16);
+		dot(pen(canvas), '#1b2a2a', 20 - w, y + 6, w * 2, 1);
+	}
+	for (const x of [13, 23]) dot(pen(canvas), '#ffe98a', x, 18, 4, 4);
+	return canvas.toDataURL();
+}
+
+export async function loadSprite(image: HTMLImageElement, id: number, shiny: boolean) {
+	for (const src of [sprite(id, { shiny, moving: true }), sprite(id, { shiny }), shape()]) {
+		image.src = src;
+		const late = new Promise<boolean>((done) => setTimeout(done, 8000, false));
+		if (await Promise.race([image.decode().then(() => true, () => false), late])) return;
+	}
+}

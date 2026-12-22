@@ -91,6 +91,7 @@ internal static class ApiHosting
         app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
         app.UseExceptionHandler();
         app.UseStatusCodePages();
+        app.UseClientFiles();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseRateLimiter();

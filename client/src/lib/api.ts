@@ -1,0 +1,63 @@
+import type { Place, Region } from '#lib/game/land.ts';
+
+// The answers of the server, by hand from its contracts. A field without a value is not in the JSON.
+export type Passport = { trainerId: number; trainerName: string; hometown: Region; region: Region; openRegions: Region[]; canOpenRegion: boolean };
+/** A legend has no place. */
+export type Species = { id: number; name: string; captureRate: number; region: Region; place?: Place };
+export type Pokedex = { entries: { speciesId: number; caughtAt?: string; hasShiny: boolean }[] };
+export type Encounter = { id: string; speciesId: number; level: number; expiresAt: string; isShiny: boolean };
+export type Owned = { id: string; speciesId: number; level: number; caughtAt: string; isShiny: boolean };
+export type Card = {
+	code: string; speciesId: number; speciesName: string; level: number; isShiny: boolean; isLegend: boolean; isRare: boolean;
+	caughtBy: string; trainerId: number; caughtAt: string; state: 'WithTrainer' | 'WithSomebodyElse' | 'Free';
+};
+
+/** Longer than the 10 seconds that the server gives itself, so a late answer is still heard. */
+const PATIENCE = 20_000;
+
+/** A refusal of the server, or status 0 when no answer came. */
+export class ApiError extends Error {
+	constructor(
+		readonly status: number,
+		readonly code: string,
+		message: string,
+		/** Field name to messages, from a form that the server did not accept. */
+		readonly fields: Record<string, string[]> = {}
+	) {
+		super(message);
+	}
+}
+
+export async function api<T = void>(path: string, body?: unknown, method = body === undefined ? 'GET' : 'POST'): Promise<T> {
+	let response: Response, text: string;
+	try {
+		response = await fetch(`/api${path}`, {
+			method,
+			headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+			body: body === undefined ? undefined : JSON.stringify(body),
+			signal: AbortSignal.timeout(PATIENCE)
+		});
+		text = await response.text();
+	} catch {
+		throw new ApiError(0, 'offline', 'Your connection dropped');
+	}
+	if (response.ok) return (text ? JSON.parse(text) : undefined) as T;
+	// A proxy in front can answer with something that is not JSON.
+	let problem: { code?: string; detail?: string; title?: string; errors?: Record<string, string[]> } = {};
+	try {
+		problem = JSON.parse(text);
+	} catch {
+		/* The status says enough. */
+	}
+	throw new ApiError(response.status, problem.code ?? '', problem.detail ?? problem.title ?? 'The game did not understand that', problem.errors);
+}
+
+/** A POST without a body. */
+export const post = <T = void>(path: string) => api<T>(path, undefined, 'POST');
+
+export function explain(error: unknown): string {
+	if (!(error instanceof ApiError)) throw error;
+	if (error.status === 429) return 'That was a lot at once. Wait a minute';
+	if (error.status >= 500) return 'The game has a problem on its side';
+	return error.message.replace(/\.$/, '');
+}

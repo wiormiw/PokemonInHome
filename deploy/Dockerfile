@@ -1,7 +1,15 @@
-# The API as a container. Build context is the template root:
+# The API and the web client as one container. Build context is the template root:
 #   docker build -f deploy/Dockerfile -t pokemoninhome-api .                    # the API (default target)
 #   docker build -f deploy/Dockerfile --target migrate -t pokemoninhome-migrate .  # the EF migration bundle
 # Migrations run as their own deploy step before the new API starts (tip 28.01), not at API startup.
+
+FROM node:26-alpine AS client
+WORKDIR /client
+RUN npm install --global pnpm@12
+COPY client/package.json client/pnpm-lock.yaml client/.npmrc ./
+RUN pnpm install --frozen-lockfile --ignore-scripts
+COPY client/ ./
+RUN pnpm build
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
@@ -34,6 +42,7 @@ ENTRYPOINT ["/efbundle"]
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled AS api
 WORKDIR /app
 COPY --from=build /app .
+COPY --from=client /client/build wwwroot/
 EXPOSE 8080
 # Exec form: SIGTERM goes to dotnet, so the graceful shutdown runs (tip 18.09).
 ENTRYPOINT ["dotnet", "PokemonInHome.Api.dll"]

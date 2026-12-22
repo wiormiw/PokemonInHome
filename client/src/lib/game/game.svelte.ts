@@ -1,0 +1,725 @@
+import { api, ApiError, type Encounter, explain, type Passport, type Pokedex, post, type Species } from '#lib/api.ts';
+import { active, look, settle, type Throw, throwBall } from '#lib/encounters.ts';
+import type { Prize } from './card.ts';
+import { isRare } from './kinds.ts';
+import { type Land, makeCave, makeLand, type Place, type Region, type Spot } from './land.ts';
+import { type Time, timeNow } from './light.ts';
+import { MapView } from './mapview.ts';
+import { calm, pick, sleep } from './pixels.ts';
+import { Scene } from './scene.ts';
+import { loadSprite } from './sprites.ts';
+import { compass, TILE, Walk, type Way } from './walk.ts';
+
+type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost';
+type Foe = Encounter & { name: string; isLegend: boolean; isRare: boolean };
+type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasElement; front: HTMLCanvasElement; wild: HTMLImageElement; ball: HTMLElement };
+/** What stays on the device. Everything else comes from the server. `known` is the last Pokémon that was met. */
+type Kept = { region: Region; dark: boolean; tile: [number, number]; known?: string };
+
+const PLACES: Record<Place, { name: string; hides: string; stopped: string; news?: string }> = {
+	Meadow: { name: 'Meadow', hides: 'the grass', stopped: 'in the meadow' },
+	Forest: { name: 'Forest', hides: 'the ferns', stopped: 'in the forest' },
+	Shore: { name: 'Shore', hides: 'the shallow water', stopped: 'at the shore' },
+	Sea: { name: 'Deep water', hides: 'the deep water', stopped: 'out on the deep water', news: 'You took the little boat. The strong ones live out here' },
+	Mountain: { name: 'Mountain', hides: 'the loose stones', stopped: 'up in the mountain' },
+	Cave: { name: 'Cave', hides: 'the dark', stopped: 'down in the cave', news: 'Only your lamp is on. Look for eyes' },
+	Town: { name: 'Town', hides: 'the hedge', stopped: 'in town' }
+};
+const WAITING: [number, string][] = [
+	[1800, 'It has not noticed you yet'],
+	[4500, 'It is moving around in there'],
+	[8000, 'Stay very still'],
+	[11500, 'Your connection is slow, but it is still there']
+];
+const GROWS_AGAIN = 10_000;
+
+/** The whole game on one screen: walk, bump, throw, catch. Only the server decides, and waiting stays inside the world. */
+export class Game {
+	mode = $state<Mode>('start');
+	head = $state('Ready for an adventure?');
+	line = $state('Three regions, 386 Pokémon, and a few that nobody can look for');
+	/** The text of the yellow button, and of the quiet one. Empty means no button. */
+	go = $state("Let's go");
+	second = $state('');
+	onMap = $state(false);
+	inCave = $state(false);
+	dialog = $state<'sign' | 'card' | null>(null);
+	passport = $state.raw<Passport>();
+	prize = $state.raw<Prize>();
+	/** The color of words that stand on the scene. */
+	ink = $state('#eaf4f0');
+
+	private stage!: Stage;
+	private view!: MapView;
+	scene!: Scene;
+	private readonly lands = new Map<string, Land>();
+	private species = new Map<number, Species>();
+	private readonly seen = new Set<number>();
+	private readonly caught = new Set<number>();
+	private loaded!: Promise<boolean>;
+	private waiting?: Encounter;
+	private foe?: Foe;
+	private known?: string;
+	private throws = 0;
+	/** Goes up with each new thing that the player does, so a late answer knows that it is late. */
+	private trip = 0;
+	private retry = () => {};
+	private here?: Place;
+	private hintIn = 0;
+	private stayed = { place: '' as Place | '', times: 0 };
+	private finger?: { x: number; y: number };
+	private lookAgain = 0;
+	private time: Time = timeNow();
+
+	private get walk() {
+		return this.view.walk;
+	}
+
+	get wild() {
+		return this.stage.wild;
+	}
+
+	// ---------- Start ----------
+
+	/** Draws the world at once, before any answer of the server. */
+	mount(stage: Stage) {
+		this.stage = stage;
+		this.scene = new Scene(stage.back, stage.front);
+		this.view = new MapView(stage.map, new Walk(this.land('Kanto', false)));
+		this.view.show(this.walk, this.time);
+		stage.map.hidden = true;
+		this.paintScene('Meadow');
+		this.resize();
+		void this.open();
+	}
+
+	/** Asks who is here while the player reads the first words. */
+	private async open() {
+		this.loaded = this.load();
+		const known = await this.loaded.catch(() => false);
+		if (!known || this.mode !== 'start') return;
+		this.say(`Good to see you, ${this.passport!.trainerName}`, `You stopped in ${this.passport!.region}, ${PLACES[this.walk.tile.place].stopped}`);
+		this.go = 'Go on';
+	}
+
+	/** False when nobody is signed in. */
+	private async load(): Promise<boolean> {
+		try {
+			const [passport, species, pokedex, waiting] = await Promise.all([api<Passport>('/passport'), api<Species[]>('/species'), api<Pokedex>('/pokedex'), active()]);
+			this.passport = passport;
+			this.species = new Map(species.map((one) => [one.id, one]));
+			this.seen.clear();
+			this.caught.clear();
+			for (const { speciesId, caughtAt } of pokedex.entries) {
+				this.seen.add(speciesId);
+				if (caughtAt) this.caught.add(speciesId);
+			}
+			const kept = this.kept();
+			this.known = kept?.known;
+			this.waiting = waiting?.id === this.known ? undefined : waiting;
+			const same = kept?.region === passport.region;
+			this.enterLand(passport.region, same && kept!.dark, same ? kept!.tile : undefined);
+			return true;
+		} catch (error) {
+			if (error instanceof ApiError && error.status === 401) return false;
+			throw error;
+		}
+	}
+
+	private async begin() {
+		this.show('');
+		this.say('One moment', 'Looking for your things');
+		try {
+			if (await this.loaded) return this.waiting ? this.meetAgain(this.waiting) : this.trail('You are right where you stopped');
+			this.say('Ready for an adventure?', 'First, who are you?');
+			this.show("Let's go");
+			this.dialog = 'sign';
+		} catch (error) {
+			this.lose('Nobody answers', `${explain(error)}. Your Pokémon are safe`, () => {
+				this.loaded = this.load();
+				void this.begin();
+			});
+		}
+	}
+
+	async signedIn(isNew: boolean) {
+		this.dialog = null;
+		this.loaded = this.load();
+		if (!isNew) return this.begin();
+		this.show('');
+		this.say('One moment', 'Your house is almost ready');
+		try {
+			await this.loaded;
+			this.trail(`Welcome home to ${this.passport!.region}. Touch the place where you want to go`);
+		} catch {
+			await this.begin();
+		}
+	}
+
+	async signOut() {
+		try {
+			await post('/auth/logout');
+		} catch (error) {
+			return this.say(null, `${explain(error)}, so you are still signed in`);
+		}
+		this.save();
+		this.leave('See you soon', 'Everything waits here for you');
+	}
+
+	/** Back to the first screen, without a player. */
+	private leave(head: string, line: string) {
+		this.trip++;
+		this.passport = undefined;
+		this.loaded = Promise.resolve(false);
+		this.mode = 'start';
+		this.onMap = false;
+		this.view.omen = undefined;
+		this.stage.map.hidden = true;
+		this.stage.ball.hidden = true;
+		this.stage.wild.style.visibility = 'hidden';
+		this.paintScene('Meadow');
+		this.say(head, line);
+		this.show("Let's go");
+	}
+
+	/** Each failure ends here: say what happened, and give one button. */
+	private fail(error: unknown, head: string, still: string, retry: () => void, second = '') {
+		if (error instanceof ApiError && error.status === 401) {
+			this.save();
+			return this.leave('Who are you again?', 'It was a long time, so please sign in once more');
+		}
+		this.lose(head, `${explain(error)}. ${still}`, retry, second);
+	}
+
+	private lose(head: string, line: string, retry: () => void, second = '') {
+		this.mode = 'lost';
+		this.retry = retry;
+		this.say(head, line);
+		this.show('Try again', second);
+	}
+
+	// ---------- Words and buttons ----------
+
+	private say(head: string | null, line = '') {
+		if (head !== null) this.head = head;
+		this.line = line;
+	}
+
+	private show(go: string, second = '') {
+		this.go = go;
+		this.second = second;
+	}
+
+	press() {
+		if (this.mode === 'start') void this.begin();
+		else if (this.mode === 'lost') this.retry();
+		else if (this.mode === 'meet') void this.toss();
+	}
+
+	pressSecond() {
+		const { omen } = this.view;
+		if (this.mode === 'walk') return omen ? this.walk.walkTo(...omen.lights[omen.i]) : this.walk.follow();
+		if (this.mode === 'meet') {
+			this.trip++;
+			return this.trail(this.foe!.isLegend ? 'The light is gone. It comes near again in an hour' : `${this.foe!.name} watches you go`);
+		}
+		this.stepBack();
+	}
+
+	wayOut() {
+		const { exit } = this.walk.land;
+		if (this.mode === 'walk' && exit) this.walk.walkTo((exit[0] + 0.5) * TILE, (exit[1] + 0.5) * TILE);
+	}
+
+	// ---------- The map ----------
+
+	private land(region: Region, dark: boolean) {
+		const key = `${region} ${dark}`;
+		if (!this.lands.has(key)) this.lands.set(key, dark ? makeCave(region) : makeLand(region));
+		return this.lands.get(key)!;
+	}
+
+	private enterLand(region: Region, dark: boolean, tile?: [number, number]) {
+		const walk = new Walk(this.land(region, dark), tile);
+		walk.fill();
+		this.view.show(walk, this.time);
+		this.view.omen = undefined;
+		this.inCave = dark;
+		this.here = undefined;
+	}
+
+	/** On the map, free to walk. */
+	private trail(line = 'Touch the place where you want to go') {
+		this.stage.ball.hidden = true;
+		this.stage.wild.style.visibility = 'hidden';
+		this.stage.map.hidden = false;
+		this.view.target = undefined;
+		this.view.bits.length = 0;
+		this.finger = undefined;
+		this.walk.stop();
+		this.onMap = true;
+		this.mode = 'walk';
+		this.here = this.walk.tile.place;
+		this.hintIn = 3.5;
+		this.say(PLACES[this.here].name, line);
+		this.show('', this.view.omen ? 'Follow the lights' : 'Follow the nearest sound');
+		this.save();
+		void this.sense();
+	}
+
+	private hint() {
+		const { walk } = this;
+		const spot = walk.nearest();
+		const here = walk.tile.place;
+		const all = [...this.species.values()].filter((one) => one.region === walk.land.region && one.place === here);
+		const sound = !spot
+			? 'It is quiet here'
+			: this.view.near(spot)
+				? `Something moves in ${PLACES[spot.place].hides}`
+				: `A sound to the ${compass(spot.x - walk.me.x, spot.y - walk.me.y)}`;
+		const times = this.stayed.place === here ? this.stayed.times : 0;
+		const more = times > 3 ? 'The rare ones got used to you' : times > 1 ? 'Stay here, the shy ones come closer' : `${all.filter((one) => this.caught.has(one.id)).length} of ${all.length} caught`;
+		this.line = `${sound}. ${more}`;
+	}
+
+	private stepMap(dt: number) {
+		const { walk, view } = this;
+		view.step(dt);
+		if (this.mode !== 'walk') return;
+		// The map moves under a finger that stays, so look again where it points.
+		if (this.finger && (this.lookAgain -= dt) < 0) this.pointTo(this.finger);
+		walk.step(dt);
+		if (walk.tile.kind === 'door') return void this.through();
+		if (view.omen) return this.stepOmen(dt);
+		const spot = walk.touching();
+		if (spot) return void this.bump(spot);
+		const { place } = walk.tile;
+		if (place !== this.here) {
+			this.here = place;
+			this.say(PLACES[place].name, PLACES[place].news);
+			this.hintIn = PLACES[place].news ? 4 : 0;
+		}
+		if ((this.hintIn -= dt) < 0) {
+			this.hintIn = 2.5;
+			this.hint();
+		}
+	}
+
+	/** Through the mouth of the cave and out again. */
+	private async through() {
+		const { region, dark } = this.walk.land;
+		this.hold();
+		await this.wipe(true);
+		this.enterLand(region, !dark, dark ? this.land(region, false).mouth : undefined);
+		this.view.draw();
+		this.trail(dark ? 'Fresh air again' : PLACES.Cave.news);
+		await this.wipe(false);
+	}
+
+	/** Nothing moves and no button is there, because the story goes on by itself. */
+	private hold() {
+		this.mode = 'still';
+		this.finger = undefined;
+		this.walk.stop();
+		this.show('');
+	}
+
+	private pointTo(finger: { x: number; y: number }) {
+		this.finger = finger;
+		this.lookAgain = 0.15;
+		this.walk.walkTo(...this.view.pointAt(finger.x, finger.y));
+	}
+
+	pointer(event: PointerEvent) {
+		const at = { x: event.clientX, y: event.clientY };
+		if (event.type === 'pointerdown') {
+			if (!this.onMap) return this.scene.touch(at.x, at.y, true);
+			if (this.mode !== 'walk') return;
+			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+			this.pointTo(at);
+		} else if (event.type === 'pointermove') {
+			if (this.finger) this.finger = at;
+			else if (!this.onMap) this.scene.touch(at.x, at.y, false);
+		} else this.finger = undefined;
+	}
+
+	key(way: Way, down: boolean) {
+		if (!down) this.walk.keys.delete(way);
+		else if (this.mode === 'walk' && !this.dialog) this.walk.keys.add(way);
+	}
+
+	stopWalking() {
+		this.finger = undefined;
+		this.walk.stop();
+	}
+
+	// ---------- A legend: the sky changes, everything gets quiet, and lights show a way ----------
+
+	private async sense() {
+		const mine = this.trip;
+		if (this.view.omen || this.inCave) return;
+		// Nobody waits for this answer, and the next walk asks again.
+		const near = await api<{ isNear: boolean }>('/encounters/legend').then((one) => one.isNear, () => false);
+		if (!near) return;
+		await sleep(2500);
+		if (mine === this.trip && this.mode === 'walk' && !this.view.omen && !this.inCave) this.startOmen();
+	}
+
+	private startOmen() {
+		const { walk, view } = this;
+		const all = walk.reach();
+		const far = all.line.filter((i) => {
+			const { place, kind } = walk.land.tiles[i];
+			const [x, y] = walk.middle(i);
+			return place !== 'Sea' && place !== 'Shore' && kind !== 'door' && Math.hypot(x - walk.me.x, y - walk.me.y) > 16 * TILE;
+		});
+		if (!far.length) return;
+		const way = walk.way(pick(far.slice(0, 500)), all);
+		view.omen = { lights: [...way.filter((_, i) => i % 4 === 3).slice(0, -1), way.at(-1)!], i: 0, since: view.clock };
+		this.hintIn = 6;
+		this.show('', 'Follow the lights');
+		this.say('The air changed', 'Everything is quiet. There are lights between the trees');
+	}
+
+	private stepOmen(dt: number) {
+		const { view, walk } = this;
+		const omen = view.omen!;
+		const [dx, dy] = [omen.lights[omen.i][0] - walk.me.x, omen.lights[omen.i][1] - walk.me.y];
+		if (Math.hypot(dx, dy) < 14) {
+			if (omen.i === omen.lights.length - 1) return void this.meetLegend();
+			omen.i++;
+			navigator.vibrate?.(12);
+			this.say(null, ['It is this way', 'The lights go on', 'Not far now', 'Something is waiting'][Math.min(3, Math.floor((omen.i / omen.lights.length) * 4))]);
+			this.hintIn = 5;
+		} else if ((this.hintIn -= dt) < 0) {
+			this.hintIn = 3;
+			this.line = `A light to the ${compass(dx, dy)}`;
+		}
+	}
+
+	private async meetLegend(again = false) {
+		const mine = ++this.trip;
+		this.hold();
+		this.say('Do not move');
+		try {
+			const [found] = await Promise.all([look('Legend', { again, known: this.known }), sleep(calm ? 200 : 1100)]);
+			await loadSprite(this.wild, found.speciesId, found.isShiny);
+			if (mine !== this.trip) return;
+			this.view.omen = undefined;
+			await this.appear(this.foeOf(found), this.walk.tile.place);
+		} catch (error) {
+			if (mine !== this.trip) return;
+			if (error instanceof ApiError && error.code === 'encounter.no_legend') {
+				this.view.omen = undefined;
+				return this.trail('The light is gone. Maybe another day');
+			}
+			this.fail(error, 'The light is weak', 'It is still waiting', () => void this.meetLegend(true));
+		}
+	}
+
+	// ---------- A meeting ----------
+
+	private foeOf(found: Encounter): Foe {
+		const species = this.species.get(found.speciesId)!;
+		return { ...found, name: species.name, isLegend: !species.place, isRare: isRare(species.captureRate) };
+	}
+
+	private async bump(spot: Spot, again = false) {
+		const mine = ++this.trip;
+		this.mode = 'bump';
+		this.finger = undefined;
+		this.walk.stop();
+		this.view.target = spot;
+		navigator.vibrate?.(25);
+		this.say('Wait', `Something is in ${PLACES[spot.place].hides}`);
+		this.show('', 'Step back');
+		const stories = WAITING.map(([after, text]) => setTimeout(() => this.say(null, text), after));
+		try {
+			const [found] = await Promise.all([look(spot.place, { again, known: this.known }), sleep(calm ? 200 : 700)]);
+			await loadSprite(this.wild, found.speciesId, found.isShiny);
+			if (mine !== this.trip) return;
+			const foe = this.foeOf(found);
+			this.stayed = foe.isRare ? { place: '', times: 0 } : { place: spot.place, times: this.stayed.place === spot.place ? this.stayed.times + 1 : 1 };
+			const { walk } = this;
+			walk.land.spots.splice(walk.land.spots.indexOf(spot), 1);
+			setTimeout(() => this.walk === walk && walk.grow(spot.place), GROWS_AGAIN);
+			await this.appear(foe, spot.place);
+		} catch (error) {
+			if (mine === this.trip) this.fail(error, 'Lost the sound', 'It is still in there', () => void this.bump(spot, true), 'Step back');
+		} finally {
+			stories.forEach(clearTimeout);
+		}
+	}
+
+	/** The one from before a reload. It waited. */
+	private async meetAgain(found: Encounter) {
+		this.waiting = undefined;
+		await loadSprite(this.wild, found.speciesId, found.isShiny);
+		await this.appear(this.foeOf(found), this.walk.tile.place);
+	}
+
+	private stepBack() {
+		this.trip++;
+		const spot = this.view.target;
+		if (spot) this.walk.stepBack(spot);
+		this.trail(spot ? 'You stepped back. It is still in there' : undefined);
+	}
+
+	/** From the map to the Pokémon that stands there. */
+	private async appear(foe: Foe, place: Place) {
+		const { wild, map } = this.stage;
+		const mine = this.trip;
+		const fresh = !this.seen.has(foe.speciesId);
+		this.foe = foe;
+		this.known = foe.id;
+		this.throws = 0;
+		this.seen.add(foe.speciesId);
+		this.hold();
+		this.paintScene(place, foe.isLegend);
+		this.fit();
+		wild.style.visibility = 'hidden';
+		for (const one of wild.getAnimations()) one.cancel();
+		if (!map.hidden) await this.wipe(true, map);
+		if (mine !== this.trip) return;
+		map.hidden = true;
+		for (const one of map.getAnimations()) one.cancel();
+		this.view.target = undefined;
+		this.onMap = false;
+		wild.style.visibility = 'visible';
+
+		if (foe.isLegend) {
+			this.say('Something very old', 'It is looking at you');
+			await move(wild, [
+				{ transform: 'translateY(-70%) scale(1.25)', filter: 'brightness(0)', opacity: 0 },
+				{ transform: 'translateY(-34%) scale(1.25)', filter: 'brightness(0)', opacity: 1, offset: 0.5 },
+				{ transform: 'translateY(-26%) scale(1.25)', filter: 'brightness(0)' }
+			], 2600);
+			navigator.vibrate?.([30, 60, 90]);
+			this.scene.burst(70, { y: this.scene.feet - 20, color: '#ffe39a' });
+			this.scene.poke(3);
+			void move(wild, [{ transform: 'translateY(-26%) scale(1.25)', filter: 'brightness(8)' }, { transform: 'none', filter: 'brightness(1)' }], 700);
+			this.say(foe.name, foe.isShiny ? 'Level 50, and in colors that almost nobody ever saw' : 'Level 50. There is only one, and it chose to show itself');
+		} else {
+			this.scene.burst(26);
+			this.scene.poke(2);
+			void move(wild, [
+				{ transform: 'translateY(30%) scale(.7, .5)' },
+				{ transform: 'translateY(-34%) scale(.95, 1.08)', offset: 0.45 },
+				{ transform: 'translateY(0) scale(1.06, .92)', offset: 0.8 },
+				{ transform: 'none' }
+			], 620);
+			if (foe.isRare) {
+				navigator.vibrate?.([15, 40, 15]);
+				this.scene.burst(26, { y: this.scene.feet - 10, color: '#ffe39a' });
+			}
+			const words = foe.isShiny ? 'Look at its colors. Only 1 in 256 has them' : foe.isRare ? 'You do not see this one every day' : fresh ? 'You have never seen one before' : 'You know this one';
+			this.say(`A ${foe.isShiny ? 'shiny' : foe.isRare ? 'rare' : 'wild'} ${foe.name}`, `Level ${foe.level}. ${words}`);
+		}
+		if (foe.isShiny) void this.glitter(foe);
+		this.save();
+		this.ready();
+	}
+
+	private async glitter(foe: Foe) {
+		for (let i = 0; i < 3 && this.foe === foe && !this.onMap; i++) {
+			this.scene.glitter();
+			await sleep(420);
+		}
+	}
+
+	private ready() {
+		const { ball } = this.stage;
+		for (const one of ball.getAnimations()) one.cancel();
+		ball.hidden = false;
+		this.mode = 'meet';
+		this.show('Throw', 'Leave it alone');
+	}
+
+	// ---------- A throw ----------
+
+	async toss() {
+		if (this.mode !== 'meet') return;
+		const foe = this.foe!;
+		const { ball, wild } = this.stage;
+		this.mode = 'still';
+		this.throws++;
+		this.show('');
+		// Caught here, so a failure that comes during the flight is not an unhandled one.
+		const reply = this.answer(foe, () => throwBall(foe)).then((value) => ({ value }), (error: unknown) => ({ error }));
+
+		const [from, size] = [ball.getBoundingClientRect(), wild.getBoundingClientRect()];
+		const feet = this.scene.feet * this.scene.cell;
+		const [up, down] = [feet - size.height * 0.5 - (from.top + from.height / 2), feet - from.height * 0.4 - (from.top + from.height / 2)];
+		const arc = Array.from({ length: 13 }, (_, i) => {
+			const t = i / 12;
+			return { transform: `translate(${Math.sin(t * Math.PI) * 26}px, ${up * t - Math.sin(t * Math.PI) * 90}px) rotate(${t * 540}deg) scale(${1.5 - t * 0.5})` };
+		});
+		await move(ball, arc, 520, 'linear');
+		navigator.vibrate?.(15);
+		void move(wild, [{ filter: 'brightness(1)', transform: 'none' }, { filter: 'brightness(6)', transform: 'scale(.9)', offset: 0.4 }, { filter: 'brightness(6)', transform: 'translateY(-40%) scale(0)' }], 300, 'ease-in');
+		await move(ball, [{ transform: `translateY(${up}px)` }, { transform: `translateY(${down}px)`, offset: 0.6 }, { transform: `translateY(${down - 14}px)`, offset: 0.8 }, { transform: `translateY(${down}px)` }], 480, 'ease-in');
+
+		// The ball shakes until the server knows. A slow answer is only a longer fight.
+		this.say('Come on');
+		let result: Awaited<typeof reply> | undefined;
+		void reply.then((one) => (result = one));
+		for (let shake = 1; ; shake++) {
+			const side = shake % 2 ? 1 : -1;
+			navigator.vibrate?.(8);
+			this.scene.poke(0.7);
+			await move(ball, [0, 20, -14, 6, 0].map((d) => ({ transform: `translate(${side * d * 0.3}px, ${down}px) rotate(${side * d}deg)` })), 480);
+			await sleep(260);
+			if (result && shake >= ('value' in result && result.value.outcome === 'Caught' ? 3 : 1 + (this.throws % 2))) break;
+			if (shake === 4) this.say('It is fighting', 'Hold on');
+			if (shake === 9) this.say('What a fight', 'Your connection is slow. The ball is holding');
+		}
+		if ('value' in result) await this.finish(foe, result.value);
+		else this.noAnswer(foe, result.error);
+	}
+
+	/** Asks again for a while when the connection drops, because the ball is still shaking. */
+	private async answer(foe: Foe, ask: () => Promise<Throw>): Promise<Throw> {
+		for (let tries = 0; ; tries++) {
+			try {
+				return await ask();
+			} catch (error) {
+				if (tries === 3 || !(error instanceof ApiError && error.status === 0)) throw error;
+				await sleep(2000);
+				ask = () => settle(foe);
+			}
+		}
+	}
+
+	private noAnswer(foe: Foe, error: unknown) {
+		this.fail(error, 'Nobody knows yet', 'The ball is still closed', async () => {
+			this.hold();
+			this.say('Come on', 'Asking what happened');
+			try {
+				await this.finish(foe, await settle(foe));
+			} catch (next) {
+				this.noAnswer(foe, next);
+			}
+		});
+	}
+
+	private async finish(foe: Foe, { outcome, pokemonId }: Throw) {
+		const { ball, wild } = this.stage;
+		if (outcome === 'Caught') return this.got(foe, pokemonId!);
+		ball.hidden = true;
+		for (const one of wild.getAnimations()) one.cancel();
+		this.scene.burst(18, { y: this.scene.feet - 8, color: '#ffffff' });
+		this.scene.poke(1.6);
+		if (outcome === 'Fled' || outcome === 'Gone') {
+			this.say(outcome === 'Fled' ? `${foe.name} ran away` : `${foe.name} walked away`, outcome === 'Fled' ? 'It was faster than you this time' : 'It got tired of waiting');
+			await move(wild, [{ transform: 'none' }, { transform: 'translate(-12%, -20%)', offset: 0.2 }, { transform: 'translate(140vw, 0)' }], 700, 'ease-in');
+			wild.style.visibility = 'hidden';
+			await sleep(700);
+			for (const one of wild.getAnimations()) one.cancel();
+			return this.trail(foe.isLegend ? 'The light is gone. It comes near again in an hour' : `${foe.name} is out there somewhere`);
+		}
+		void move(wild, [{ transform: 'scale(0)', filter: 'brightness(6)' }, { transform: 'scale(1.08)', filter: 'brightness(1)', offset: 0.7 }, { transform: 'none', filter: 'none' }], 320);
+		if (outcome === 'Lost') this.say(`${foe.name} is still here`, 'Your connection dropped, so that throw did not count. Throw again');
+		else this.say(pick(['So close', 'It broke free', 'Almost']), `${foe.name} is still looking at you`);
+		this.ready();
+	}
+
+	private async got(foe: Foe, pokemonId: string) {
+		navigator.vibrate?.([20, 40, 60]);
+		this.hold();
+		this.say('Got it');
+		this.scene.burst(50, { y: this.scene.feet - 4 });
+		const fresh = !this.caught.has(foe.speciesId);
+		this.caught.add(foe.speciesId);
+		const balls = this.throws === 1 ? 'with the first ball' : `after ${this.throws} balls`;
+		const story = `${foe.isLegend ? 'A legend, and it chose you. ' : ''}Level ${foe.level}, ${balls}. ${fresh ? `Number ${this.caught.size} in your Pokédex` : 'You know this one from before'}`;
+		const { trainerName, trainerId } = this.passport!;
+		const { speciesId, name, level, isShiny, isLegend, isRare } = foe;
+		// The catch counts without a code too. The card asks for it again when the player saves the picture.
+		const [code] = await Promise.all([this.codeOf(pokemonId).catch(() => undefined), sleep(calm ? 200 : 750)]);
+		this.prize = { pokemonId, speciesId, name, level, isShiny, isLegend, isRare, trainerName, trainerId, caughtAt: new Date(), story, code };
+		this.dialog = 'card';
+	}
+
+	private codeOf(pokemonId: string) {
+		return post<{ code: string }>(`/pokemon/${pokemonId}/card`).then((one) => one.code);
+	}
+
+	/** The code on the picture. It throws when the connection drops. */
+	async needCode() {
+		if (this.prize && !this.prize.code) this.prize = { ...this.prize, code: await this.codeOf(this.prize.pokemonId) };
+	}
+
+	closeCard() {
+		if (this.dialog !== 'card') return;
+		this.dialog = null;
+		this.trail(`${this.prize!.name} is walking with you now`);
+	}
+
+	// ---------- The picture ----------
+
+	private paintScene(place: Place, aura = false) {
+		this.time = timeNow();
+		const { ink, sky } = this.scene.show(place, this.time, aura);
+		this.ink = ink;
+		document.documentElement.style.setProperty('--sky', sky[1]);
+	}
+
+	/** One moment of the world. */
+	step(dt: number) {
+		if (this.onMap) {
+			this.stepMap(dt);
+			this.view.draw();
+		} else if (!calm) {
+			this.scene.step(dt);
+			this.scene.draw();
+		}
+	}
+
+	resize() {
+		this.scene.resize(innerWidth, innerHeight);
+		this.view.resize(innerWidth, innerHeight);
+		this.view.draw();
+		this.fit();
+	}
+
+	private fit() {
+		const { wild } = this.stage;
+		wild.style.top = `${this.scene.feet * this.scene.cell}px`;
+		if (wild.naturalWidth) wild.style.width = `${wild.naturalWidth * this.scene.cell}px`;
+	}
+
+	private async wipe(shut: boolean, what: HTMLElement = this.stage.world) {
+		const [x, y] = this.view.onScreen(this.walk.me.x, this.walk.me.y - 8);
+		const [big, none] = [`circle(150% at ${x}px ${y}px)`, `circle(0 at ${x}px ${y}px)`];
+		await what.animate({ clipPath: shut ? [big, none] : [none, big] }, { duration: calm ? 1 : 440, easing: shut ? 'cubic-bezier(.7, 0, .84, 0)' : 'cubic-bezier(.16, 1, .3, 1)', fill: shut ? 'forwards' : 'none' }).finished;
+		if (!shut) for (const one of what.getAnimations()) one.cancel();
+	}
+
+	// ---------- What stays on the device ----------
+
+	private get storageKey() {
+		return `pokemon-in-home:${this.passport!.trainerId}`;
+	}
+
+	private kept(): Kept | undefined {
+		try {
+			return JSON.parse(localStorage.getItem(this.storageKey) ?? 'null') ?? undefined;
+		} catch {
+			return undefined;
+		}
+	}
+
+	save() {
+		if (!this.passport || !this.species.size) return;
+		const { land, me } = this.walk;
+		const kept: Kept = { region: land.region, dark: land.dark, tile: [Math.floor(me.x / TILE), Math.floor(me.y / TILE)], known: this.mode === 'meet' || this.mode === 'still' ? undefined : this.known };
+		try {
+			localStorage.setItem(this.storageKey, JSON.stringify(kept));
+		} catch {
+			/* A private window can refuse. Then the walk starts at home. */
+		}
+	}
+}
+
+const move = (el: HTMLElement, frames: Keyframe[], duration: number, easing = 'ease-out') =>
+	el.animate(frames, { duration: calm ? 1 : duration, easing, fill: 'forwards' }).finished;

@@ -1,4 +1,4 @@
-// Local development: Postgres, Redis and object storage in persistent containers, the API, and the Aspire dashboard.
+// Local development: Postgres, Redis and object storage in persistent containers, the API, the web client, and the Aspire dashboard.
 // The Postgres password is in the user secrets of this project, not in the repository:
 //   dotnet user-secrets set Parameters:postgres-password <password> --project src/PokemonInHome.AppHost
 
@@ -30,7 +30,7 @@ var storage = builder.AddContainer("storage", "rustfs/rustfs", "1.1.0")
     .WithLifetime(ContainerLifetime.Persistent);
 
 // The path form, not Projects.PokemonInHome_Api: the generated type name changes when `dotnet new -n` adds dots to the name.
-builder.AddProject("api", "../PokemonInHome.Api/PokemonInHome.Api.csproj")
+var api = builder.AddProject("api", "../PokemonInHome.Api/PokemonInHome.Api.csproj")
     .WithReference(database)
     .WaitFor(database)
     .WithReference(redis)
@@ -40,5 +40,12 @@ builder.AddProject("api", "../PokemonInHome.Api/PokemonInHome.Api.csproj")
     .WithEnvironment("S3__SecretKey", storageKey)
     .WithEnvironment("S3__CreateBucket", "true")
     .WaitFor(storage);
+
+// Vite serves the client and sends /api and /hubs to the API (client/vite.config.ts reads API_HTTP), so the browser sees one origin.
+builder.AddViteApp("client", "../../client")
+    .WithPnpm()
+    .WithReference(api)
+    .WithEndpoint("http", endpoint => endpoint.Port = 5173)
+    .WaitFor(api);
 
 await builder.Build().RunAsync();

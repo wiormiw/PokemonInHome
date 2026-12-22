@@ -1,6 +1,6 @@
 # Client plan
 
-Web and mobile client in SvelteKit, in `client/`. Status: proposal, waiting for a reaction to `prototype.html`.
+Web and mobile client in SvelteKit, in `client/`. Status: step 1 of the order below is built, on `prototype.html`.
 
 ## The idea
 
@@ -115,7 +115,7 @@ On a desktop the world fills the window and the controls stay in one narrow colu
 
 ## Order
 
-1. Map, encounter, catch card, sign in and hometown. Playable on the web.
+1. Map, encounter, catch card, sign in and hometown. Playable on the web. **Done.**
 2. Passport, box, Pokédex, live messages.
 3. Friends, news, gifts and trades.
 4. Battle room.

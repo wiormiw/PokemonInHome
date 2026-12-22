@@ -1,5 +1,5 @@
 <Project Sdk="Aspire.AppHost.Sdk/13.6.5">
-  <!-- Local development: a persistent Postgres container, the API, and the Aspire dashboard. -->
+  <!-- Local development: the containers, the API, the web client, and the Aspire dashboard. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <!-- Keeps the Postgres password for development (Parameters:postgres-password). See Program.cs. -->
@@ -8,6 +8,7 @@
     <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.JavaScript" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.Redis" />
   </ItemGroup>

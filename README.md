@@ -2,27 +2,31 @@
 
 Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and trade and fight with trainers that you know, live.
 
-The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client (SvelteKit) and the mobile app come later, in `client/`.
+The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: walk, meet, throw, catch, and share the card. The Pokédex, friends, trades and battles have an API but no screen yet, and the mobile app comes after them.
 
 This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
 
 ## Run it
 
-You need the .NET 11 SDK and Docker.
+You need the .NET 11 SDK, Docker, Node 26 and pnpm 12.
 
 ```bash
-# Postgres, Redis, S3 storage, the API on http://localhost:5080, and the Aspire dashboard.
+# Postgres, Redis, S3 storage, the API on http://localhost:5080, the game on http://localhost:5173, and the Aspire dashboard.
 dotnet user-secrets set Parameters:postgres-password <password> --project src/PokemonInHome.AppHost
 dotnet run --project src/PokemonInHome.AppHost
 
 # All tests. The integration tests start their own Postgres, Redis and S3 storage.
 dotnet test --solution PokemonInHome.slnx
+
+# The client: types and tests.
+cd client && pnpm install && pnpm check && pnpm test
 ```
 
-Play with `src/PokemonInHome.Api/PokemonInHome.Api.http`, or open the API reference at `http://localhost:5080/scalar`.
+For the API alone, use `src/PokemonInHome.Api/PokemonInHome.Api.http`, or open the API reference at `http://localhost:5080/scalar`.
 
 Production-like, in containers: `cp deploy/.env.example deploy/.env`, fill it in, then
 `docker compose -f deploy/compose.yaml --env-file deploy/.env up --build`.
+The image has the built client too, and the API serves it, so the game has one origin and needs no CORS.
 
 ## Layout
 
@@ -41,8 +45,13 @@ tests/
   Domain.Tests                    Rules of the game, without a database
   Architecture.Tests              The rules below
   Api.Tests                       The real app over HTTP and WebSockets, with Postgres, Redis and S3 storage in containers
+client/src/
+  lib/game/game.svelte.ts         The whole game as one state machine: walk, bump, throw, catch, and every lost connection
+  lib/game/                       The world: the map, the walk, the light and the drawings. Plain canvas, no game engine
+  lib/encounters.ts               What to do when an answer is lost. It never throws twice for one ball
+  routes/card/                    Says if a shared card is real. Works without an account
 tools/FetchSpecies.cs             Made the species data. The game never calls PokeAPI.
-deploy/                           Dockerfile (API and migration bundle) and compose
+deploy/                           Dockerfile (API with the client, and the migration bundle) and compose
 ```
 
 ## Two kinds of domain event
