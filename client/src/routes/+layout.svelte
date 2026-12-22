@@ -1,6 +1,6 @@
 <script lang="ts">
-	import '@fontsource/jersey-25/400.css';
-	import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+	import '@fontsource/press-start-2p/latin-400.css';
+	import '@fontsource/dotgothic16/latin-400.css';
 	import '../app.css';
 	import type { LayoutProps } from './$types';
 

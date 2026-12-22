@@ -16,9 +16,12 @@
 	let password = $state('');
 	let trainerName = $state('');
 	let hometown = $state<Region>('Kanto');
+	let isLost = $state(false);
+	let isSent = $state(false);
 
 	function turnTo(next: boolean) {
 		isNew = next;
+		isLost = isSent = false;
 		trouble = '';
 	}
 
@@ -28,6 +31,11 @@
 		busy = true;
 		trouble = '';
 		try {
+			if (isLost) {
+				await api('/auth/password/forgot', { email });
+				isSent = true;
+				return;
+			}
 			if (isNew) await api('/auth/register', { email, password, trainerName, hometown });
 			await api('/auth/login', { email, password });
 			ondone(isNew);
@@ -50,8 +58,8 @@
 </script>
 
 <Sheet labelledby="signName" {onclose}>
-	<h2 id="signName">{isNew ? 'Who are you?' : 'Welcome back'}</h2>
-	<p class="soft">{isNew ? 'Your Pokémon need to know where you live' : 'Your Pokémon are waiting'}</p>
+	<h2 id="signName">{isNew ? 'Who are you?' : isLost ? 'Lost your key?' : 'Welcome back'}</h2>
+	<p class="soft">{isNew ? 'Your Pokémon need to know where you live' : isLost ? 'We send you a link to choose a new password' : 'Your Pokémon are waiting'}</p>
 	<div class="pair tabs">
 		<button class="quiet" type="button" aria-pressed={isNew} onclick={() => turnTo(true)}>I am new here</button>
 		<button class="quiet" type="button" aria-pressed={!isNew} onclick={() => turnTo(false)}>I have an account</button>
@@ -61,7 +69,7 @@
 			<label>Trainer name<input bind:value={trainerName} name="trainerName" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" title="Letters, digits and _" /><small>3 to 20 letters, digits or _. Everybody can see it</small></label>
 		{/if}
 		<label>Email<input bind:value={email} name="email" type="email" autocomplete="email" required maxlength="254" /></label>
-		<label>Password<input bind:value={password} name="password" type="password" autocomplete={isNew ? 'new-password' : 'current-password'} required minlength={isNew ? 10 : undefined} maxlength="128" />{#if isNew}<small>10 characters or more</small>{/if}</label>
+		{#if !isLost}<label>Password<input bind:value={password} name="password" type="password" autocomplete={isNew ? 'new-password' : 'current-password'} required minlength={isNew ? 10 : undefined} maxlength="128" />{#if isNew}<small>10 characters or more</small>{/if}</label>{/if}
 		{#if isNew}
 			<fieldset>
 				<legend>Where is home?</legend>
@@ -74,8 +82,10 @@
 				{/each}
 			</fieldset>
 		{/if}
+		{#if isSent}<p aria-live="polite">If this address has an account, an email is on its way. Its link works for 2 hours. Look in the spam folder too</p>{/if}
 		<p class="trouble" aria-live="assertive">{trouble}</p>
-		<button class="go" disabled={busy}>{busy ? 'One moment' : isNew ? 'Go outside' : 'Sign in'}</button>
+		<button class="go" disabled={busy}>{busy ? 'One moment' : isLost ? 'Send the link' : isNew ? 'Go outside' : 'Sign in'}</button>
+		{#if !isNew && !isLost}<button class="quiet" type="button" onclick={() => { isLost = true; trouble = ''; }}>I forgot my password</button>{/if}
 	</form>
 </Sheet>
 
@@ -84,14 +94,14 @@
 	form, fieldset { display: grid; gap: 14px; }
 	fieldset { gap: 6px; padding: 0; border: 0; }
 	legend { margin-bottom: 6px; }
-	label { display: grid; gap: 4px; font-size: .9375rem; }
-	small { color: var(--panel-muted); font-size: .9375rem; }
+	label { display: grid; gap: 4px; font-size: 1rem; }
+	small { color: var(--panel-muted); font-size: 1rem; }
 	.home { position: relative; grid-template-columns: 1fr auto; align-items: center; min-height: 84px; padding: 8px 12px 8px 18px; background: var(--panel-2); clip-path: var(--notch); cursor: pointer; font-size: 1rem; line-height: 1.35; }
 	.home input { position: absolute; inset: 0; min-height: 0; height: 100%; opacity: 0; cursor: pointer; }
 	.home:has(:checked) { background: var(--panel-ink); color: var(--panel); }
 	.home:has(:focus-visible) { outline: 3px solid var(--sun); outline-offset: -7px; }
 	.home:has(:checked):has(:focus-visible) { outline-color: #b3541e; }
-	.home b { display: block; margin-bottom: 4px; font: 400 1.75rem/1 var(--display); }
+	.home b { display: block; margin-bottom: 4px; font: 400 1rem/1.4 var(--display); }
 	.starters { display: flex; }
 	.starters img { object-fit: none; margin-left: -8px; image-rendering: pixelated; }
 	.trouble { color: var(--bad); }

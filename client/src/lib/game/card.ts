@@ -23,14 +23,21 @@ const FRAMES: Record<Rarity, string[]> = {
 };
 const [EDGE, VIEW, UNIT] = [45, 880, 9];
 
-const [big, small] = ['"Jersey 25", sans-serif', '"Atkinson Hyperlegible Next Variable", sans-serif'];
-const fonts = () => Promise.allSettled([document.fonts.load('100px "Jersey 25"'), document.fonts.load('600 40px "Atkinson Hyperlegible Next Variable"')]);
+const [big, small] = ['"Press Start 2P", monospace', 'DotGothic16, sans-serif'];
+const fonts = () => Promise.allSettled([document.fonts.load('64px "Press Start 2P"'), document.fonts.load('40px DotGothic16')]);
 const writer = (c: Ink) => (text: string, x: number, y: number, font: string, ink: string, align: CanvasTextAlign = 'left') => {
 	c.font = font;
 	c.fillStyle = ink;
 	c.textAlign = align;
 	c.fillText(text, x, y);
 };
+
+/** The biggest letters, up to this size, with which the text still fits. */
+function fit(c: Ink, text: string, size: number, room: number) {
+	do c.font = `400 ${size}px ${big}`;
+	while (c.measureText(text).width > room && --size > 8);
+	return c.font;
+}
 
 /** The Pokémon in the light in which it was caught. */
 export async function drawCard(canvas: HTMLCanvasElement, prize: Prize, scene: Scene, wild: HTMLImageElement, look: TrainerLook) {
@@ -61,9 +68,9 @@ export async function drawCard(canvas: HTMLCanvasElement, prize: Prize, scene: S
 
 	const word = writer(c);
 	const [left, right] = [84, wide - 84];
-	word(prize.name, left, 1040, `400 124px ${big}`, '#eaf4e6');
+	word(prize.name, left, 1040, `400 64px ${big}`, '#eaf4e6');
 	if (rarity !== 'wild') {
-		word(rarityName(prize), right, 1034, `400 68px ${big}`, inks[0], 'right');
+		word(rarityName(prize), right, 1034, `400 36px ${big}`, inks[0], 'right');
 		for (const x of [EDGE - 4, wide - EDGE + 4])
 			for (const y of [EDGE - 4, tall - EDGE + 4]) {
 				drawStar(c, x, y, 11, '#10261f');
@@ -79,7 +86,7 @@ export async function drawCard(canvas: HTMLCanvasElement, prize: Prize, scene: S
 	word(`Trainer ${spacedId(prize.trainerId)}`, left + 132, 1262, `400 38px ${small}`, '#a9c4b2');
 	if (!prize.code) return;
 	word('Code', right, 1204, `400 38px ${small}`, '#a9c4b2', 'right');
-	word(spacedCode(prize.code), right, 1264, `400 64px ${big}`, '#eaf4e6', 'right');
+	word(spacedCode(prize.code), right, 1264, `400 30px ${big}`, '#eaf4e6', 'right');
 }
 
 const STAMPS: Record<string, string> = { Kanto: '#a33b2c', Johto: '#8f5414', Hoenn: '#1a6b60' };
@@ -105,25 +112,21 @@ export async function drawTrainerCard(canvas: HTMLCanvasElement, pass: Passport,
 	dot(c, '#cdd9cf', left + 9, 99, 252, 252);
 	c.drawImage(face, left + 9, 99, 252, 252);
 	const at = left + 306;
-	// The longest name still fits.
-	let size = 116;
-	do c.font = `400 ${size}px ${big}`;
-	while (c.measureText(pass.trainerName).width > right - at && --size);
-	word(pass.trainerName, at, 180, c.font, ink);
+	word(pass.trainerName, at, 172, fit(c, pass.trainerName, 64, right - at), ink);
 	word(`Trainer ${spacedId(pass.trainerId)}`, at, 240, `600 42px ${small}`, ink);
 	word(`From ${pass.hometown}, since ${longDate(since)}`, at, 292, `400 36px ${small}`, soft);
-	pass.openRegions.forEach((region, i) => word(region, at + i * 150, 348, `400 52px ${big}`, STAMPS[region]));
+	pass.openRegions.forEach((region, i) => word(region, at + i * 150, 348, `400 26px ${big}`, STAMPS[region]));
 
 	const half = (right - left - 48) / 2;
 	stats.forEach(({ name, value }, i) => {
 		const [x, y] = [left + (i % 2) * (half + 48), 400 + Math.floor(i / 2) * 116];
 		dot(c, line, x, y, half, 4);
 		word(name, x, y + 72, `400 36px ${small}`, soft);
-		word(value, x + half, y + 78, `400 68px ${big}`, ink, 'right');
+		word(value, x + half, y + 74, fit(c, value, 28, half - c.measureText(name).width - 20), ink, 'right');
 	});
 
 	dot(c, line, left, 864, right - left, 4);
-	word('Team', left, 1000, `400 68px ${big}`, ink);
+	word('Team', left, 1000, `400 34px ${big}`, ink);
 	pictures.forEach((one, i) => {
 		if (loaded[i].status === 'fulfilled') c.drawImage(one, left + 180 + i * 244, 876, 240, (240 * one.naturalHeight) / one.naturalWidth);
 	});

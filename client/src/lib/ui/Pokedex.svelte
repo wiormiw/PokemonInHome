@@ -40,7 +40,7 @@
 	.tabs { margin-bottom: 14px; }
 	.tabs .quiet { padding: 0 4px; font-size: 1rem; }
 	ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; padding: 0; margin-bottom: 18px; list-style: none; }
-	li { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: clip; background: var(--panel-2); color: var(--panel-muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+	li { position: relative; display: grid; place-items: center; aspect-ratio: 1; overflow: clip; background: var(--panel-2); color: var(--panel-muted); font-size: 1rem; font-variant-numeric: tabular-nums; }
 	img { position: absolute; left: 50%; top: 50%; width: 128px; height: 128px; translate: -50% -50%; image-rendering: pixelated; }
 	.seen img { filter: brightness(0) opacity(.55); }
 	svg { position: absolute; right: 5px; top: 5px; width: 18px; fill: #fff1a8; }

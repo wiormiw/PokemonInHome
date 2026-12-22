@@ -151,14 +151,15 @@
 	.ui { position: fixed; inset: 0; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: calc(16px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom)); color: var(--ink); pointer-events: none; }
 	.ui > * { width: 100%; max-width: 440px; }
 	.ui button { pointer-events: auto; }
-	.talk { align-self: start; padding-top: clamp(20px, 12vh, 108px); }
+	/* An edge of one pixel, so thin letters stay readable in front of trees. */
+	.talk { text-shadow: 1px 0 var(--sky), -1px 0 var(--sky), 0 1px var(--sky), 0 -1px var(--sky), 2px 2px var(--sky); align-self: start; padding-top: clamp(20px, 12vh, 108px); }
 	.talk p { max-width: 32ch; min-height: 3em; margin-top: 10px; }
-	.sign { display: flex; align-items: baseline; gap: 10px; place-self: start; width: fit-content; padding: 8px 16px 9px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-size: 1.625rem; }
+	.sign { display: flex; align-items: baseline; gap: 10px; place-self: start; width: fit-content; padding: 8px 16px 9px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-size: 1rem; }
 	.sign small { color: var(--panel-muted); font: 400 1rem var(--body); font-variant-numeric: tabular-nums; }
 	.bubble { position: fixed; left: 0; top: 0; z-index: 1; width: max-content; max-width: min(260px, 100vw - 20px); pointer-events: none; }
 	.bubble p { position: relative; margin-bottom: 10px; padding: 9px 14px 10px; background: var(--panel-ink); color: var(--panel); font-size: 1rem; line-height: 1.35; text-align: center; text-wrap: balance; }
 	.bubble p::before { content: ''; position: absolute; inset: 3px -3px; z-index: -1; background: inherit; }
 	.bubble p::after { content: ''; position: absolute; left: calc(50% + var(--tail, 0px)); top: 100%; width: 12px; height: 9px; translate: -50% 0; background: inherit; clip-path: polygon(0 0, 100% 0, 100% 3px, 75% 3px, 75% 6px, 58% 6px, 58% 100%, 42% 100%, 42% 6px, 25% 6px, 25% 3px, 0 3px); }
-	.bubble b { display: block; font: 400 1.5rem/1.1 var(--display); }
-	@media (max-height: 620px) { .talk { padding-top: 10px; } .talk h1 { font-size: 2.5rem; } }
+	.bubble b { display: block; font: 400 1rem/1.4 var(--display); }
+	@media (max-height: 620px) { .talk { padding-top: 10px; } .talk h1 { font-size: 1.5rem; } }
 </style>

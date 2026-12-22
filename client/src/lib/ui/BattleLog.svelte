@@ -46,13 +46,13 @@
 </Sheet>
 
 <style>
-	.rate { margin-top: 10px; font-size: 1.25rem; }
-	.rate b { font: 400 3.5rem/.9 var(--display); color: var(--sun); }
+	.rate { margin-top: 10px; font-size: 1rem; }
+	.rate b { font: 400 2rem/1.2 var(--display); color: var(--sun); }
 	ul { margin: 0 0 18px; padding: 0; list-style: none; }
 	li { padding: 14px 0; border-top: 1px solid var(--panel-2); }
-	h3 { font: 400 1.5rem/1.1 var(--display); overflow-wrap: anywhere; }
+	h3 { font: 400 1rem/1.4 var(--display); overflow-wrap: anywhere; }
 	h3.won { color: var(--sun); }
-	small { color: var(--panel-muted); font-size: .9375rem; overflow-wrap: anywhere; }
+	small { color: var(--panel-muted); font-size: 1rem; overflow-wrap: anywhere; }
 	.pair { margin-top: 10px; }
 	.team { min-width: 0; padding: 8px 10px; background: var(--panel-2); clip-path: var(--notch); }
 	.team > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }

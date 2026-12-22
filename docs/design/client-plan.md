@@ -124,8 +124,9 @@ On a desktop the world fills the window and the controls stay in one narrow colu
 2. Passport, box, Pokédex, live messages. **Done.**
 3. Friends, news, gifts, trades and chat. **Done.**
 4. Battle room. **Done.**
-5. Before it goes on a server for everybody: email confirmation and password reset, and the rest of "Before production" in the README.
-6. Mobile app from the same code.
+5. Email confirmation, a forgotten password, and a new password in the passport. **Done.**
+6. Before it goes on a server for everybody: the rest of "Before production" in the README.
+7. Mobile app from the same code.
 
 ## Open
 

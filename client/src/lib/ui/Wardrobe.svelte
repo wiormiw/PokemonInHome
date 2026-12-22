@@ -113,7 +113,7 @@
 <style>
 	.mirror { position: sticky; top: -24px; z-index: 2; display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 18px; align-items: center; margin: -24px -20px 14px; padding: 20px 20px 14px; background: var(--panel); }
 	.mirror canvas { width: 116px; height: 144px; background: linear-gradient(#a9d3dc 70%, #7fae6a 70%); clip-path: var(--notch); image-rendering: pixelated; }
-	.mirror p { margin: 6px 0 12px; color: var(--panel-muted); font-size: .9375rem; line-height: 1.35; }
+	.mirror p { margin: 6px 0 12px; color: var(--panel-muted); font-size: 1rem; line-height: 1.35; }
 	.mirror .quiet { padding: 0 8px; }
 	fieldset { min-width: 0; margin-bottom: 16px; padding: 0; border: 0; }
 	legend { margin-bottom: 6px; font-weight: 600; }

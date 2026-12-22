@@ -71,7 +71,7 @@
 	const moreTheirs = () => ask(async () => (theirs = await moreOf(theirs.items, { trainer: who })));
 	const moreMine = () => ask(async () => (mine = await moreOf(mine.items)));
 	onMount(() => {
-		game.reread();
+		game.need('trades');
 		if (who) void moreTheirs();
 	});
 	async function want(one: Owned) {
@@ -85,7 +85,7 @@
 			await offer(myOne.id, theirOne.id);
 			await turn(() => (who = get = give = undefined));
 			line = `${friend} sees your offer now`;
-			game.reread();
+			game.need('trades');
 		});
 	const answer = (how: 'accept' | 'reject' | 'cancel') => {
 		const { other, get } = deal!;
@@ -96,7 +96,7 @@
 				await turn(() => (id = undefined));
 				line = how === 'accept' ? `${called(game, get)} lives in your box now` : how === 'reject' ? `${other} hears that you said no` : 'You took it back';
 			} finally {
-				game.reread();
+				game.need('trades');
 			}
 		});
 	};
@@ -152,9 +152,9 @@
 
 <style>
 	h2:focus { outline: none; }
-	h3 { font: 400 1.5rem/1.1 var(--display); }
+	h3 { font: 400 1rem/1.4 var(--display); }
 	ul { display: grid; gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
-	small { display: block; color: var(--panel-muted); font-weight: 400; font-size: .9375rem; }
+	small { display: block; color: var(--panel-muted); font-weight: 400; font-size: 1rem; }
 	small.here, small.new { color: var(--sun); }
 	.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px; padding: 6px 14px 6px 6px; border: 0; background: var(--panel-2); color: var(--panel-ink); clip-path: var(--notch); line-height: 1.3; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
 	.faces { display: flex; flex: none; }
@@ -163,5 +163,5 @@
 	.both { grid-auto-columns: minmax(0, 1fr); margin-bottom: 18px; }
 	.card { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 12px 8px 14px; background: var(--panel-2); clip-path: var(--notch); text-align: center; overflow-wrap: anywhere; }
 	.card img { width: 100%; height: 120px; object-fit: contain; image-rendering: pixelated; }
-	.card b { font: 400 1.625rem/1.05 var(--display); }
+	.card b { font: 400 1rem/1.4 var(--display); }
 </style>

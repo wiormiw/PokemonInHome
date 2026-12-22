@@ -101,5 +101,6 @@ export function explain(error: unknown): string {
 	if (!(error instanceof ApiError)) throw error;
 	if (error.status === 429) return 'That was a lot at once. Wait a minute';
 	if (error.status >= 500) return 'The game has a problem on its side';
-	return error.message.replace(/\.$/, '');
+	// A refused form says more in its fields than in its message.
+	return (Object.values(error.fields)[0]?.[0] ?? error.message).replace(/\.$/, '');
 }

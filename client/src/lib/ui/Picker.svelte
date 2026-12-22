@@ -24,10 +24,10 @@
 <style>
 	ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
 	li { display: grid; }
-	li button { position: relative; display: grid; justify-items: center; align-content: end; gap: 4px; width: 100%; min-height: 116px; padding: 8px 6px 10px; border: 0; background: var(--panel-2); color: var(--panel-ink); clip-path: var(--notch); font-weight: 400; font-size: .9375rem; line-height: 1.15; overflow-wrap: anywhere; cursor: pointer; }
+	li button { position: relative; display: grid; justify-items: center; align-content: end; gap: 4px; width: 100%; min-height: 116px; padding: 8px 6px 10px; border: 0; background: var(--panel-2); color: var(--panel-ink); clip-path: var(--notch); font-weight: 400; font-size: 1rem; line-height: 1.15; overflow-wrap: anywhere; cursor: pointer; }
 	li button[aria-pressed='true'] { background: var(--panel-ink); color: var(--panel); }
 	img { width: 80px; height: 80px; object-fit: contain; image-rendering: pixelated; }
-	small { color: var(--panel-muted); font-size: .875rem; }
-	b { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 26px; height: 26px; background: var(--sun); color: var(--sun-ink); font: 400 1.25rem/1 var(--display); }
+	small { color: var(--panel-muted); font-size: 1rem; }
+	b { position: absolute; top: 8px; left: 8px; display: grid; place-items: center; width: 26px; height: 26px; background: var(--sun); color: var(--sun-ink); font: 400 1rem/1.4 var(--display); }
 	.more { margin-bottom: 14px; }
 </style>

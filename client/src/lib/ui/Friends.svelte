@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Part } from '#lib/ask.ts';
 	import { onMount, tick } from 'svelte';
 	import { api, type BattleSummary, type Friend, type Group, type Owned, post } from '#lib/api.ts';
 	import { moreOf } from '#lib/collection.ts';
@@ -31,6 +32,7 @@
 			: game.friends.length ? 'Talk and trade with your friends, and fight with the ones who are online' : 'You know nobody yet. Ask somebody with their name, or the number in their passport'
 	);
 
+	const SHOWN: Part[] = ['friends', 'battles', 'blocks', 'chats'];
 	/** Runs one question to the server, and then reads the friends again. After a lost answer that shows what really happened. */
 	async function ask(what: () => Promise<unknown>, done = '') {
 		if (busy) return;
@@ -43,11 +45,11 @@
 			line = game.trouble(error);
 		} finally {
 			busy = false;
-			game.reread();
+			game.need(...SHOWN);
 		}
 	}
 
-	onMount(() => game.reread());
+	onMount(() => game.need(...SHOWN));
 
 	const invite = (event: SubmitEvent) => {
 		event.preventDefault();
@@ -196,15 +198,15 @@
 	.people li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--panel-2); }
 	.people li > div:not(.pair) { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 	.people canvas { width: 40px; image-rendering: pixelated; }
-	small { display: block; color: var(--panel-muted); font-weight: 400; font-size: .9375rem; }
+	small { display: block; color: var(--panel-muted); font-weight: 400; font-size: 1rem; }
 	small b { margin-left: 8px; color: var(--sun); font-weight: 400; }
-	h3 { font: 400 1.5rem/1.1 var(--display); }
+	h3 { font: 400 1rem/1.4 var(--display); }
 	small.here { color: #a9e28f; }
 	.quiet { padding: 0 14px; }
 	.quiet.yes { background: var(--panel-ink); color: var(--panel); }
 	.quiet:disabled { opacity: .6; cursor: default; }
 	form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 18px; }
-	label { display: grid; gap: 4px; font-size: .9375rem; }
+	label { display: grid; gap: 4px; font-size: 1rem; }
 	.more { margin-bottom: 14px; }
 	/* Three buttons do not fit next to a name on a phone. */
 	@media (max-width: 520px) {

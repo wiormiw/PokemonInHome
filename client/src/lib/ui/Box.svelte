@@ -226,18 +226,18 @@
 	.yard button { display: grid; justify-items: center; width: 100%; padding: 0 0 6px; border: 0; background: none; color: var(--panel-ink); cursor: pointer; }
 	.stand { display: grid; place-items: end center; width: 100%; height: 92px; }
 	.stand img { max-width: 112%; max-height: 92px; }
-	.sign { max-width: 100%; padding: 5px 10px 6px; background: var(--panel); clip-path: var(--notch); font-weight: 400; font-size: .9375rem; line-height: 1.2; overflow-wrap: anywhere; }
-	.sign small { display: block; color: var(--panel-muted); font-size: .875rem; }
+	.sign { max-width: 100%; padding: 5px 10px 6px; background: var(--panel); clip-path: var(--notch); font-weight: 400; font-size: 1rem; line-height: 1.2; overflow-wrap: anywhere; }
+	.sign small { display: block; color: var(--panel-muted); font-size: 1rem; }
 	@media (hover: hover) { .yard button:hover .sign { background: var(--panel-2); } }
 	.portrait { display: grid; place-items: end center; height: 208px; margin: 14px -20px 18px; padding-bottom: 28px; }
 	.portrait img { height: 150px; }
 	form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 14px; }
-	label { display: grid; gap: 4px; font-size: .9375rem; }
+	label { display: grid; gap: 4px; font-size: 1rem; }
 	.act { margin-bottom: 14px; }
 	.who { grid-template-columns: 40px auto; justify-content: start; gap: 12px; min-height: 56px; overflow-wrap: anywhere; text-align: left; }
 	.who canvas { width: 40px; image-rendering: pixelated; }
 	.attacks { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-	.act small { display: block; font-size: .875rem; line-height: 1.25; }
+	.act small { display: block; font-size: 1rem; line-height: 1.25; }
 	.act button:has(small) { align-content: center; gap: 2px; padding: 8px 10px; }
 	.attacks [aria-pressed='true'] { background: var(--panel-ink); color: var(--panel); }
 	.act p { color: var(--panel-muted); }

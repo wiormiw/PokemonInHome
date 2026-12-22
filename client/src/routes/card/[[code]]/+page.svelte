@@ -68,13 +68,13 @@
 
 <style>
 	main { display: grid; align-content: start; gap: 18px; max-width: 480px; min-height: 100dvh; margin: 0 auto; padding: calc(32px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom)); background: var(--panel); }
-	h1 { font-size: 3rem; }
+	h1 { font-size: 1.5rem; }
 	.portrait { display: grid; place-items: end center; height: 188px; margin: 0 -20px 18px; padding-bottom: 28px; background: #74b653; }
 	.portrait img { height: 124px; image-rendering: pixelated; }
 	dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; }
 	dt { color: var(--panel-muted); }
 	dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 	form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
-	label { display: grid; gap: 4px; font-size: .9375rem; }
+	label { display: grid; gap: 4px; font-size: 1rem; }
 	form .quiet { background: var(--panel-2); }
 </style>

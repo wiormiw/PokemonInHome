@@ -307,10 +307,10 @@
 	img.its { left: calc(80% - 24px); top: calc(var(--its) + 8px); }
 	/* The biggest ones would stand behind the name of the other one. */
 	@media (width < 700px) { img { max-width: 44vw; } }
-	.hp { position: absolute; width: min(44%, 220px); padding: 9px 14px 11px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+	.hp { position: absolute; width: min(44%, 220px); padding: 9px 14px 11px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-size: 1rem; font-variant-numeric: tabular-nums; }
 	.hp.its { right: calc(50% + 6px); top: max(112px + env(safe-area-inset-top), var(--its) - 176px); }
 	.hp.mine { left: calc(50% + 6px); top: calc(var(--mine) - 86px); }
-	.hp b { display: block; font: 400 1.375rem/1.1 var(--display); }
+	.hp b { display: block; font: 400 1rem/1.4 var(--display); }
 	.hp i { display: block; height: 8px; margin-top: 7px; background: var(--panel-2); }
 	.hp i::before, .fuse i::before { content: ''; display: block; height: 100%; background: #7fce6a; transform: scaleX(var(--left)); transform-origin: 0 50%; transition: transform 420ms var(--out); }
 	.hp.low i::before { background: #e8674f; }
@@ -320,18 +320,18 @@
 	.ui { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr auto; justify-items: center; padding: calc(16px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom)); pointer-events: none; }
 	.ui > * { width: 100%; max-width: 440px; }
 	.ui button { pointer-events: auto; }
-	h1 { font-size: clamp(1.875rem, 8vw, 2.5rem); }
+	h1 { font-size: 1rem; }
 	h1:focus { outline: none; }
 	.talk { place-self: start center; padding: 12px 18px 14px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); }
 	.talk p { min-height: 1.45em; margin-top: 4px; }
 	.go { align-content: center; padding: 6px 8px; line-height: .9; overflow-wrap: anywhere; }
-	.go small { font: 400 .875rem/1.2 var(--body); }
+	.go small { font: 400 1rem/1.2 var(--body); }
 	.quiet { padding: 6px 8px; }
 	.fuse { display: grid; grid-template-columns: 1fr 2ch; gap: 10px; align-items: center; padding: 8px 14px; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-variant-numeric: tabular-nums; }
 	.fuse i { height: 6px; background: var(--panel-2); }
 	.fuse i::before { background: var(--sun); transition-duration: 250ms; transition-timing-function: linear; }
 	.fuse.short i::before { background: #e8674f; }
-	.fuse small { text-align: right; font-size: .9375rem; }
+	.fuse small { text-align: right; font-size: 1rem; }
 	.ask { padding: 10px 14px; background: var(--panel); clip-path: var(--notch); text-align: center; }
 	.also { display: flex; justify-content: center; gap: 6px; }
 	.leave { min-height: 44px; padding: 0 18px; border: 0; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-weight: 400; cursor: pointer; }

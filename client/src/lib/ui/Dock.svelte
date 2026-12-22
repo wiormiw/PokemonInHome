@@ -39,12 +39,12 @@
 	button { position: relative; pointer-events: auto; border: 0; color: var(--panel-ink); cursor: pointer; transition: transform 120ms var(--out), background-color 120ms; }
 	button:active { transform: translateY(3px); }
 	canvas { display: block; image-rendering: pixelated; }
-	.tile { display: grid; justify-items: center; gap: 6px; min-width: 68px; padding: 9px 4px 8px; background: var(--panel); clip-path: var(--notch); font: 400 .875rem/1 var(--body); }
+	.tile { display: grid; justify-items: center; gap: 6px; min-width: 68px; padding: 9px 10px 8px; background: var(--panel); clip-path: var(--notch); font: 400 1rem/1 var(--body); }
 	.tile canvas { width: 28px; height: 28px; }
 	.compass { padding: 0; background: none; border-radius: 50%; }
 	.compass canvas { width: 84px; height: 84px; }
 	.compass:focus-visible { outline-offset: 2px; }
-	kbd { position: absolute; top: 6px; left: 9px; color: var(--panel-muted); font: 400 .8125rem/1 var(--body); }
+	kbd { position: absolute; top: 6px; left: 9px; color: var(--panel-muted); font: 400 1rem/1 var(--body); }
 	@media (pointer: coarse) { kbd { display: none; } }
 	/* Four tiles and the compass do not fit next to each other on a phone. */
 	@media (max-width: 460px) {

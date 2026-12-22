@@ -141,19 +141,19 @@
 	const block = () =>
 		ask(async () => {
 			await api('/blocks', { trainerName: who });
-			game.reread();
+			game.need('friends', 'blocks', 'chats');
 			game.openDialog('friends');
 		});
 	const remove = (name: string) =>
 		ask(async () => {
 			await api(`${path}/members/${encodeURIComponent(name)}`, undefined, 'DELETE');
-			game.reread();
+			game.need('chats');
 			if (name === me) game.openDialog('friends');
 		});
 	const invite = (name: string) =>
 		ask(async () => {
 			await api(`${path}/invites`, { trainerName: name });
-			game.reread();
+			game.need('chats');
 		}, `${name} got your invite`);
 </script>
 
@@ -238,13 +238,13 @@
 	ol { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 	ol li { justify-self: start; max-width: 85%; min-width: 0; }
 	ol li.mine { justify-self: end; }
-	ol b { display: block; margin-bottom: 3px; font-weight: 600; font-size: .9375rem; }
+	ol b { display: block; margin-bottom: 3px; font-weight: 600; font-size: 1rem; }
 	ol p, .shown { width: fit-content; padding: 8px 14px 9px; background: var(--panel-2); clip-path: var(--notch); line-height: 1.35; overflow-wrap: anywhere; }
 	.mine p, .mine .shown { margin-left: auto; background: var(--panel-ink); color: var(--panel); }
 	.shown + p { margin-top: 4px; }
 	.shown { display: flex; align-items: center; gap: 10px; }
 	.shown img { width: 72px; height: 72px; object-fit: contain; image-rendering: pixelated; }
-	small { display: block; color: var(--panel-muted); font-weight: 400; font-size: .875rem; }
+	small { display: block; color: var(--panel-muted); font-weight: 400; font-size: 1rem; }
 	.mine small { text-align: right; }
 	.mine .shown small { color: inherit; text-align: left; }
 	ol li > small button { min-height: 32px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }

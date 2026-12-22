@@ -37,7 +37,7 @@ export const poolOf = ({ type2 }: Types): Attack[] => ['Quick', 'Primary', ...(t
 /** The name of an attack, and what it is good for. */
 export const attackOf = (attack: Attack, { type1, type2, cover }: Types) =>
 	({
-		Quick: ['Quick', 'Weak, but goes first'],
+		Quick: ['Quick', 'Weak, goes first'],
 		Primary: [type1, 'Strong'],
 		Secondary: [type2 ?? '', 'Strong'],
 		Heavy: [`Heavy ${type1}`, 'The strongest, often misses'],

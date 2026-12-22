@@ -1,4 +1,5 @@
 import { api, ApiError, type BattleRecord, type BattleSummary, type Chats, type Encounter, explain, type Friend, type Gift, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
+import { EVERYTHING, gather, type Part, TOUCHES } from '#lib/ask.ts';
 import { isNewer } from '#lib/chats.ts';
 import { active, look, settle, type Throw, throwBall } from '#lib/encounters.ts';
 import { listen } from '#lib/live.ts';
@@ -13,6 +14,7 @@ import { loadSprite } from './sprites.ts';
 import { lookOf } from './trainer.ts';
 import { compass, TILE, Walk, type Way } from './walk.ts';
 
+const FRIENDLY = ['friends', 'battles', 'trades', 'gifts', 'blocks'] as const;
 type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost' | 'battle';
 type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles' | 'look' | 'trades' | 'gifts' | 'chat' | 'news' | 'trainer';
 type Foe = Encounter & { name: string; isLegend: boolean; isRare: boolean };
@@ -128,6 +130,7 @@ export class Game {
 	/** Goes up with each question about the passport, so an old answer does not win over a newer one. */
 	private reading = 0;
 	private meeting = 0;
+	private readonly turns = { friends: 0, battles: 0, trades: 0, gifts: 0, blocks: 0 };
 	private listening = 0;
 	/** The battle that the player saw to its end. */
 	private fought?: string;
@@ -175,7 +178,20 @@ export class Game {
 			this.caught.clear();
 			this.learn();
 			this.hangUp?.();
-			this.hangUp = listen({ PokedexChanged: this.reread, GiftReceived: this.reread, FriendsChanged: this.reread, BattleChallenged: this.reread, BattleChanged: this.battleMoved, TradeOffered: this.reread, TradeCompleted: this.reread, TradeClosed: this.reread, ChatChanged: this.chatMoved, FeedChanged: this.newsMoved }, () => {
+			this.hangUp = listen({
+				PokedexChanged: () => this.need(...TOUCHES.PokedexChanged),
+				GiftReceived: () => this.need(...TOUCHES.GiftReceived),
+				FriendsChanged: () => this.need(...TOUCHES.FriendsChanged),
+				BattleChallenged: () => this.need(...TOUCHES.BattleChallenged),
+				BattleChanged: this.battleMoved,
+				TradeOffered: () => this.need(...TOUCHES.TradeOffered),
+				TradeCompleted: () => this.need(...TOUCHES.TradeCompleted),
+				TradeClosed: () => this.need(...TOUCHES.TradeClosed),
+				ChatChanged: this.chatMoved,
+				FeedChanged: this.newsMoved
+			}, () => {
+				// Nobody knows what was said while the line was down.
+				this.need(...EVERYTHING);
 				this.battleMoved();
 				this.chatMoved();
 				this.newsMoved();
@@ -183,7 +199,7 @@ export class Game {
 			const kept = this.kept();
 			this.opened = kept?.opened ?? [];
 			this.read = kept?.read ?? {};
-			this.reread();
+			this.need(...EVERYTHING.filter((one) => one !== 'me'));
 			this.known = kept?.known;
 			this.waiting = waiting?.id === this.known ? undefined : waiting;
 			const same = kept?.region === passport.region;
@@ -285,15 +301,18 @@ export class Game {
 		if (this.mode === 'walk') this.learn();
 	}
 
-	readonly reread = () => {
-		void this.refresh().catch(() => {});
-		void this.callFriends().catch(() => {});
-		void this.callChats().catch(() => {});
-	};
+	/** Asks the server again, but only for these parts. */
+	readonly need = gather((parts) => {
+		if (!this.passport) return;
+		// A battle can wait for the end of a meeting, so each answer looks for it.
+		if (parts.has('me')) void this.refresh().then(() => this.enterFight()).catch(() => {});
+		if (FRIENDLY.some((one) => parts.has(one))) void this.callFriends(parts).catch(() => {});
+		if (parts.has('chats')) void this.callChats().catch(() => {});
+	});
 
 	private readonly chatMoved = () => {
 		this.chatNews++;
-		void this.callChats().catch(() => {});
+		this.need(...TOUCHES.ChatChanged);
 	};
 
 	private readonly newsMoved = () => {
@@ -320,7 +339,7 @@ export class Game {
 	private readonly battleMoved = () => {
 		this.battleNews++;
 		// The room asks for its own battle, and the rest is read after it.
-		if (!this.fight) this.reread();
+		if (!this.fight) this.need(...TOUCHES.BattleChanged);
 	};
 
 	/** An answered trade is off the list at once. The next reading brings it back as a closed one. */
@@ -328,24 +347,33 @@ export class Game {
 		if (this.trades) this.trades = { ...this.trades, open: this.trades.open.filter((one) => one.id !== id) };
 	}
 
-	/** The friends, their questions, the battles and the trades. */
-	private async callFriends() {
-		const mine = ++this.meeting;
-		const [friends, record, trades, gifts, blocked] = await Promise.all([api<Friend[]>('/friends'), api<BattleRecord>('/battles'), api<Trades>('/trades'), api<Gift[]>('/gifts'), api<string[]>('/blocks')]);
+	/** The friends, their questions, the battles and the trades: the parts that are in the set. */
+	private async callFriends(parts: Set<Part>) {
+		const mine = this.meeting;
+		// Undefined: nobody asked, or a newer question is on its way.
+		const ask = async <T>(part: (typeof FRIENDLY)[number]) => {
+			if (!parts.has(part)) return;
+			const turn = ++this.turns[part];
+			const answer = await api<T>(`/${part}`);
+			return turn === this.turns[part] ? answer : undefined;
+		};
+		const [friends, record, trades, gifts, blocked] = await Promise.all([ask<Friend[]>('friends'), ask<BattleRecord>('battles'), ask<Trades>('trades'), ask<Gift[]>('gifts'), ask<string[]>('blocks')]);
 		if (mine !== this.meeting) return;
 		const known = new Set([...this.calls.map((one) => one.id), ...this.asking().map((one) => one.trainerName), ...this.offers.map((one) => one.id)]);
 		// Only a trade that was open a moment ago is news.
 		const sent = new Set(this.trades?.open.map((one) => one.id));
-		this.friends = friends;
-		this.battles = record.open;
-		this.record = record;
-		this.trades = trades;
-		this.gifts = gifts;
-		this.blocked = blocked;
+		if (friends) this.friends = friends;
+		if (record) {
+			this.battles = record.open;
+			this.record = record;
+		}
+		if (trades) this.trades = trades;
+		if (gifts) this.gifts = gifts;
+		if (blocked) this.blocked = blocked;
 		const call = this.calls.find((one) => !known.has(one.id));
 		const question = this.asking().find((one) => !known.has(one.trainerName));
 		const offer = this.offers.find((one) => !known.has(one.id));
-		const done = trades.closed.find((one) => one.state === 'Accepted' && one.proposer === this.passport?.trainerName && sent.has(one.id));
+		const done = trades?.closed.find((one) => one.state === 'Accepted' && one.proposer === this.passport?.trainerName && sent.has(one.id));
 		const news = call ? `${call.challenger} wants to fight with you`
 			: question ? `${question.trainerName} wants to know you`
 			: offer ? `${offer.proposer} wants to trade with you`
@@ -381,7 +409,7 @@ export class Game {
 		this.fought = this.fight;
 		this.fight = undefined;
 		this.trail(line);
-		this.reread();
+		this.need('battles');
 	}
 
 	/** Words about the gifts that are new, one time. */
@@ -443,7 +471,7 @@ export class Game {
 		this.enterLand(region, false);
 		this.view.draw();
 		this.trail(isNew ? `${REGION_WORDS[region]}. Nobody here knows you yet` : 'Good to be back');
-		this.reread();
+		this.need('me');
 		await this.wipe(false);
 	}
 

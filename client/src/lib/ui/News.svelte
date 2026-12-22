@@ -66,7 +66,7 @@
 	li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0; border-bottom: 1px solid var(--panel-2); }
 	canvas { width: 40px; image-rendering: pixelated; }
 	div:not(.act, .sticky) { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
-	small { display: block; margin-top: 2px; color: var(--panel-muted); font-size: .9375rem; }
+	small { display: block; margin-top: 2px; color: var(--panel-muted); font-size: 1rem; }
 	span { display: flex; }
 	img { width: 48px; height: 48px; object-fit: contain; image-rendering: pixelated; }
 	img + img { margin-left: -10px; }

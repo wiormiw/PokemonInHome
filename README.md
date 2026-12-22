@@ -6,11 +6,11 @@ Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and tra
 
 | | |
 |---|---|
-| ![Regice shows itself in the mountains](docs/images/encounter.png) | ![Rayquaza against Hoppip in the battle room](docs/images/battle.png) |
+| ![A rare Castform shows itself in the meadow](docs/images/encounter.png) | ![Rayquaza against Hoppip in the battle room](docs/images/battle.png) |
 | **Meet** Pokémon where they live, and throw | **Fight** with a friend, live |
 | ![The Pokédex of Hoenn, with 74 of 135 caught](docs/images/pokedex.png) | ![The box, with 103 Pokémon](docs/images/box.png) |
 | **Fill** the Pokédex, one region at a time | **Keep** everything you caught in the box |
-| ![The trainer card, with catches, battles and team](docs/images/trainer-card.png) | ![The card of a caught Regice](docs/images/catch-card.png) |
+| ![The trainer card, with catches, battles and team](docs/images/trainer-card.png) | ![The card of a caught Jirachi](docs/images/catch-card.png) |
 | **Save** your trainer card | **Share** a catch. Its code proves that it is real |
 
 The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade, fight, chat and share gifts with friends, and read their news. The mobile app comes later.
@@ -26,7 +26,7 @@ You need the .NET 11 SDK, Docker, Node 26 and pnpm 12.
 dotnet user-secrets set Parameters:postgres-password <password> --project src/PokemonInHome.AppHost
 dotnet run --project src/PokemonInHome.AppHost
 
-# All tests. The integration tests start their own Postgres, Redis and S3 storage.
+# All tests. The integration tests start their own Postgres, Redis, S3 storage and mail server.
 dotnet test --solution PokemonInHome.slnx
 
 # The client: types and tests.
@@ -42,6 +42,21 @@ Production-like, in containers: `cp deploy/.env.example deploy/.env`, fill it in
 `docker compose -f deploy/compose.yaml --env-file deploy/.env up --build`.
 The image has the built client too, and the API serves it, so the game has one origin and needs no CORS.
 
+## Emails
+
+The game sends three: confirm your email, choose a new password, and your password changed. Players can play before they confirm.
+
+On your machine, all emails stay in a test mailbox. Open **Emails** on the `mail` resource in the Aspire dashboard to read them.
+
+To send real ones through Gmail, turn on 2-Step Verification, make an [app password](https://myaccount.google.com/apppasswords), and restart the AppHost after:
+
+```bash
+dotnet user-secrets set Mail:UserName <you>@gmail.com --project src/PokemonInHome.AppHost
+dotnet user-secrets set Parameters:mail-password <app password without spaces> --project src/PokemonInHome.AppHost
+```
+
+Remove `Mail:UserName` to go back to the test mailbox. Another provider works too: set `Mail:Host` (STARTTLS on port 587).
+
 ## Layout
 
 ```text
@@ -51,14 +66,15 @@ src/
   PokemonInHome.Application/      The use cases: one folder for each, and the event handlers.
     Pipeline/                     Logging → Validation → SaveChanges, around each command
     Events/                       IInTransactionHandler, IOutboxHandler, and their registration
-  PokemonInHome.Infrastructure/   EF Core mappings and migrations, the event interceptor, the outbox, the background services, Identity, the cache
+  PokemonInHome.Infrastructure/   EF Core mappings and migrations, the event interceptor, the outbox, Identity, the cache
+    Jobs/                         The base of the background jobs: a round, a pause, and a failure that never stops them
   PokemonInHome.Api/              Endpoints, HTTP contracts, sign-in, the SignalR hub
   PokemonInHome.ServiceDefaults/  OpenTelemetry and health endpoints
   PokemonInHome.AppHost/          Aspire, for development
 tests/
   Domain.Tests                    Rules of the game, without a database
   Architecture.Tests              The rules below
-  Api.Tests                       The real app over HTTP and WebSockets, with Postgres, Redis and S3 storage in containers
+  Api.Tests                       The real app over HTTP and WebSockets, with Postgres, Redis, S3 storage and a mail server in containers
 client/src/
   lib/game/game.svelte.ts         The whole game as one state machine: walk, bump, throw, catch, and every lost connection
   lib/game/                       The world: the map, the walk, the light and the drawings. Plain canvas, no game engine
@@ -204,7 +220,7 @@ dotnet ef migrations add <Name> --project src/PokemonInHome.Infrastructure --sta
 - [ ] Set `ApiLimits:KnownProxies` to your reverse proxy. Without it, all players share one IP address and one sign-in limit.
 - [ ] Set `S3:CreateBucket` to false, and use a storage key that can only list, read and write that bucket.
 - [ ] Encrypt the Data Protection keys. They are in Postgres as plain XML, and they protect all sign-ins.
-- [ ] Add email confirmation and password reset. There is none yet.
+- [ ] Set the mail server (`MAIL_*`) and `GAME_URL` in `deploy/.env`. Without them nobody can replace a forgotten password. A personal Gmail account sends at most 500 emails a day.
 - [ ] Run the migration bundle (`--target migrate`) before the new version starts.
 - [ ] Alert on dead letters: `processed_at IS NULL AND attempts >= 10`. Delete processed rows after some days.
 - [ ] Set `OTEL_EXPORTER_OTLP_ENDPOINT`. Probe `/health/live` and `/health/ready`.

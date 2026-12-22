@@ -12,10 +12,10 @@ importers:
         specifier: ^11.0.0
         version: 11.0.0
     devDependencies:
-      '@fontsource-variable/atkinson-hyperlegible-next':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/jersey-25':
+      '@fontsource/dotgothic16':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource/press-start-2p':
         specifier: ^5.3.1
         version: 5.3.1
       '@sveltejs/adapter-static':
@@ -48,11 +48,11 @@ importers:
 
 packages:
 
-  '@fontsource-variable/atkinson-hyperlegible-next@5.3.1':
-    resolution: {integrity: sha512-5WrRLGrLfPmNgLWayN2e5PF7VUk6UE9D1FhQ0QVWZJ4vvCyet5+4n0egqBYTtituEr6JGl/L3DUk2Rd11sl3uA==}
+  '@fontsource/dotgothic16@5.3.2':
+    resolution: {integrity: sha512-/znrDde1YLdTGgNzNqil6l1sbMrUCPTBaNK5xCP9w+GBUDbbUvnWqviQi/Zh9iARNZvI2D3Fv+YgtzoEkGI/+g==}
 
-  '@fontsource/jersey-25@5.3.1':
-    resolution: {integrity: sha512-vDhsIXOKhRc9DhIhu3m6brIwa3F+gvIy4YHkoz7sV/VzYexS444NKqXdAJKs79c2GIWV5BRP71sBh6vg9F947g==}
+  '@fontsource/press-start-2p@5.3.1':
+    resolution: {integrity: sha512-dyMnUtvCuQsIDrPk77UkTeqzw2YO+7wsmOJcxaGlf3s1WQ6WDXqVO3SBpkBfZZLvUtegLAKkbRoMyUZK7g+OSA==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -675,9 +675,9 @@ packages:
 
 snapshots:
 
-  '@fontsource-variable/atkinson-hyperlegible-next@5.3.1': {}
+  '@fontsource/dotgothic16@5.3.2': {}
 
-  '@fontsource/jersey-25@5.3.1': {}
+  '@fontsource/press-start-2p@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
