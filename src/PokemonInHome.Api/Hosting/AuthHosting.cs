@@ -11,12 +11,15 @@ internal static class AuthHosting
 {
     public const string RateLimitPolicy = "auth";
 
+    /// <summary>Players who can fill the disk with an import: their ids in "Sightings:Importers", or "*" for all.</summary>
+    public const string ImporterPolicy = "importer";
+
     private const string CookieOrBearer = "CookieOrBearer";
 
     /// <summary>WebSockets cannot send headers, so SignalR clients send the token in the query, and only the hubs read it there.</summary>
     public static readonly PathString Hubs = "/hubs";
 
-    public static IServiceCollection AddPlayerAuthentication(this IServiceCollection services, IHostEnvironment environment, ApiLimitsOptions limits)
+    public static IServiceCollection AddPlayerAuthentication(this IServiceCollection services, IHostEnvironment environment, IConfiguration configuration, ApiLimitsOptions limits)
     {
         services.AddAuthentication(CookieOrBearer)
             .AddPolicyScheme(CookieOrBearer, displayName: null, options => options.ForwardDefaultSelector = context =>
@@ -43,7 +46,10 @@ internal static class AuthHosting
                 options.Events.OnRedirectToLogin = context => Status(context.Response, StatusCodes.Status401Unauthorized);
                 options.Events.OnRedirectToAccessDenied = context => Status(context.Response, StatusCodes.Status403Forbidden);
             });
+        var importers = configuration.GetSection("Sightings:Importers").Get<string[]>() ?? [];
         services.AddAuthorizationBuilder()
+            .AddPolicy(ImporterPolicy, policy => policy.RequireAuthenticatedUser().RequireAssertion(context =>
+                importers.Contains("*") || (context.User.FindFirst(HttpCurrentUser.SubjectClaim)?.Value is { } id && importers.Contains(id))))
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUser, HttpCurrentUser>();

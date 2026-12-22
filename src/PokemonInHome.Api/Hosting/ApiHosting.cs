@@ -42,7 +42,7 @@ internal static class ApiHosting
             json.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
         });
 
-        services.AddPlayerAuthentication(builder.Environment, limits);
+        services.AddPlayerAuthentication(builder.Environment, builder.Configuration, limits);
         services.AddRealtime();
 
         // Rate limits: a token bucket for each user, or for each IP address without a user (tip 15.10).

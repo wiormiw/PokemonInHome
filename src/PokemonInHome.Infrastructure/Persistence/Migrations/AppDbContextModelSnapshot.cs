@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222071056_ReleasedPokemon";
+    public override string LastMigrationId => "20261222071628_Sightings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -406,6 +406,91 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_owned_pokemon_owner_id_caught_at_id");
 
                 b.ToTable("owned_pokemon");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Sightings.SightingCount", b =>
+            {
+                b.Property<int>("SpeciesId")
+                    .HasColumnType("integer")
+                    .HasColumnName("species_id");
+
+                b.Property<long>("Count")
+                    .HasColumnType("bigint")
+                    .HasColumnName("count");
+
+                b.HasKey("SpeciesId")
+                    .HasName("pk_sighting_counts");
+
+                b.ToTable("sighting_counts");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Sightings.SightingImport", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<string>("Hash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)")
+                    .HasColumnName("hash");
+
+                b.Property<long>("Position")
+                    .HasColumnType("bigint")
+                    .HasColumnName("position");
+
+                b.Property<long>("Rejected")
+                    .HasColumnType("bigint")
+                    .HasColumnName("rejected");
+
+                b.Property<uint>("RowVersion")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<long>("Rows")
+                    .HasColumnType("bigint")
+                    .HasColumnName("rows");
+
+                b.Property<long>("Size")
+                    .HasColumnType("bigint")
+                    .HasColumnName("size");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("state");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.Property<Guid>("UploaderId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("uploader_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_sighting_imports");
+
+                b.HasIndex("CreatedAt")
+                    .HasDatabaseName("ix_sighting_imports_created_at")
+                    .HasFilter("state = 'Running'");
+
+                b.HasIndex("Hash")
+                    .IsUnique()
+                    .HasDatabaseName("ix_sighting_imports_hash");
+
+                b.HasIndex("UploaderId")
+                    .HasDatabaseName("ix_sighting_imports_uploader_id");
+
+                b.ToTable("sighting_imports");
             });
 
         modelBuilder.Entity("PokemonInHome.Domain.Species.PokemonSpecies", b =>
@@ -2694,6 +2779,38 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("outbox_messages");
             });
 
+        modelBuilder.Entity("PokemonInHome.Infrastructure.Sightings.SightingRow", b =>
+            {
+                b.Property<Guid>("ImportId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("import_id");
+
+                b.Property<long>("Row")
+                    .HasColumnType("bigint")
+                    .HasColumnName("row");
+
+                b.Property<double>("Latitude")
+                    .HasColumnType("double precision")
+                    .HasColumnName("latitude");
+
+                b.Property<double>("Longitude")
+                    .HasColumnType("double precision")
+                    .HasColumnName("longitude");
+
+                b.Property<DateTimeOffset>("SeenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("seen_at");
+
+                b.Property<int>("SpeciesId")
+                    .HasColumnType("integer")
+                    .HasColumnName("species_id");
+
+                b.HasKey("ImportId", "Row")
+                    .HasName("pk_sightings");
+
+                b.ToTable("sightings");
+            });
+
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
             {
                 b.HasOne("PokemonInHome.Infrastructure.Identity.AppUser", null)
@@ -2779,6 +2896,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_owned_pokemon_species_species_id");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Sightings.SightingImport", b =>
+            {
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("UploaderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_sighting_imports_players_uploader_id");
             });
 
         modelBuilder.Entity("PokemonInHome.Domain.Trades.TradeOffer", b =>

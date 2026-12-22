@@ -22,7 +22,8 @@ internal static class TestHost
         factory.CreateApiClient().Dispose();
         var shared = factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("appdb");
         var own = new NpgsqlConnectionStringBuilder(shared) { Database = $"test_{Guid.NewGuid():N}" }.ConnectionString;
-        return factory.WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:appdb", own).ConfigureTestServices(change));
+        return factory.WithWebHostBuilder(builder => builder
+            .UseSetting("ConnectionStrings:appdb", own).UseSetting("Sightings:Folder", factory.NewFolder()).ConfigureTestServices(change));
     }
 
     /// <summary>A second instance of the app on a real port, with the same database and Redis.</summary>

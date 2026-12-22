@@ -15,4 +15,6 @@ public interface IGameNotifier
     Task TradeClosed(PlayerId player, Guid tradeId, CancellationToken cancellationToken);
 
     Task GiftReceived(PlayerId player, Guid pokemonId, CancellationToken cancellationToken);
+
+    Task SightingsImported(PlayerId player, Guid importId, CancellationToken cancellationToken);
 }

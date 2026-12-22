@@ -14,7 +14,7 @@ COPY src/PokemonInHome.ServiceDefaults/PokemonInHome.ServiceDefaults.csproj src/
 COPY src/PokemonInHome.Api/PokemonInHome.Api.csproj src/PokemonInHome.Api/
 RUN dotnet restore src/PokemonInHome.Api/PokemonInHome.Api.csproj
 COPY src/ src/
-RUN dotnet publish src/PokemonInHome.Api/PokemonInHome.Api.csproj -c Release -o /app --no-restore
+RUN dotnet publish src/PokemonInHome.Api/PokemonInHome.Api.csproj -c Release -o /app --no-restore && mkdir /sightings
 
 FROM build AS bundle
 RUN dotnet tool restore \
@@ -34,6 +34,8 @@ ENTRYPOINT ["/efbundle"]
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled AS api
 WORKDIR /app
 COPY --from=build /app .
+# The uploads that wait for their import. A new volume gets this owner, so the non-root user can write.
+COPY --from=build --chown=$APP_UID:$APP_UID /sightings /data/sightings
 EXPOSE 8080
 # Exec form: SIGTERM goes to dotnet, so the graceful shutdown runs (tip 18.09).
 ENTRYPOINT ["dotnet", "PokemonInHome.Api.dll"]

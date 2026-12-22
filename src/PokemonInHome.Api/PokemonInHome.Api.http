@@ -62,3 +62,15 @@ Content-Type: application/json
 ### Set a Pokémon free
 DELETE {{baseUrl}}/api/pokemon/00000000-0000-0000-0000-000000000000
 Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Import sightings. Location in the answer shows the progress.
+POST {{baseUrl}}/api/sightings/imports
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: text/csv
+
+species,latitude,longitude,seen_at
+Pikachu,35.6586,139.7454,2026-12-22T08:00:00Z
+
+### How rare each species is
+GET {{baseUrl}}/api/sightings
+Authorization: Bearer {{login.response.body.$.accessToken}}

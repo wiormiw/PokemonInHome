@@ -49,6 +49,9 @@ services:
       # Postgres allows 100 connections. For more instances, divide them.
       ConnectionStrings__appdb: "Host=postgres;Database=appdb;Username=app;Password=${POSTGRES_PASSWORD};Maximum Pool Size=80"
       ConnectionStrings__redis: "redis:6379"
+      # All instances need the same folder. The ids of the players who can import: Sightings__Importers__0, __1, ...
+      Sightings__Folder: /data/sightings
+      Sightings__Importers__0: ${SIGHTING_IMPORTER:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       OTEL_SERVICE_NAME: pokemoninhome-api
     ports:
@@ -56,6 +59,8 @@ services:
     # Longer than HostOptions.ShutdownTimeout (25 s), so in-flight requests finish before SIGKILL (tip 18.08).
     stop_grace_period: 35s
     read_only: true
+    volumes:
+      - sightings:/data/sightings
     tmpfs:
       - /tmp
     depends_on:
@@ -66,3 +71,4 @@ services:
 
 volumes:
   postgres-data:
+  sightings:

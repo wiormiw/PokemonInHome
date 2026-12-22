@@ -42,6 +42,13 @@ internal static class ResultHttp
             Error error => error.ToProblem(),
         };
 
+    public static Results<Accepted<T>, ProblemHttpResult> ToAccepted<T>(this Result<T> result, Func<T, string> location) where T : notnull =>
+        result switch
+        {
+            T value => TypedResults.Accepted(location(value), value),
+            Error error => error.ToProblem(),
+        };
+
     private static ProblemHttpResult Problem(int status, string title, Error error) => TypedResults.Problem(
         statusCode: status, title: title, detail: error.Message, extensions: new Dictionary<string, object?> { ["code"] = error.Code });
 }

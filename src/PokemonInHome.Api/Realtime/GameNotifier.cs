@@ -16,5 +16,7 @@ internal sealed class GameNotifier(IHubContext<GameHub, IGameClient> hub) : IGam
 
     public Task GiftReceived(PlayerId player, Guid pokemonId, CancellationToken cancellationToken) => To(player).GiftReceived(pokemonId);
 
+    public Task SightingsImported(PlayerId player, Guid importId, CancellationToken cancellationToken) => To(player).SightingsImported(importId);
+
     private IGameClient To(PlayerId player) => hub.Clients.User(player.ToString());
 }

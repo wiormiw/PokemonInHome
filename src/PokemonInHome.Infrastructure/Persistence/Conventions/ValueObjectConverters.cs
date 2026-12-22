@@ -5,6 +5,7 @@ using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokedex;
 using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Results;
+using PokemonInHome.Domain.Sightings;
 using PokemonInHome.Domain.Species;
 using PokemonInHome.Domain.Trades;
 
@@ -24,6 +25,7 @@ internal static class ValueObjectConverters
         builder.Properties<Nickname>().HaveConversion<NicknameConverter>().HaveMaxLength(Nickname.MaxLength);
         builder.Properties<TradeOfferId>().HaveConversion<TradeOfferIdConverter>();
         builder.Properties<PokedexEntryId>().HaveConversion<PokedexEntryIdConverter>();
+        builder.Properties<SightingImportId>().HaveConversion<SightingImportIdConverter>();
         builder.Properties<SpeciesId>().HaveConversion<SpeciesIdConverter>();
         builder.Properties<TrainerName>().HaveConversion<TrainerNameConverter>().HaveMaxLength(TrainerName.MaxLength);
         // Postgres keeps timestamptz as UTC, and Npgsql refuses other offsets.
@@ -53,6 +55,8 @@ internal static class ValueObjectConverters
     private sealed class EncounterIdConverter() : ValueConverter<EncounterId, Guid>(id => id.Value, value => new EncounterId(value));
 
     private sealed class PokedexEntryIdConverter() : ValueConverter<PokedexEntryId, Guid>(id => id.Value, value => new PokedexEntryId(value));
+
+    private sealed class SightingImportIdConverter() : ValueConverter<SightingImportId, Guid>(id => id.Value, value => new SightingImportId(value));
 
     private sealed class SpeciesIdConverter() : ValueConverter<SpeciesId, int>(id => id.Value, value => new SpeciesId(value));
 

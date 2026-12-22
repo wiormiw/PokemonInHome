@@ -29,7 +29,7 @@ Production-like, in containers: `cp deploy/.env.example deploy/.env`, fill it in
 ```text
 src/
   PokemonInHome.Domain/           The rules of the game. Plain C#, no packages.
-    Encounters/ Pokemon/ Pokedex/ Trades/ Players/ Species/
+    Encounters/ Pokemon/ Pokedex/ Trades/ Sightings/ Players/ Species/
   PokemonInHome.Application/      The use cases: one folder for each, and the event handlers.
     Pipeline/                     Logging → Validation → SaveChanges, around each command
     Events/                       IInTransactionHandler, IOutboxHandler, and their registration
@@ -67,6 +67,22 @@ OutboxProcessor  → run the outbox handlers, with retries
 One event can have both. `TradeAccepted` swaps the owners, marks both Pokédexes and cancels conflicting offers in the transaction. After the commit it clears two cached Pokédexes and tells both players.
 
 A failed message waits 2, 4, 8 seconds and so on, up to 5 minutes. After 10 attempts, about 13 minutes, it stays in `outbox_messages` with its `last_error`. Events are stored by class name as JSON: add properties, but do not rename or remove them.
+
+## Importing sightings
+
+`POST /api/sightings/imports` takes a CSV file of up to 2 GB (`species,latitude,longitude,seen_at`) and answers **202 Accepted** with the address of its progress. `GET /api/sightings` then shows how rare each species is.
+
+```text
+upload → disk (never in memory) → SightingReader → Channel (2 batches) → COPY into Postgres
+```
+
+- **One batch is one transaction:** the rows, the counts and the position in the file. After a crash the import continues at that position, so no row is lost or counted two times.
+- **The channel is bounded.** When Postgres is slow, the parser waits, and memory stays small.
+- **The parser allocates nothing for a line:** it reads the bytes with `Span`, takes its arrays from `ArrayPool`, and finds the species in a `FrozenDictionary`. Use these only in a hot loop like this one, and measure first.
+- **The same file counts one time.** Its SHA-256 is unique.
+- Only the players in `Sightings:Importers` can upload.
+
+Measured with 10 million rows (466 MB) on one PC, with Postgres on the same machine: about 340,000 rows each second, and 50 MB more memory than an idle server. The server was killed in the middle, and the counts were still exact.
 
 ## Rules
 

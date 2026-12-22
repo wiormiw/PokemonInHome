@@ -12,4 +12,6 @@ public interface IGameClient
     Task TradeClosed(Guid tradeId);
 
     Task GiftReceived(Guid pokemonId);
+
+    Task SightingsImported(Guid importId);
 }

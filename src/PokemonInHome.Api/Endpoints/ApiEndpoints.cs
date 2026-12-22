@@ -2,6 +2,7 @@ using PokemonInHome.Api.Endpoints.Auth;
 using PokemonInHome.Api.Endpoints.Encounters;
 using PokemonInHome.Api.Endpoints.Pokedex;
 using PokemonInHome.Api.Endpoints.Pokemon;
+using PokemonInHome.Api.Endpoints.Sightings;
 using PokemonInHome.Api.Endpoints.Species;
 using PokemonInHome.Api.Endpoints.Trades;
 
@@ -42,6 +43,11 @@ internal static class ApiEndpoints
         AcceptTradeEndpoint.Map(trades);
         RejectTradeEndpoint.Map(trades);
         CancelTradeEndpoint.Map(trades);
+
+        var sightings = api.MapGroup("/sightings").WithTags("Sightings");
+        GetStatisticsEndpoint.Map(sightings);
+        UploadSightingsEndpoint.Map(sightings);
+        GetImportEndpoint.Map(sightings);
 
         return app;
     }

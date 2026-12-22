@@ -15,6 +15,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private PostgreSqlContainer? _postgres;
     private RedisContainer? _redis;
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), $"pokemon-in-home-tests-{Guid.NewGuid():N}");
 
     public string? DockerUnavailableReason { get; private set; }
 
@@ -59,13 +60,20 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("ApiLimits:RequestsPerMinute", "100000");
         builder.UseSetting("ApiLimits:AuthRequestsPerMinute", "100000");
+        builder.UseSetting("Sightings:Importers:0", "*");
+        builder.UseSetting("Sightings:PollInterval", "00:00:00.050");
+        builder.UseSetting("Sightings:Folder", Path.Combine(_folder, "shared"));
         // The outbox reads often, so the tests see the events quickly.
         builder.UseSetting("Outbox:PollInterval", "00:00:00.050");
     }
 
+    /// <summary>For a host with its own database. Hosts with the same database need the same folder.</summary>
+    public string NewFolder() => Path.Combine(_folder, $"{Guid.NewGuid():N}");
+
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
+        if (Directory.Exists(_folder)) Directory.Delete(_folder, recursive: true);
         if (_postgres is not null) await _postgres.DisposeAsync();
         if (_redis is not null) await _redis.DisposeAsync();
     }
