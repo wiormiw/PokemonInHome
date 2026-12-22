@@ -26,6 +26,8 @@ var storage = builder.AddContainer("storage", "rustfs/rustfs", "1.1.0")
     .WithEnvironment("RUSTFS_ACCESS_KEY", storageKey)
     .WithEnvironment("RUSTFS_SECRET_KEY", storageKey)
     .WithHttpEndpoint(targetPort: 9000, name: "s3")
+    .WithHttpEndpoint(targetPort: 9001, name: "console")
+    .WithUrlForEndpoint("console", url => { url.Url = "/rustfs/console/"; url.DisplayText = "Files"; })
     .WithHttpHealthCheck("/health", endpointName: "s3")
     .WithLifetime(ContainerLifetime.Persistent);
 
