@@ -2,7 +2,7 @@
 
 Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and trade and fight with trainers that you know, live.
 
-The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade and fight with friends. News, gifts and chat have an API but no screen yet, and the mobile app comes after them.
+The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade, fight and share gifts with friends. News and chat have an API but no screen yet, and the mobile app comes after them.
 
 This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
 
@@ -103,6 +103,7 @@ Anybody can draw a picture, so a picture proves nothing. `POST /api/pokemon/{id}
 ## Friends, feed and who is online
 
 - `POST /api/friends` asks a trainer, by name or by the 8-digit trainer ID. When they asked first, it is the yes. Trades, gifts and battles work **only between friends** (`409 friend.needed`).
+- `GET /api/gifts` has the last 20 Pokémon that friends gave to me in 30 days. The client shows each one wrapped until it is opened, and remembers that on the device.
 - `GET /api/feed` has the news of a trainer and their friends: trades, gifts, battles, caught legends and new regions. The handlers write it in the transaction of the change.
 - **A battle needs an opponent who is online.** Online means that the app has an open SignalR connection. `Presence` keeps one row for each connection in Postgres and refreshes it every 30 seconds, so the rows of a crashed server end after 90 seconds. There are no positions and no avatars: the server knows only online or not.
 
@@ -119,6 +120,7 @@ Anybody can draw a picture, so a picture proves nothing. `POST /api/pokemon/{id}
 A player challenges a friend who is online with 1 to 3 Pokémon, and the other one answers with a team. Both choose an action in secret, and the turn runs when both chose: switches first, then attacks by speed. All rules are plain C# in `Battle` and `BattleRules`.
 
 - Everyone fights at level 50, so a Pokémon that was caught at level 2 has a chance. IVs, stats and types decide.
+- **`Auto`** lets the server choose: the attack that does the most to the one on the other side, or the quick attack when that surely ends it. It never switches.
 - **A Pokémon in a battle cannot leave its owner:** a trade, a gift or a release gets `409 pokemon.in_battle`. An open trade offer stays open and works again after the battle.
 - A turn takes at most 60 seconds, and a challenge 5 minutes. `BattleReferee` ends the late ones: the player who chose wins.
 - Both players choose at the same moment, and that is normal, so the turn locks the battle row. With only the row version, one of them would get a 409.

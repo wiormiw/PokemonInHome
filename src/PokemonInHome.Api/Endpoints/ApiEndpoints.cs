@@ -44,6 +44,7 @@ internal static class ApiEndpoints
         RenamePokemonEndpoint.Map(pokemon);
         ReleasePokemonEndpoint.Map(pokemon);
         GiftPokemonEndpoint.Map(pokemon);
+        ListGiftsEndpoint.Map(api);
         MakeCardEndpoint.Map(pokemon);
         GetCardEndpoint.Map(api);
         ListPlayerPokemonEndpoint.Map(api);

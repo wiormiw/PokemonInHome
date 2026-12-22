@@ -15,6 +15,8 @@ export type Card = {
 };
 
 export type Friend = { trainerName: string; trainerId: number; state: 'Friend' | 'Asked' | 'AskedYou'; isOnline: boolean; look?: TrainerLook };
+/** A Pokémon that a friend gave to me. The id is of the gift. */
+export type Gift = { id: string; from: string; speciesId: number; isShiny: boolean };
 /** What a trade shows of a Pokémon. One from a box fits too. */
 export type TradePokemon = Pick<Owned, 'id' | 'speciesId' | 'level' | 'isShiny' | 'nickname'>;
 export type Trade = { id: string; proposer: string; recipient: string; state: 'Open' | 'Accepted' | 'Rejected' | 'Cancelled'; offered: TradePokemon; requested: TradePokemon };
@@ -30,7 +32,7 @@ export type BattleSide = { trainer: string; ready: boolean; activeSlot: number; 
 export type TurnEvent = { kind: 'Attack' | 'Faint' | 'Switch'; byChallenger: boolean; slot: number; type?: string; damage?: number; effectiveness?: number; missed?: boolean };
 /** Without a winner at the end it is a draw. */
 export type Battle = { id: string; state: BattleState; turn: number; deadline: string; challenger: BattleSide; opponent: BattleSide; winner?: string; lastTurn: TurnEvent[] };
-export type BattleAction = 'Quick' | 'Primary' | 'Secondary' | 'SwitchTo1' | 'SwitchTo2' | 'SwitchTo3';
+export type BattleAction = 'Quick' | 'Primary' | 'Secondary' | 'SwitchTo1' | 'SwitchTo2' | 'SwitchTo3' | 'Auto';
 
 /** Longer than the 10 seconds that the server gives itself, so a late answer is still heard. */
 const PATIENCE = 20_000;

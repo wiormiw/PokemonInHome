@@ -20,6 +20,8 @@
 	let line = $state('The lamps are coming on');
 	let phase = $state<'wait' | 'choose' | 'over' | 'lost'>('wait');
 	let sure = $state(false);
+	/** The server chooses for me until I take over. */
+	let auto = $state(false);
 	let left = $state(TURN);
 	let behind: HTMLCanvasElement, before: HTMLCanvasElement, title: HTMLHeadingElement;
 	let mineImage: HTMLImageElement, itsImage: HTMLImageElement;
@@ -73,6 +75,13 @@
 	$effect(() => {
 		void game.battleNews;
 		untrack(() => void update());
+	});
+
+	// A short wait, so there is time to read and to take over.
+	$effect(() => {
+		if (!auto || phase !== 'choose') return;
+		const soon = setTimeout(() => void choose('Auto'), 700);
+		return () => clearTimeout(soon);
 	});
 
 	/** One answer after the other, so a turn never plays into another one. */
@@ -197,6 +206,7 @@
 			if (!(error instanceof ApiError) || error.status === 401) return void game.trouble(error);
 			if (error.status !== 409) {
 				phase = 'choose';
+				auto = false;
 				return say(explain(error), 'Choose again');
 			}
 			told = '';
@@ -248,7 +258,7 @@
 					<p class="ask">If you leave now, {other} wins</p>
 					<div class="pair"><button class="quiet" onclick={giveUp}>Leave</button><button class="quiet" onclick={() => (sure = false)}>Stay</button></div>
 				{:else}
-					{#if phase === 'choose'}
+					{#if phase === 'choose' && !auto}
 						{const moves = $derived(movesOf(sides.mine))}
 						<div class="pair">
 							{#each moves.filter((one) => !one.slot) as one (one.action)}
@@ -264,7 +274,10 @@
 							</div>
 						{/if}
 					{/if}
-					<button class="leave" onclick={() => (sure = true)}>Give up</button>
+					<div class="also">
+						<button class="leave" aria-pressed={auto} onclick={() => (auto = !auto)}>{auto ? 'Let me choose' : 'Auto'}</button>
+						<button class="leave" onclick={() => (sure = true)}>Give up</button>
+					</div>
 				{/if}
 			{/if}
 		</div>
@@ -306,9 +319,11 @@
 	.fuse.short i::before { background: #e8674f; }
 	.fuse small { text-align: right; font-size: .9375rem; }
 	.ask { padding: 10px 14px; background: var(--panel); clip-path: var(--notch); text-align: center; }
-	.leave { justify-self: center; min-height: 44px; padding: 0 18px; border: 0; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-weight: 400; cursor: pointer; }
+	.also { display: flex; justify-content: center; gap: 6px; }
+	.leave { min-height: 44px; padding: 0 18px; border: 0; background: var(--panel); color: var(--panel-ink); clip-path: var(--notch); font-weight: 400; cursor: pointer; }
+	.leave[aria-pressed='true'] { background: var(--panel-ink); color: var(--panel); }
 	@media (min-width: 700px) {
-		.hp.its { right: calc(20% + 130px); top: calc(var(--its) - 60px); }
+		.hp.its { right: calc(20% + 170px); top: calc(var(--its) - 60px); }
 		.hp.mine { left: calc(20% + 190px); top: calc(var(--mine) - 90px); }
 	}
 	@media (prefers-reduced-motion: reduce) { .room { animation: none; } .hp i::before, .fuse i::before { transition: none; } }

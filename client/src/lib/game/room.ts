@@ -28,7 +28,8 @@ export class Room {
 
 	resize(width: number, height: number) {
 		this.spots = spotsOf(height);
-		this.cell = width < 700 ? 3 : 4;
+		// A trainer is 72 cells tall and needs that much room over the farther spot.
+		this.cell = width < 700 || height < 740 ? 3 : 4;
 		this.W = Math.ceil(width / this.cell);
 		this.H = Math.ceil(height / this.cell);
 		for (const canvas of [this.behind, this.before]) {
@@ -64,8 +65,8 @@ export class Room {
 		this.spots.forEach(([left, top], i) => {
 			const narrow = W < 200;
 			// On a phone the trainer stands behind the Pokémon and not beside it, or half of them is outside.
-			const x = Math.max(17, Math.min(W - 17, Math.round(left * W) + (i ? 30 : -26)));
-			const y = Math.round(top * H) - (narrow ? 9 : 5);
+			const x = Math.max(17, Math.min(W - 17, Math.round(left * W) + (i ? 24 : -26)));
+			const y = Math.round(top * H) - (narrow || i ? 9 : 5);
 			back.fillStyle = 'rgb(20 10 20 / .35)';
 			round(back, x, y - 1, 13, 4);
 			// On a small phone the big one would stand behind the names.

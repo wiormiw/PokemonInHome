@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Owned, Species } from '#lib/api.ts';
-import { closedBy, moreOf, offer, PAGE, release } from '#lib/collection.ts';
+import { closedBy, give, moreOf, offer, PAGE, release } from '#lib/collection.ts';
 
 const pokemon = (from: number, many: number) => Array.from({ length: many }, (_, i) => ({ id: `${from + i}` }) as Owned);
 const answers = (...list: (Response | 'lost')[]) => {
@@ -39,6 +39,21 @@ describe('the box', () => {
 	it('says why a Pokémon cannot go', async () => {
 		answers(new Response('{"code":"pokemon.in_battle"}', { status: 409 }));
 		await expect(release('a')).rejects.toMatchObject({ code: 'pokemon.in_battle' });
+	});
+});
+
+describe('a gift', () => {
+	it('knows when the Pokémon left before, because the first answer can be lost', async () => {
+		const fetch = answers('lost', new Response('{"code":"pokemon.not_found"}', { status: 404 }), new Response(null, { status: 204 }));
+		await expect(give('a', 'Misty')).rejects.toMatchObject({ status: 0 });
+		await expect(give('a', 'Misty')).resolves.toBe(false);
+		await expect(give('a', 'Misty')).resolves.toBe(true);
+		expect(fetch.mock.calls[0][0]).toBe('/api/pokemon/a/gift');
+	});
+
+	it('says that a trainer is not there, and keeps the Pokémon', async () => {
+		answers(new Response('{"code":"player.not_found"}', { status: 404 }));
+		await expect(give('a', 'Misty')).rejects.toMatchObject({ code: 'player.not_found' });
 	});
 });
 

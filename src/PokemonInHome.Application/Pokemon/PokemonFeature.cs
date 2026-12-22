@@ -2,6 +2,7 @@ using PokemonInHome.Application.Common.Paging;
 using PokemonInHome.Application.Events;
 using PokemonInHome.Application.Pipeline;
 using PokemonInHome.Application.Pokemon.GiftPokemon;
+using PokemonInHome.Application.Pokemon.ListGifts;
 using PokemonInHome.Application.Pokemon.ListMyPokemon;
 using PokemonInHome.Application.Pokemon.ListPlayerPokemon;
 using PokemonInHome.Application.Pokemon.OnPokemonGifted;
@@ -23,6 +24,7 @@ internal static class PokemonFeature
         services.AddCommand<RenamePokemonCommand, Success, RenamePokemonHandler>();
         services.AddCommand<ReleasePokemonCommand, Success, ReleasePokemonHandler>();
         services.AddCommand<GiftPokemonCommand, Success, GiftPokemonHandler>();
+        services.AddQuery<ListGiftsQuery, GiftResponse[], ListGiftsHandler>();
 
         services.AddInTransactionHandler<PokemonGifted, MarkGiftedSpeciesCaughtHandler>();
         services.AddOutboxHandler<PokemonGifted, NotifyGiftHandler>();

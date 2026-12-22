@@ -21,6 +21,18 @@ export function drawBall(c: Ink) {
 		}
 }
 
+export const GIFT = 26;
+/** A red box with a yellow ribbon. */
+export function drawGift(c: Ink) {
+	const [edge, red, dark, light, sun, gold] = ['#4a1512', '#e2372f', '#b0261f', '#ff7b6b', '#ffd23f', '#d99a14'];
+	for (const [ink, x, y, w, h] of [
+		[edge, 3, 13, 20, 12], [red, 4, 14, 18, 10], [dark, 17, 14, 5, 10], [dark, 4, 14, 18, 1], [light, 4, 15, 1, 8],
+		[edge, 1, 8, 24, 6], [red, 2, 9, 22, 4], [light, 2, 9, 22, 1], [dark, 19, 10, 5, 3],
+		[sun, 11, 9, 4, 15], [gold, 14, 9, 1, 15], [gold, 11, 13, 4, 1],
+		[edge, 5, 2, 7, 6], [edge, 14, 2, 7, 6], [sun, 6, 3, 5, 4], [sun, 15, 3, 5, 4], [gold, 7, 4, 3, 2], [gold, 16, 4, 3, 2], [edge, 10, 4, 6, 5], [sun, 11, 5, 4, 3]
+	] as const) dot(c, ink, x, y, w, h);
+}
+
 const ICONS = {
 	friends: ['...bbbbbb...', '..bbbbbbbb..', '..bbbbbbbb..', '.nnnnnnnnnn.', '..hssssssh..', '..hskssksh..', '...ssssss...', '..wwwwwwww..', '.swwrwwrwws.', '.swwrwwrwws.', '..wwwwwwww..', '..nnnnnnnn..'],
 	passport: ['.mmmmmmmmmm.', 'dmmmmmmmmmmm', 'dmmmmmmmmmmm', 'dmmmmyymmmmm', 'dmmmymmymmmm', 'dmmymyymymmm', 'dmmymyymymmm', 'dmmmymmymmmm', 'dmmmmyymmmmm', 'dmmmmmmmmmmm', 'dmmyyyyyymmm', 'dmmmmmmmmmmm', 'dmmmmmmmmmmm', '.wwwwwwwwww.'],

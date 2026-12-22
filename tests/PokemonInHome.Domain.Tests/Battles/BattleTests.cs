@@ -56,6 +56,32 @@ public sealed class BattleTests
     }
 
     [Fact]
+    public void Auto_takes_the_attack_that_does_the_most()
+    {
+        var battle = Active([Pikachu], [Gyarados]);
+        Turn(battle, BattleAction.Auto, BattleAction.Quick);
+        battle.LastTurn.First(one => one.ByChallenger).Type.ShouldBe(PokemonType.Electric);
+
+        var rock = Active([Pikachu], [Onix]);
+        Turn(rock, BattleAction.Auto, BattleAction.Auto);
+        rock.LastTurn.First(one => one.ByChallenger).Type.ShouldBe(PokemonType.Normal, "Electric does nothing to Ground");
+        rock.LastTurn.First(one => !one.ByChallenger).Type.ShouldBe(PokemonType.Ground);
+    }
+
+    [Fact]
+    public void Auto_ends_it_with_the_quick_attack_when_that_is_enough()
+    {
+        var battle = Active([Pikachu], [Gyarados]);
+        // This roll makes each strong attack miss.
+        for (var i = 0; i < 5; i++) Turn(battle, BattleAction.Quick, BattleAction.Primary, roll: 0.95);
+
+        Turn(battle, BattleAction.Auto, BattleAction.Primary, roll: 0.95);
+
+        battle.LastTurn[0].Type.ShouldBe(PokemonType.Normal);
+        battle.WinnerId.ShouldBe(Ash);
+    }
+
+    [Fact]
     public void Type_and_speed_decide_a_turn()
     {
         var battle = Active([Pikachu], [Gyarados]);

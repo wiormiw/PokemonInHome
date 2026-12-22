@@ -20,6 +20,10 @@ public sealed class GiveAwayTests(ApiFactory factory)
     private static async Task Offer(TestPlayer player, Guid offered, Guid requested) =>
         await (await player.Client.PostAsJsonAsync("/api/trades", new { offeredPokemonId = offered, requestedPokemonId = requested }, Ct)).ShouldBe(HttpStatusCode.Created);
 
+    private static async Task<(string, int)[]> Gifts(TestPlayer player) =>
+        [.. (await (await player.Client.GetAsync("/api/gifts", Ct)).ShouldBe(HttpStatusCode.OK)).EnumerateArray()
+            .Select(gift => (gift.GetProperty("from").GetString()!, gift.GetProperty("speciesId").GetInt32()))];
+
     [Fact]
     public async Task A_released_pokemon_leaves_the_collection_but_stays_in_old_trades()
     {
@@ -58,6 +62,24 @@ public sealed class GiveAwayTests(ApiFactory factory)
         await device.WaitFor($"GiftReceived {pikachu}");
         await TestHost.EventuallyAsync(async () => (await misty.Client.GetFromJsonAsync<PokedexResponse>("/api/pokedex", Ct))!, pokedex => pokedex.Caught == 1);
         await (await Gift(ash, pikachu, misty.TrainerName)).ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task The_receiver_sees_who_gave_what_newest_first_and_nobody_else_does()
+    {
+        using var ash = await factory.CreatePlayerAsync();
+        using var misty = await factory.CreatePlayerAsync();
+        using var brock = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty, brock);
+        var (pikachu, pidgey, onix) = (await factory.CatchAsync(ash, 25), await factory.CatchAsync(ash, 16), await factory.CatchAsync(brock, 95));
+        await factory.CatchAsync(ash, 1);
+        await factory.CatchAsync(brock, 74);
+        await (await Gift(ash, pikachu, misty.TrainerName)).ShouldBe(HttpStatusCode.NoContent);
+        await (await Gift(ash, pidgey, brock.TrainerName)).ShouldBe(HttpStatusCode.NoContent);
+        await (await Gift(brock, onix, misty.TrainerName)).ShouldBe(HttpStatusCode.NoContent);
+
+        (await Gifts(misty)).ShouldBe([(brock.TrainerName, 95), (ash.TrainerName, 25)]);
+        (await Gifts(ash)).ShouldBeEmpty();
     }
 
     [Fact]

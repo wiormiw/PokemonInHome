@@ -1,4 +1,4 @@
-import { api, ApiError, type BattleRecord, type BattleSummary, type Encounter, explain, type Friend, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
+import { api, ApiError, type BattleRecord, type BattleSummary, type Encounter, explain, type Friend, type Gift, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
 import { active, look, settle, type Throw, throwBall } from '#lib/encounters.ts';
 import { listen } from '#lib/live.ts';
 import type { Prize } from './card.ts';
@@ -13,11 +13,14 @@ import { lookOf } from './trainer.ts';
 import { compass, TILE, Walk, type Way } from './walk.ts';
 
 type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost' | 'battle';
-type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles' | 'look' | 'trades';
+type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles' | 'look' | 'trades' | 'gifts';
 type Foe = Encounter & { name: string; isLegend: boolean; isRare: boolean };
 type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasElement; front: HTMLCanvasElement; wild: HTMLImageElement; ball: HTMLElement; bubble: HTMLElement };
-/** What stays on the device. Everything else comes from the server. `known` is the last Pokémon that was met. */
-type Kept = { region: Region; dark: boolean; tile: [number, number]; known?: string };
+/**
+ * What stays on the device. Everything else comes from the server. `known` is the last Pokémon that was met, `opened` has the gifts.
+ * shortcut: on another device a gift of the last 30 days is wrapped once more, keep it on the server when that bothers somebody
+ */
+type Kept = { region: Region; dark: boolean; tile: [number, number]; known?: string; opened?: string[] };
 
 const PLACES: Record<Place, { name: string; hides: string; stopped: string; news?: string }> = {
 	Meadow: { name: 'Meadow', hides: 'the grass', stopped: 'in the meadow' },
@@ -34,7 +37,6 @@ const WAITING: [number, string][] = [
 	[8000, 'Stay very still'],
 	[11500, 'Your connection is slow, but it is still there']
 ];
-const GIFT = 'A friend gave you a Pokémon. It is in your box';
 const GROWS_AGAIN = 10_000;
 
 /** The nickname, or the name of the kind. */
@@ -57,8 +59,12 @@ export class Game {
 	toward = $state('');
 	close = $state(false);
 	lights = $state(false);
-	/** Somebody gave a Pokémon, and the player did not look into the box yet. */
-	gift = $state(false);
+	private gifts = $state.raw<Gift[]>([]);
+	private opened = $state.raw<string[]>([]);
+	/** The gifts that are still wrapped, the oldest first. */
+	wrapped = $derived(this.gifts.filter((one) => !this.opened.includes(one.id)).reverse());
+	/** The gifts that the player heard about. */
+	private readonly told = new Set<string>();
 	dialog = $state<Dialog | null>(null);
 	passport = $state.raw<Passport>();
 	pokedex = $state.raw<Pokedex>();
@@ -156,9 +162,10 @@ export class Game {
 			this.caught.clear();
 			this.learn();
 			this.hangUp?.();
-			this.hangUp = listen({ PokedexChanged: this.reread, GiftReceived: this.gifted, FriendsChanged: this.reread, BattleChallenged: this.reread, BattleChanged: this.battleMoved, TradeOffered: this.reread, TradeCompleted: this.reread, TradeClosed: this.reread }, this.battleMoved);
-			this.reread();
+			this.hangUp = listen({ PokedexChanged: this.reread, GiftReceived: this.reread, FriendsChanged: this.reread, BattleChallenged: this.reread, BattleChanged: this.battleMoved, TradeOffered: this.reread, TradeCompleted: this.reread, TradeClosed: this.reread }, this.battleMoved);
 			const kept = this.kept();
+			this.opened = kept?.opened ?? [];
+			this.reread();
 			this.known = kept?.known;
 			this.waiting = waiting?.id === this.known ? undefined : waiting;
 			const same = kept?.region === passport.region;
@@ -228,8 +235,8 @@ export class Game {
 		if (this.mode !== 'walk') return;
 		this.deal = deal;
 		this.stopWalking();
-		if (dialog === 'box') this.gift = false;
-		this.dialog = dialog;
+		// Gifts come before the box, or the box would show what is in them.
+		this.dialog = dialog === 'box' && this.wrapped.length && this.dialog !== 'gifts' ? 'gifts' : dialog;
 	}
 
 	async wear(look: TrainerLook) {
@@ -279,7 +286,7 @@ export class Game {
 	/** The friends, their questions, the battles and the trades. */
 	private async callFriends() {
 		const mine = ++this.meeting;
-		const [friends, record, trades] = await Promise.all([api<Friend[]>('/friends'), api<BattleRecord>('/battles'), api<Trades>('/trades')]);
+		const [friends, record, trades, gifts] = await Promise.all([api<Friend[]>('/friends'), api<BattleRecord>('/battles'), api<Trades>('/trades'), api<Gift[]>('/gifts')]);
 		if (mine !== this.meeting) return;
 		const known = new Set([...this.calls.map((one) => one.id), ...this.asking().map((one) => one.trainerName), ...this.offers.map((one) => one.id)]);
 		// Only a trade that was open a moment ago is news.
@@ -288,6 +295,7 @@ export class Game {
 		this.battles = record.open;
 		this.record = record;
 		this.trades = trades;
+		this.gifts = gifts;
 		const call = this.calls.find((one) => !known.has(one.id));
 		const question = this.asking().find((one) => !known.has(one.trainerName));
 		const offer = this.offers.find((one) => !known.has(one.id));
@@ -296,7 +304,10 @@ export class Game {
 			: question ? `${question.trainerName} wants to know you`
 			: offer ? `${offer.proposer} wants to trade with you`
 			: done ? `${done.recipient} said yes. ${called(this, done.requested)} is in your box` : '';
-		if (this.mode === 'walk' && news) this.whisper(news);
+		if (this.mode === 'walk') {
+			const words = news || this.giftNews();
+			if (words) this.whisper(words);
+		}
 		this.enterFight();
 	}
 
@@ -327,10 +338,18 @@ export class Game {
 		this.reread();
 	}
 
-	private readonly gifted = () => {
-		this.gift = true;
-		if (this.mode === 'walk') this.whisper(GIFT);
-	};
+	/** Words about the gifts that are new, one time. */
+	private giftNews() {
+		const fresh = this.wrapped.filter((one) => !this.told.has(one.id));
+		for (const one of fresh) this.told.add(one.id);
+		return fresh.length > 1 ? `${fresh.length} gifts are in your box` : fresh.length ? `${fresh[0].from} sent you a gift. It is in your box` : '';
+	}
+
+	unwrap(id: string) {
+		// Only the ones that the server still shows, so the list on the device stays short.
+		this.opened = [...this.opened.filter((old) => this.gifts.some((one) => one.id === old)), id];
+		this.save();
+	}
 
 	private learn() {
 		for (const { speciesId, caughtAt } of this.pokedex!.entries) {
@@ -376,7 +395,8 @@ export class Game {
 		this.fight = undefined;
 		this.hangUp?.();
 		this.dialog = null;
-		this.gift = false;
+		this.gifts = [];
+		this.told.clear();
 		this.passport = undefined;
 		this.loaded = Promise.resolve(false);
 		this.mode = 'start';
@@ -478,7 +498,7 @@ export class Game {
 		this.here = this.walk.tile.place;
 		this.learn();
 		this.sign();
-		this.whisper(this.gift ? GIFT : line);
+		this.whisper(this.giftNews() || line);
 		this.heard = undefined;
 		this.needleIn = 0;
 		this.show('');
@@ -956,7 +976,7 @@ export class Game {
 	save() {
 		if (!this.passport || !this.species.size) return;
 		const { land, me } = this.walk;
-		const kept: Kept = { region: land.region, dark: land.dark, tile: [Math.floor(me.x / TILE), Math.floor(me.y / TILE)], known: this.mode === 'meet' || this.mode === 'still' ? undefined : this.known };
+		const kept: Kept = { region: land.region, dark: land.dark, tile: [Math.floor(me.x / TILE), Math.floor(me.y / TILE)], known: this.mode === 'meet' || this.mode === 'still' ? undefined : this.known, opened: this.opened };
 		try {
 			localStorage.setItem(this.storageKey, JSON.stringify(kept));
 		} catch {

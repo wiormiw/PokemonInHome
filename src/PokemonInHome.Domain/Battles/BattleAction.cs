@@ -15,4 +15,7 @@ public enum BattleAction
     SwitchTo1,
     SwitchTo2,
     SwitchTo3,
+
+    /// <summary>The server takes the attack that does the most to the Pokémon on the other side. It never switches.</summary>
+    Auto,
 }

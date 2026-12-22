@@ -1,5 +1,5 @@
 // A second trainer for playing alone, only for a game on this computer: `pnpm rival [your trainer name]`.
-// It stays online, says yes to each friend, trade and challenge, fights, offers one trade back, and asks for one more battle when it lost.
+// It stays online, says yes to each friend, trade and challenge, fights, offers one trade back, thanks for a gift with a gift, and asks for one more battle when it lost.
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 
 const GAME = process.env.GAME ?? 'http://localhost:5080';
@@ -96,6 +96,14 @@ async function trade({ id, proposer }: { id: string; proposer: string }) {
 	if (one && (await call('/trades', { offeredPokemonId: mine, requestedPokemonId: one.id })).ok) log(`Offered ${proposer} a trade`);
 }
 
+/** Everybody who gives something gets something else back. */
+async function thank(got: string) {
+	const [last] = await get<{ from: string }[]>('/gifts');
+	const other = (await team()).find((id) => id !== got);
+	await sleep(3000);
+	if (last && other && (await call(`/pokemon/${other}/gift`, { trainerName: last.from })).ok) log(`Gave ${last.from} a gift back`);
+}
+
 async function fight(id: string) {
 	const battle = await get<Battle>(`/battles/${id}`);
 	const me = battle.challenger.trainer === NAME ? battle.challenger : battle.opponent;
@@ -122,7 +130,8 @@ await fillTeam();
 for (const { id } of (await get<{ finished: { id: string }[] }>('/battles')).finished) over.add(id);
 const line = new HubConnectionBuilder().withUrl(`${GAME}/hubs/game`, { accessTokenFactory: () => token }).withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => 3000 }).configureLogging(LogLevel.None).build();
 for (const name of ['FriendsChanged', 'BattleChallenged', 'BattleChanged', 'TradeOffered']) line.on(name, () => void look());
-for (const name of ['PokedexChanged', 'FeedChanged', 'ChatChanged', 'TradeCompleted', 'TradeClosed', 'GiftReceived']) line.on(name, () => {});
+for (const name of ['PokedexChanged', 'FeedChanged', 'ChatChanged', 'TradeCompleted', 'TradeClosed']) line.on(name, () => {});
+line.on('GiftReceived', (id: string) => void thank(id).catch((error) => log(`${error}`)));
 line.onreconnected(() => void look());
 await line.start();
 log('The rival is online');

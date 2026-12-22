@@ -19,6 +19,17 @@ export async function release(id: string) {
 	}
 }
 
+/** For ever, to a friend. False when it was gone already: an earlier answer got lost, or it left in a trade. */
+export async function give(id: string, trainerName: string) {
+	try {
+		await api(`/pokemon/${id}/gift`, { trainerName });
+		return true;
+	} catch (error) {
+		if (error instanceof ApiError && error.code === 'pokemon.not_found') return false;
+		throw error;
+	}
+}
+
 /** Asks the owner of `requested` for a trade. An offer that is there already was sent before, and only the answer was lost. */
 export async function offer(offeredPokemonId: string, requestedPokemonId: string) {
 	try {

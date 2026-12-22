@@ -2,12 +2,14 @@
 	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { api, type Owned, post } from '#lib/api.ts';
-	import { moreOf, release } from '#lib/collection.ts';
+	import { give, moreOf, release } from '#lib/collection.ts';
 	import { called as calledBy, type Game } from '#lib/game/game.svelte.ts';
 	import { lawn } from '#lib/game/ground.ts';
 	import { longDate, spacedCode } from '#lib/game/kinds.ts';
 	import { timeNow } from '#lib/game/light.ts';
 	import { sprite } from '#lib/game/sprites.ts';
+	import { pen } from '#lib/game/pixels.ts';
+	import { drawFace, FACE, lookOf } from '#lib/game/trainer.ts';
 	import Sheet from './Sheet.svelte';
 
 	let { game }: { game: Game } = $props();
@@ -19,12 +21,17 @@
 	let nickname = $state('');
 	let code = $state('');
 	let asking = $state(false);
+	/** Choosing a friend for a gift, and then their name. */
+	let giving = $state(false);
+	let friend = $state('');
 	let busy = $state(false);
 	let head: HTMLHeadingElement;
 
 	const kind = (of: Owned) => game.species.get(of.speciesId)?.name ?? 'Pokémon';
 	const called = (of: Owned) => calledBy(game, of);
 	const level = (of: Owned) => `${of.isShiny ? 'Shiny, level' : 'Level'} ${of.level}`;
+	const friends = $derived(game.friends.filter((one) => one.state === 'Friend'));
+	const gift = $derived(friend ? `It goes to ${friend} for ever, and you get nothing back` : friends.length ? 'Who gets it?' : 'You need a friend first. Ask somebody with their name');
 	const count = $derived(total === undefined ? 'Calling everybody' : total ? `${total} Pokémon live here. There is always room for one more` : 'Nobody lives here yet. Go and catch the first one');
 	const about = (of: Owned) =>
 		`${of.nickname ? `${kind(of)}. ` : ''}${level(of)}. ${of.originalTrainer === game.passport!.trainerName ? 'You caught it' : `${of.originalTrainer} caught it`} on ${longDate(of.caughtAt)}`;
@@ -57,7 +64,8 @@
 		const from = one;
 		one = next;
 		line = code = '';
-		asking = false;
+		asking = giving = false;
+		friend = '';
 		nickname = next?.nickname ?? '';
 		await tick();
 		const button = next ? undefined : document.querySelector<HTMLElement>(`[data-id="${from?.id}"]`);
@@ -77,27 +85,58 @@
 		});
 	};
 
-	const letGo = () => {
+	/** The words of `go` say how it left. */
+	const leave = (go: (gone: Owned) => Promise<string>) => {
 		const gone = one!;
 		return ask(async () => {
-			await release(gone.id);
+			const words = await go(gone);
 			list = list.filter((other) => other.id !== gone.id);
 			total!--;
 			await show();
-			line = `${called(gone)} looked back once, and then it was gone`;
+			line = words;
 		});
 	};
+	const letGo = () =>
+		leave(async (gone) => {
+			await release(gone.id);
+			return `${called(gone)} looked back once, and then it was gone`;
+		});
+	const giveAway = () => {
+		const name = friend;
+		return leave(async (gone) => ((await give(gone.id, name)) ? `${called(gone)} lives with ${name} now` : `${called(gone)} left your box already`));
+	};
+	/** One step of a gift. The question moves, so the focus goes with it. */
+	async function step(on: boolean, name = '') {
+		[giving, friend, line] = [on, name, ''];
+		await tick();
+		head.focus();
+	}
 </script>
 
 <Sheet labelledby="boxName" onclose={() => game.closeDialog('box')}>
 	<h2 id="boxName" tabindex="-1" bind:this={head}>{one ? called(one) : 'Your box'}</h2>
-	<p class="soft" aria-live="polite">{line || (one ? (asking ? `${called(one)} goes back to the wild, for ever. You cannot undo this` : about(one)) : count)}</p>
+	<p class="soft" aria-live="polite">{line || (one ? (asking ? `${called(one)} goes back to the wild, for ever. You cannot undo this` : giving ? gift : about(one)) : count)}</p>
 	{#if one}
 		<div class="portrait" style:background-image={grass}><img src={sprite(one.speciesId, { shiny: one.isShiny, moving: true })} alt={`${one.isShiny ? 'Shiny ' : ''}${kind(one)}`} /></div>
 		{#if asking}
 			<div class="act">
 				<button class="quiet" disabled={busy} onclick={letGo}>Let {called(one)} go</button>
 				<button class="go" disabled={busy} onclick={() => (asking = false)}>Keep it</button>
+			</div>
+		{:else if friend}
+			<div class="act">
+				<button class="go" disabled={busy} onclick={giveAway}>Give it to {friend}</button>
+				<button class="quiet" disabled={busy} onclick={() => step(true)}>Choose somebody else</button>
+				<button class="quiet" disabled={busy} onclick={() => step(false)}>Keep it</button>
+			</div>
+		{:else if giving}
+			<div class="act">
+				{#each friends as each (each.trainerName)}
+					<button class="quiet who" onclick={() => step(true, each.trainerName)}><canvas width={FACE} height={FACE} aria-hidden="true" {@attach (canvas) => drawFace(pen(canvas), lookOf(each))}></canvas>{each.trainerName}</button>
+				{:else}
+					<button class="quiet" onclick={() => game.openDialog('friends')}>To your friends</button>
+				{/each}
+				<button class="go" onclick={() => step(false)}>Keep it</button>
 			</div>
 		{:else}
 			<form onsubmit={rename}>
@@ -111,6 +150,7 @@
 					<button class="quiet" disabled={busy} onclick={() => ask(async () => void ({ code } = await post<{ code: string }>(`/pokemon/${one!.id}/card`)))}>Its card, for everybody</button>
 				{/if}
 				{#if total! > 1}
+					<button class="quiet" disabled={busy} onclick={() => step(true)}>Give it to a friend</button>
 					<button class="quiet" disabled={busy} onclick={() => ((asking = true), (line = ''))}>Let it go</button>
 				{:else}
 					<p>It is your only one, so it stays with you</p>
@@ -135,7 +175,7 @@
 		{/if}
 	{/if}
 	<div class="sticky">
-		{#if one}{#if !asking}<button class="go" onclick={() => show()}>Back to the box</button>{/if}{:else}<button class="go" onclick={() => game.closeDialog('box')}>Back to the map</button>{/if}
+		{#if one}{#if !asking && !giving}<button class="go" onclick={() => show()}>Back to the box</button>{/if}{:else}<button class="go" onclick={() => game.closeDialog('box')}>Back to the map</button>{/if}
 	</div>
 </Sheet>
 
@@ -156,6 +196,8 @@
 	form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 14px; }
 	label { display: grid; gap: 4px; font-size: .9375rem; }
 	.act { margin-bottom: 14px; }
+	.who { grid-template-columns: 40px auto; justify-content: start; gap: 12px; min-height: 56px; overflow-wrap: anywhere; text-align: left; }
+	.who canvas { width: 40px; image-rendering: pixelated; }
 	.act p { color: var(--panel-muted); }
 	.quiet:disabled { color: var(--panel-muted); cursor: default; }
 </style>

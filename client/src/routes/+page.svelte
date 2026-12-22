@@ -11,6 +11,7 @@
 	import CatchCard from '#lib/ui/CatchCard.svelte';
 	import Dock from '#lib/ui/Dock.svelte';
 	import Friends from '#lib/ui/Friends.svelte';
+	import Gifts from '#lib/ui/Gifts.svelte';
 	import Passport from '#lib/ui/Passport.svelte';
 	import Pokedex from '#lib/ui/Pokedex.svelte';
 	import SignIn from '#lib/ui/SignIn.svelte';
@@ -118,6 +119,8 @@
 	<Passport {game} />
 {:else if game.dialog === 'box' && game.passport}
 	<Box {game} />
+{:else if game.dialog === 'gifts' && game.passport}
+	<Gifts {game} />
 {:else if game.dialog === 'pokedex' && game.passport}
 	<Pokedex {game} />
 {:else if game.dialog === 'friends' && game.passport}

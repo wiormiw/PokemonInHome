@@ -19,7 +19,7 @@
 <div class="dock">
 	<nav aria-label="Menu">
 		{@render item('passport', 'Passport', 'P', () => game.openDialog('passport'), game.passport?.canOpenRegion ? 'A stamp is ready' : '')}
-		{@render item('box', 'Box', 'B', () => game.openDialog('box'), game.gift ? 'A gift is here' : '')}
+		{@render item('box', 'Box', 'B', () => game.openDialog('box'), game.wrapped.length ? 'A gift is here' : '')}
 		{@render item('pokedex', 'Pokédex', 'K', () => game.openDialog('pokedex'))}
 		{@render item('friends', 'Friends', 'F', () => game.openDialog('friends'), game.isAsked ? 'Somebody asks you something' : '')}
 	</nav>

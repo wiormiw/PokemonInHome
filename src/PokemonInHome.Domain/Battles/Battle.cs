@@ -91,6 +91,7 @@ public sealed class Battle : AggregateRoot<BattleId>
         if (now >= Deadline) return BattleErrors.TooLate;
         var isChallenger = by == ChallengerId;
         if ((isChallenger ? ChallengerAction : OpponentAction) is not null) return BattleErrors.AlreadyChosen;
+        if (action == BattleAction.Auto) action = BestAttack(isChallenger);
         if (!IsPossible(isChallenger, action)) return BattleErrors.MoveNotPossible;
 
         if (isChallenger) ChallengerAction = action;
@@ -155,24 +156,43 @@ public sealed class Battle : AggregateRoot<BattleId>
         Changed();
     }
 
+    /// <summary>The quick attack when it surely ends it, because it comes first and always hits. Else the one with the most damage on average.</summary>
+    private BattleAction BestAttack(bool isChallenger)
+    {
+        var (attacker, target) = (ActiveFighter(isChallenger), ActiveFighter(!isChallenger));
+        if (DamageOf(BattleAction.Quick, roll: 0) >= target.Hp) return BattleAction.Quick;
+        return new[] { BattleAction.Primary, BattleAction.Secondary, BattleAction.Quick }
+            .Where(action => IsPossible(isChallenger, action))
+            .MaxBy(action => DamageOf(action, roll: 0.5) * (action == BattleAction.Quick ? 1 : BattleRules.StrongAccuracy));
+
+        int DamageOf(BattleAction action, double roll)
+        {
+            var type = TypeOf(attacker, action);
+            return BattleRules.Damage(attacker, target, type, PowerOf(action), TypeChart.Effectiveness(type, target.Type1, target.Type2), roll);
+        }
+    }
+
+    private static PokemonType TypeOf(Fighter attacker, BattleAction action) => action switch
+    {
+        BattleAction.Primary => attacker.Type1,
+        BattleAction.Secondary => attacker.Type2!.Value,
+        _ => PokemonType.Normal,
+    };
+
+    private static int PowerOf(BattleAction action) => action == BattleAction.Quick ? BattleRules.QuickPower : BattleRules.StrongPower;
+
     private void Attack(Fighter attacker, BattleAction action, Random random, List<TurnEvent> events)
     {
         var target = ActiveFighter(!attacker.IsChallenger);
-        var type = action switch
-        {
-            BattleAction.Primary => attacker.Type1,
-            BattleAction.Secondary => attacker.Type2!.Value,
-            _ => PokemonType.Normal,
-        };
-        var isQuick = action == BattleAction.Quick;
-        if (!isQuick && random.NextDouble() >= BattleRules.StrongAccuracy)
+        var type = TypeOf(attacker, action);
+        if (action != BattleAction.Quick && random.NextDouble() >= BattleRules.StrongAccuracy)
         {
             events.Add(new TurnEvent(TurnEventKind.Attack, attacker.IsChallenger, attacker.Slot, type, Missed: true));
             return;
         }
 
         var effectiveness = TypeChart.Effectiveness(type, target.Type1, target.Type2);
-        var damage = BattleRules.Damage(attacker, target, type, isQuick ? BattleRules.QuickPower : BattleRules.StrongPower, effectiveness, random.NextDouble());
+        var damage = BattleRules.Damage(attacker, target, type, PowerOf(action), effectiveness, random.NextDouble());
         target.Take(damage);
         events.Add(new TurnEvent(TurnEventKind.Attack, attacker.IsChallenger, attacker.Slot, type, damage, effectiveness));
         if (!target.HasFainted) return;
