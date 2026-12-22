@@ -10,9 +10,10 @@ export const SIZES = { small: { w: 30, h: 34, scale: 0.5 }, big: { w: 58, h: 72,
 
 /** All choices. A new one goes to the end, because the server keeps the number. The counts are the same as TrainerLook on the server. */
 export const PARTS = {
+	body: ['Slim', 'Broad'],
 	skin: ['#ffdcc4', '#f4c09a', '#d99a6c', '#a86f48', '#744a34'],
 	eyes: ['#4aa8e0', '#2f55c8', '#3f9f58', '#8a9a2e', '#c07a2a', '#6b4226', '#8a5fd0', '#5a6a7c'],
-	hair: ['None', 'Short', 'Side swept', 'Bob', 'Long', 'Ponytail', 'Twin tails', 'Spiky', 'Curly'],
+	hair: ['None', 'Short', 'Side swept', 'Bob', 'Long', 'Ponytail', 'Twin tails', 'Spiky', 'Curly', 'Crew cut', 'Swept back', 'Messy'],
 	hairColor: ['#3a3444', '#6e4630', '#a8693a', '#e8b13c', '#f6e2a4', '#c4472c', '#f08038', '#f08cb4', '#9068d8', '#4888e0', '#48b080', '#d4dce8'],
 	hat: ['None', 'Cap', 'Beanie', 'Straw hat'],
 	shirt: ['T-shirt', 'Jacket', 'Hoodie', 'Stripes', 'Vest', 'Coat'],
@@ -37,7 +38,8 @@ let parts = 0;
 function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): { balls: Ball[]; head: [y: number, r: number] } {
 	const balls: Ball[] = [];
 	// The small figure has a bigger head, or one could not see the face.
-	const [R, chin, hip] = size === 'big' ? [11, 36, 20] : [13, 27, 14];
+	const broad = look.body === 1;
+	const [R, chin, hip] = size === 'big' ? [broad ? 10.6 : 11, broad ? 38 : 36, broad ? 21 : 20] : [broad ? 12.6 : 13, 27, 14];
 	parts = 0;
 	const swing = walking ? [0, 1, 0, -1][step] : 0;
 	const px = 1 / SIZES[size].scale;
@@ -56,15 +58,16 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 
 	// Legs and shoes. A leg in the air bends a little.
 	const [skirt, shorts] = [look.pants === 2, look.pants === 1];
-	const wide = size === 'big' ? 3.7 : 3.9;
+	const wide = (size === 'big' ? 3.7 : 3.9) + (broad ? 0.5 : 0);
+	const thick = broad ? 0.45 : 0;
 	for (const side of [-1, 1]) {
 		const z = swing * side * (size === 'big' ? 7 : 6);
 		const up = walking && !swing && side === (step === 0 ? 1 : -1) ? 2.4 : 0;
 		const x = side * wide;
 		const leg: Cloth = skirt ? 'skin' : shorts ? (_, y) => (y > hip * 0.52 + up ? 'pants' : y > hip * 0.52 + up - px ? 'trim' : 'skin') : look.pants === 3 ? (a) => (Math.abs(a) > wide + 2 ? 'stripe' : 'pants') : 'pants';
 		const knee = [x, hip * 0.52 + up, z * 0.5 + (up ? 2 : 0.4)];
-		const id = line([side * (wide - 0.5), hip - (skirt || look.shirt === 5 ? 4 : 0), 0], knee, size === 'big' ? 4.5 : 4.2, 3.7, leg);
-		line(knee, [x, 4.4 + up, z], skirt || shorts ? 3 : 3.7, skirt || shorts ? 2.6 : 3.5, leg, id);
+		const id = line([side * (wide - 0.5), hip - (skirt || look.shirt === 5 ? 4 : 0), 0], knee, (size === 'big' ? 4.5 : 4.2) + thick, 3.7 + thick, leg);
+		line(knee, [x, 4.4 + up, z], (skirt || shorts ? 3 : 3.7) + thick, (skirt || shorts ? 2.6 : 3.5) + thick, leg, id);
 		const foot = part();
 		const boots = look.shoes === 1;
 		const shoe: Cloth = (_, y, b) => (y < up + 1.4 ? 'sole' : look.shoes === 0 && b > z + 3.6 && y < up + 3.4 ? 'sole' : 'shoe');
@@ -75,7 +78,9 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 
 	// The body. A coat and a skirt get wider to the bottom.
 	const top = chin + bob - 1;
-	const [a, b] = size === 'big' ? [7.4, 5] : [7, 5.2];
+	// The broad one is wide at the shoulders and not at the hips.
+	const [a, b] = size === 'big' ? [broad ? 8.8 : 7.4, broad ? 5.6 : 5] : [broad ? 8.2 : 7, 5.2];
+	const waist = broad ? 1.2 : 0;
 	const { shirt } = look;
 	const shirtOf: Cloth = (x, y, z) => {
 		const front = z > 0;
@@ -91,7 +96,7 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 	const body = part();
 	for (let y = hip - 0.5; y < top - 2.5; y += 1.1) {
 		const t = (y - hip) / (top - hip);
-		ball(0, y, 0, a - 1 + t * 1.6, 3, b - 0.4 + t * 0.4, shirtOf, body);
+		ball(0, y, 0, a - 1 - waist + t * (1.6 + waist), 3, b - 0.4 + t * 0.4, shirtOf, body);
 	}
 	ball(0, top - 3, 0, a + 1, 3.2, b, shirtOf, body);
 	if (skirt || shirt === 5) {
@@ -101,7 +106,7 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 			const t = (hip + 1 - y) / (hip + 1 - hem);
 			ball(0, y, swing * t * 0.4, a - 0.4 + t * 3, 1.6, b + t * 2.6, cloth, id, 1.2);
 		}
-	} else ball(0, hip + 0.2, 0, a - 0.4, 2.6, b, look.pants === 3 ? (x) => (Math.abs(x) > wide + 2.4 ? 'stripe' : 'pants') : 'pants', part());
+	} else ball(0, hip + 0.2, 0, a - 0.4 - waist, 2.6, b, look.pants === 3 ? (x) => (Math.abs(x) > wide + 2.4 ? 'stripe' : 'pants') : 'pants', part());
 
 	// Arms: the sleeve ends at the elbow, or at the hand.
 	const long = shirt === 1 || shirt === 2 || shirt === 5 || shirt === 3;
@@ -111,13 +116,13 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 		const elbow = [side * (a + 3.2), top - 4 - (top - hip) * 0.42, z * 0.4 - 0.6];
 		const hand = [side * (a + 3.4), hip + 0.6 + Math.abs(z) * 0.3, z + 0.8];
 		const sleeve: Cloth = shirt === 4 ? 'inner' : shirt === 3 ? (_, y) => (Math.floor((y - hip) / 2.4) % 2 ? 'inner' : 'top') : 'top';
-		const id = line(shoulder, elbow, 3.3, 3, sleeve);
-		line(elbow, hand, long ? 3 : 2.3, long ? 2.9 : 2.1, long ? (shirt === 1 || shirt === 2 ? (_, y) => (y < hand[1] + 2.6 ? 'trim' : 'top') : sleeve) : 'skin', long ? id : part());
+		const id = line(shoulder, elbow, 3.3 + thick * 1.6, 3 + thick, sleeve);
+		line(elbow, hand, (long ? 3 : 2.3) + thick, (long ? 2.9 : 2.1) + thick, long ? (shirt === 1 || shirt === 2 ? (_, y) => (y < hand[1] + 2.6 ? 'trim' : 'top') : sleeve) : 'skin', long ? id : part());
 		ball(hand[0], hand[1] - 2, hand[2], 2.4, 2.6, 2.4, 'skin', part());
 	}
 
 	// Neck, collar and what lies on the shoulders.
-	line([0, top - 3, 0], [0, top + 2, 0], 3.2, 3.2, 'skin');
+	line([0, top - 3, 0], [0, top + 2, 0], broad ? 4.3 : 3.2, broad ? 4.1 : 3.2, 'skin');
 	if (shirt === 2) {
 		const hood = part();
 		for (let i = 0; i <= 12; i++) {
@@ -133,7 +138,7 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 	const y0 = chin + bob + R * 0.86;
 	const head = part();
 	ball(0, y0, 0, R, R * 0.94, R * 0.94, 'skin', head);
-	ball(0, y0 - R * 0.42, R * 0.12, R * 0.78, R * 0.56, R * 0.76, 'skin', head);
+	ball(0, y0 - R * (broad ? 0.46 : 0.42), R * 0.12, R * (broad ? 0.86 : 0.78), R * 0.56, R * 0.76, 'skin', head);
 	for (const side of [-1, 1]) ball(side * R * 0.99, y0 - R * 0.16, -R * 0.05, R * 0.17, R * 0.24, R * 0.2, 'skin', part());
 
 	// In parts of the head: 1 is the edge of it.
@@ -143,14 +148,15 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 	const style = look.hair;
 	if (style) {
 		// All hair on the head, open in the front for the face.
-		const low = { 1: -0.3, 2: -0.34, 3: -0.72, 4: -0.7, 5: -0.3, 6: -0.3, 7: -0.36, 8: -0.4 }[style] ?? 0;
+		const low = { 1: -0.3, 2: -0.34, 3: -0.72, 4: -0.7, 5: -0.3, 6: -0.3, 7: -0.36, 8: -0.4, 9: -0.26, 10: -0.34, 11: -0.34 }[style] ?? 0;
 		const cap = part();
 		const open: Cloth = (x, y, z) => {
 			const [u, v, w] = [x / R, (y - y0) / R, z / R];
-			const back = w < 0.12 ? low : v > 0.36 ? -9 : 9;
+			const back = w < 0.12 ? low : v > (style === 9 ? 0.52 : style === 10 ? 0.46 : 0.36) ? -9 : 9;
 			return v > (w < 0.12 && Math.abs(u) > 0.75 && w > -0.25 ? Math.max(low, style === 3 || style === 4 ? low : -0.42) : back) ? 'hair' : null;
 		};
-		ball(0, y0 + R * 0.07, -R * 0.05, R * 1.13, R * 1.05, R * 1.1, open, cap, 1);
+		const near = style === 9 ? 0.07 : 0;
+		ball(0, y0 + R * 0.07, -R * 0.05, R * (1.13 - near), R * (1.05 - near / 2), R * (1.1 - near), open, cap, style === 9 ? 0.5 : 1);
 		if (style !== 8) {
 			// Bangs.
 			const fringe = part();
@@ -161,7 +167,8 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 				4: [[-0.86, -0.1], [-0.55, 0.16], [-0.2, 0.34], [0.2, 0.34], [0.55, 0.16], [0.86, -0.1]],
 				5: [[-0.84, 0], [-0.5, 0.24], [-0.14, 0.16], [0.22, 0.3], [0.56, 0.24], [0.86, 0]],
 				6: [[-0.8, 0.06], [-0.48, 0.18], [-0.16, 0.24], [0.16, 0.24], [0.48, 0.18], [0.8, 0.06]],
-				7: [[-0.84, 0.02], [-0.5, 0.06], [-0.2, 0.2], [0.14, 0.04], [0.48, 0.2], [0.84, 0.06]]
+				7: [[-0.84, 0.02], [-0.5, 0.06], [-0.2, 0.2], [0.14, 0.04], [0.48, 0.2], [0.84, 0.06]],
+				11: [[-0.88, 0.1], [-0.6, 0.32], [-0.24, 0.16], [0.08, 0.36], [0.5, 0.2], [0.88, 0.16]]
 			}[style] ?? [];
 			const part0 = style === 2 ? 0.5 : style === 1 ? -0.3 : 0;
 			for (const [x, y] of bangs) {
@@ -169,7 +176,10 @@ function shapes(look: TrainerLook, size: Size, step: number, walking: boolean): 
 				lock([part0 + (x - part0) * 0.55, covered ? 0.3 : 0.66, 0.6 * z + 0.12], [x, y, z * 0.98 + 0.06], 0.3, 0.1, fringe);
 			}
 		}
-		if (style === 1 || style === 7) for (const x of [-0.6, -0.2, 0.2, 0.6]) lock([x, -0.1, -0.85], [x * 0.9, -0.52, -0.86], 0.3, 0.12, cap);
+		// The hair stands up at the forehead and goes to the back.
+		if (style === 10 && !covered) for (const x of [-0.66, -0.34, 0, 0.34, 0.66]) lock([x, 0.62, 0.74 - Math.abs(x) * 0.35], [x * 1.05, 1.1 - Math.abs(x) * 0.3, -0.3], 0.26, 0.2);
+		if (style === 11 && !covered) for (const [x, y, z] of [[-0.5, 1.2, 0.3], [0.1, 1.28, 0], [0.62, 1.1, 0.2], [-0.9, 0.8, -0.3], [0.96, 0.7, -0.3], [0, 0.96, -0.8]]) lock([x * 0.6, y * 0.6, z * 0.6], [x, y, z], 0.42, 0.12);
+		if (style === 1 || style === 7 || style === 11) for (const x of [-0.6, -0.2, 0.2, 0.6]) lock([x, -0.1, -0.85], [x * 0.9, -0.52, -0.86], 0.3, 0.12, cap);
 		if (style === 3 || style === 4) for (const side of [-1, 1]) {
 			lock([side * 0.92, 0.3, 0.1], [side * 0.98, -0.62, 0.22], 0.26, 0.2);
 			if (style === 4) lock([side * 0.95, -0.4, 0.16], [side * 0.86, -1.3, 0.28], 0.22, 0.1);
@@ -303,30 +313,39 @@ function face(out: Uint32Array, stuff: Int8Array, part: Int16Array, look: Traine
 		}));
 	const half = w / 2;
 	if (size === 'big') {
-		const eye = ['.bbb.', '.....', '.lll.', 'llill', 'lwdi.', '.wid.', '.wsi.', '..ss.'];
-		const side = ['.bb.', '....', 'lll.', 'lill', 'idw.', 'diw.', 'isw.', 's...'];
+		// The broad face has strong brows and narrow eyes without lashes.
+		const broad = look.body === 1;
+		const eye = broad ? ['bbbb.', 'bbbbb', '.....', '.lll.', '.wil.', '.wdi.', '..i..'] : ['.bbb.', '.....', '.lll.', 'llill', 'lwdi.', '.wid.', '.wsi.', '..ss.'];
+		const side = broad ? ['.bbb', 'bbbb', '....', 'lll.', 'liw.', 'idw.', '.i..'] : ['.bb.', '....', 'lll.', 'lill', 'idw.', 'diw.', 'isw.', 's...'];
 		if (facing === 'down') {
 			stamp(half - 8, cy - 3, eye);
 			stamp(half + 3, cy - 3, eye, true);
-			stamp(half - 9, cy + 5, ['rrr']);
-			stamp(half + 6, cy + 5, ['rrr']);
+			if (!broad) {
+				stamp(half - 9, cy + 5, ['rrr']);
+				stamp(half + 6, cy + 5, ['rrr']);
+			}
 			stamp(half - 1, cy + 4, ['n']);
 			stamp(half - 2, cy + 7, ['nmmn']);
 		} else {
 			const left = facing === 'left';
 			stamp(left ? half - 9 : half + 5, cy - 3, side, !left);
-			stamp(left ? half - 6 : half + 3, cy + 5, ['rrr']);
+			if (!broad) stamp(left ? half - 6 : half + 3, cy + 5, ['rrr']);
 			stamp(left ? half - 9 : half + 7, cy + 7, ['mm']);
 		}
 	} else if (facing === 'down') {
-		stamp(half - 4, cy, ['ll', 'wi', 'wd']);
-		stamp(half + 2, cy, ['ll', 'iw', 'dw']);
-		stamp(half - 5, cy + 3, ['r']);
-		stamp(half + 4, cy + 3, ['r']);
+		if (look.body === 1) {
+			stamp(half - 5, cy - 1, ['bbb', '.ll', '.wd']);
+			stamp(half + 2, cy - 1, ['bbb', 'll.', 'dw.']);
+		} else {
+			stamp(half - 4, cy, ['ll', 'wi', 'wd']);
+			stamp(half + 2, cy, ['ll', 'iw', 'dw']);
+			stamp(half - 5, cy + 3, ['r']);
+			stamp(half + 4, cy + 3, ['r']);
+		}
 		stamp(half - 1, cy + 4, ['nn']);
 	} else {
 		const left = facing === 'left';
-		stamp(left ? half - 5 : half + 3, cy, ['ll', 'iw', 'dw'], !left);
-		stamp(left ? half - 3 : half + 2, cy + 3, ['r']);
+		stamp(left ? half - 5 : half + 3, look.body === 1 ? cy - 1 : cy, look.body === 1 ? ['bb', 'll', 'dw'] : ['ll', 'iw', 'dw'], !left);
+		if (look.body !== 1) stamp(left ? half - 3 : half + 2, cy + 3, ['r']);
 	}
 }

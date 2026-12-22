@@ -21,6 +21,6 @@ internal static class ChangeLookEndpoint
         LookRequest look, ICommandHandler<ChangeLookCommand, Success> handler, CancellationToken cancellationToken) =>
         (await handler.Handle(
             new ChangeLookCommand(new TrainerLook(
-                look.Skin, look.Eyes, look.Hair, look.HairColor, look.Hat, look.Shirt, look.ShirtColor, look.Pants, look.PantsColor, look.Shoes)),
+                look.Body, look.Skin, look.Eyes, look.Hair, look.HairColor, look.Hat, look.Shirt, look.ShirtColor, look.Pants, look.PantsColor, look.Shoes)),
             cancellationToken)).ToNoContent();
 }

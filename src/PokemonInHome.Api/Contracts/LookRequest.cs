@@ -2,6 +2,7 @@ namespace PokemonInHome.Api.Contracts;
 
 public sealed record LookRequest
 {
+    public required int Body { get; init; }
     public required int Skin { get; init; }
     public required int Eyes { get; init; }
     public required int Hair { get; init; }

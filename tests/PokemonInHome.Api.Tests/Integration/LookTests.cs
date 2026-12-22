@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 
 namespace PokemonInHome.Api.Tests.Integration;
 
@@ -7,7 +8,7 @@ public sealed class LookTests(ApiFactory factory)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static object Look(int hair = 3) => new { skin = 1, eyes = 2, hair, hairColor = 4, hat = 2, shirt = 0, shirtColor = 9, pants = 3, pantsColor = 5, shoes = 1 };
+    private static object Look(int hair = 3) => new { body = 1, skin = 1, eyes = 2, hair, hairColor = 4, hat = 2, shirt = 0, shirtColor = 9, pants = 3, pantsColor = 5, shoes = 1 };
 
     private static async Task<JsonElement> Get(TestPlayer player, string path) => await (await player.Client.GetAsync(path, Ct)).ShouldBe(HttpStatusCode.OK);
 
@@ -30,9 +31,21 @@ public sealed class LookTests(ApiFactory factory)
         (await Get(ash, "/api/friends")).EnumerateArray().Single().TryGetProperty("look", out _).ShouldBeFalse();
     }
 
+    [Fact]
+    public async Task A_look_from_before_there_were_two_bodies_still_opens()
+    {
+        using var ash = await factory.CreatePlayerAsync();
+        await (await ash.Client.PutAsJsonAsync("/api/passport/look", Look(), Ct)).ShouldBe(HttpStatusCode.NoContent);
+        await factory.QueryAsync(db => db.Database.ExecuteSqlAsync($"update players set look = look - 'body' where id = {ash.Id}", Ct));
+
+        var look = (await Get(ash, "/api/passport")).GetProperty("look");
+
+        (look.GetProperty("body").GetInt32(), look.GetProperty("hair").GetInt32()).ShouldBe((0, 3));
+    }
+
     [Theory]
     [InlineData(-1)]
-    [InlineData(9)]
+    [InlineData(12)]
     public async Task A_part_that_does_not_exist_is_refused(int hair)
     {
         using var ash = await factory.CreatePlayerAsync();

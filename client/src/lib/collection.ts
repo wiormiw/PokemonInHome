@@ -3,9 +3,9 @@ import type { Region } from './game/land.ts';
 
 export const PAGE = 24;
 
-/** The next Pokémon of the box, after the ones that are here. The pages move when one comes or goes, so the same one can come twice. */
-export async function moreOf(here: Owned[], forBattle = false) {
-	const { items, totalCount } = await api<{ items: Owned[]; totalCount: number }>(`/pokemon?page=${Math.floor(here.length / PAGE) + 1}&pageSize=${PAGE}${forBattle ? '&forBattle=true' : ''}`);
+/** The next Pokémon of my box, or of the box of a trainer, after the ones that are here. The pages move when one comes or goes, so the same one can come twice. */
+export async function moreOf(here: Owned[], { forBattle = false, trainer = '' } = {}) {
+	const { items, totalCount } = await api<{ items: Owned[]; totalCount: number }>(`${trainer && `/players/${encodeURIComponent(trainer)}`}/pokemon?page=${Math.floor(here.length / PAGE) + 1}&pageSize=${PAGE}${forBattle ? '&forBattle=true' : ''}`);
 	const known = new Set(here.map((one) => one.id));
 	return { items: [...here, ...items.filter((one) => !known.has(one.id))], total: totalCount };
 }
@@ -16,6 +16,15 @@ export async function release(id: string) {
 		await api(`/pokemon/${id}`, undefined, 'DELETE');
 	} catch (error) {
 		if (!(error instanceof ApiError && error.status === 404)) throw error;
+	}
+}
+
+/** Asks the owner of `requested` for a trade. An offer that is there already was sent before, and only the answer was lost. */
+export async function offer(offeredPokemonId: string, requestedPokemonId: string) {
+	try {
+		await api('/trades', { offeredPokemonId, requestedPokemonId });
+	} catch (error) {
+		if (!(error instanceof ApiError && error.code === 'trade.already_offered')) throw error;
 	}
 }
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Owned, Species } from '#lib/api.ts';
-import { closedBy, moreOf, PAGE, release } from '#lib/collection.ts';
+import { closedBy, moreOf, offer, PAGE, release } from '#lib/collection.ts';
 
 const pokemon = (from: number, many: number) => Array.from({ length: many }, (_, i) => ({ id: `${from + i}` }) as Owned);
 const answers = (...list: (Response | 'lost')[]) => {
@@ -39,6 +39,21 @@ describe('the box', () => {
 	it('says why a Pokémon cannot go', async () => {
 		answers(new Response('{"code":"pokemon.in_battle"}', { status: 409 }));
 		await expect(release('a')).rejects.toMatchObject({ code: 'pokemon.in_battle' });
+	});
+});
+
+describe('a trade', () => {
+	it('looks into the box of a friend, whatever the name is', async () => {
+		const fetch = answers(Response.json({ items: pokemon(0, 3), totalCount: 3 }));
+		await moreOf([], { trainer: 'Mr. M/é' });
+		expect(fetch.mock.calls[0][0]).toBe(`/api/players/Mr.%20M%2F%C3%A9/pokemon?page=1&pageSize=${PAGE}`);
+	});
+
+	it('counts an offer that is there already as sent, because the first answer can be lost', async () => {
+		answers('lost', new Response('{"code":"trade.already_offered"}', { status: 409 }), new Response('{"code":"trade.too_many_open"}', { status: 409 }));
+		await expect(offer('a', 'b')).rejects.toMatchObject({ status: 0 });
+		await expect(offer('a', 'b')).resolves.toBeUndefined();
+		await expect(offer('a', 'b')).rejects.toMatchObject({ code: 'trade.too_many_open' });
 	});
 });
 

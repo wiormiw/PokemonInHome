@@ -1,5 +1,5 @@
 // A second trainer for playing alone, only for a game on this computer: `pnpm rival [your trainer name]`.
-// It stays online, says yes to each friend and each challenge, fights, and asks for one more battle when it lost.
+// It stays online, says yes to each friend, trade and challenge, fights, offers one trade back, and asks for one more battle when it lost.
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 
 const GAME = process.env.GAME ?? 'http://localhost:5080';
@@ -67,6 +67,7 @@ async function look() {
 		try {
 			for (const one of await get<Friend[]>('/friends'))
 				if (one.state === 'AskedYou' && (await call('/friends', { trainerName: one.trainerName })).ok) log(`Friends with ${one.trainerName}`);
+			for (const one of (await get<{ open: { id: string; proposer: string; recipient: string }[] }>('/trades')).open) if (one.recipient === NAME) await trade(one);
 			const { open, finished } = await get<{ open: { id: string; state: string; opponent: string; challenger: string }[]; finished: { id: string }[] }>('/battles');
 			for (const { id, state, opponent, challenger } of open) {
 				if (state === 'Active') await fight(id);
@@ -82,6 +83,17 @@ async function look() {
 		}
 	}
 	busy = false;
+}
+
+/** Says yes, and then asks for one trade itself, so both sides can be tried. Its own offers do not come here. */
+async function trade({ id, proposer }: { id: string; proposer: string }) {
+	await sleep(1500);
+	if (!(await call(`/trades/${id}/accept`)).ok) return;
+	log(`Traded with ${proposer}`);
+	const theirs = (await get<{ items: { id: string }[] }>(`/players/${encodeURIComponent(proposer)}/pokemon?pageSize=20`)).items;
+	const [mine] = await team();
+	const one = theirs[Math.floor(Math.random() * theirs.length)];
+	if (one && (await call('/trades', { offeredPokemonId: mine, requestedPokemonId: one.id })).ok) log(`Offered ${proposer} a trade`);
 }
 
 async function fight(id: string) {
@@ -109,8 +121,8 @@ await signIn();
 await fillTeam();
 for (const { id } of (await get<{ finished: { id: string }[] }>('/battles')).finished) over.add(id);
 const line = new HubConnectionBuilder().withUrl(`${GAME}/hubs/game`, { accessTokenFactory: () => token }).withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => 3000 }).configureLogging(LogLevel.None).build();
-for (const name of ['FriendsChanged', 'BattleChallenged', 'BattleChanged']) line.on(name, () => void look());
-for (const name of ['PokedexChanged', 'FeedChanged', 'ChatChanged', 'TradeOffered', 'TradeCompleted', 'TradeClosed', 'GiftReceived']) line.on(name, () => {});
+for (const name of ['FriendsChanged', 'BattleChallenged', 'BattleChanged', 'TradeOffered']) line.on(name, () => void look());
+for (const name of ['PokedexChanged', 'FeedChanged', 'ChatChanged', 'TradeCompleted', 'TradeClosed', 'GiftReceived']) line.on(name, () => {});
 line.onreconnected(() => void look());
 await line.start();
 log('The rival is online');

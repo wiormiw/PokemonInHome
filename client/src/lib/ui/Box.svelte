@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { api, type Owned, post } from '#lib/api.ts';
 	import { moreOf, release } from '#lib/collection.ts';
-	import type { Game } from '#lib/game/game.svelte.ts';
+	import { called as calledBy, type Game } from '#lib/game/game.svelte.ts';
 	import { lawn } from '#lib/game/ground.ts';
 	import { longDate, spacedCode } from '#lib/game/kinds.ts';
 	import { timeNow } from '#lib/game/light.ts';
@@ -23,7 +23,7 @@
 	let head: HTMLHeadingElement;
 
 	const kind = (of: Owned) => game.species.get(of.speciesId)?.name ?? 'Pokémon';
-	const called = (of: Owned) => of.nickname ?? kind(of);
+	const called = (of: Owned) => calledBy(game, of);
 	const level = (of: Owned) => `${of.isShiny ? 'Shiny, level' : 'Level'} ${of.level}`;
 	const count = $derived(total === undefined ? 'Calling everybody' : total ? `${total} Pokémon live here. There is always room for one more` : 'Nobody lives here yet. Go and catch the first one');
 	const about = (of: Owned) =>

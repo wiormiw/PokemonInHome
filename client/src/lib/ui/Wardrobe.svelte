@@ -11,6 +11,7 @@
 	const CLOTH = ['Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink', 'Cream', 'Black'];
 	/** From top to bottom. The rows with names are colors, and the names are for people who do not see them. */
 	const ROWS: { part: Part; title: string; names?: string[] }[] = [
+		{ part: 'body', title: 'Body' },
 		{ part: 'hair', title: 'Hair' },
 		{ part: 'hairColor', title: 'Hair color', names: ['Black', 'Brown', 'Light brown', 'Gold', 'Blond', 'Red', 'Orange', 'Pink', 'Purple', 'Blue', 'Green', 'White'] },
 		{ part: 'hat', title: 'Hat' },
@@ -53,7 +54,7 @@
 		// Later, so the mirror and the button answer first on a slow phone.
 		const soon = setTimeout(() => {
 			const c = pen(canvas);
-			if (part === 'hair' || part === 'hat') return drawFace(c, one);
+			if (part === 'body' || part === 'hair' || part === 'hat') return drawFace(c, one);
 			c.clearRect(0, 0, FACE, FACE);
 			drawTrainer(c, one, FACE / 2, FACE - 1, { size: 'big' });
 		});
@@ -96,7 +97,7 @@
 						<label title={name}>
 							<input type="radio" name={part} value={i} checked={look[part] === i} onchange={() => (look = { ...look, [part]: i })} aria-label={name} />
 							{#if names}<span style:background={value}></span>
-							{:else}<canvas width={FACE} height={FACE} aria-hidden="true" {@attach (canvas) => show(canvas, { ...look, [part]: i }, part)}></canvas>{/if}
+							{:else}<canvas width={FACE} height={FACE} aria-hidden="true" {@attach (canvas) => show(canvas, { ...look, ...(part === 'hair' && { hat: 0 }), [part]: i }, part)}></canvas>{/if}
 						</label>
 					{/each}
 				</div>

@@ -2,7 +2,7 @@ import type { Place, Region } from '#lib/game/land.ts';
 
 // The answers of the server, by hand from its contracts. A field without a value is not in the JSON.
 /** Places in the lists of game/tailor.ts. Without one the trainer did not choose yet. */
-export type TrainerLook = { skin: number; eyes: number; hair: number; hairColor: number; hat: number; shirt: number; shirtColor: number; pants: number; pantsColor: number; shoes: number };
+export type TrainerLook = { body: number; skin: number; eyes: number; hair: number; hairColor: number; hat: number; shirt: number; shirtColor: number; pants: number; pantsColor: number; shoes: number };
 export type Passport = { trainerId: number; trainerName: string; hometown: Region; region: Region; openRegions: Region[]; canOpenRegion: boolean; look?: TrainerLook };
 /** A legend has no place. */
 export type Species = { id: number; name: string; captureRate: number; region: Region; place?: Place };
@@ -15,6 +15,11 @@ export type Card = {
 };
 
 export type Friend = { trainerName: string; trainerId: number; state: 'Friend' | 'Asked' | 'AskedYou'; isOnline: boolean; look?: TrainerLook };
+/** What a trade shows of a Pokémon. One from a box fits too. */
+export type TradePokemon = Pick<Owned, 'id' | 'speciesId' | 'level' | 'isShiny' | 'nickname'>;
+export type Trade = { id: string; proposer: string; recipient: string; state: 'Open' | 'Accepted' | 'Rejected' | 'Cancelled'; offered: TradePokemon; requested: TradePokemon };
+/** Newest first. Closed has the last 20. */
+export type Trades = { open: Trade[]; closed: Trade[] };
 type BattleState = 'Pending' | 'Active' | 'Finished' | 'Declined' | 'Expired';
 export type BattleSummary = { id: string; state: BattleState; challenger: string; opponent: string };
 type TeamMember = { speciesId: number; isShiny: boolean; hasFainted: boolean };

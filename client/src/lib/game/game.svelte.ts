@@ -1,4 +1,4 @@
-import { api, ApiError, type BattleRecord, type BattleSummary, type Encounter, explain, type Friend, type Passport, type Pokedex, post, type Species, type TrainerLook } from '#lib/api.ts';
+import { api, ApiError, type BattleRecord, type BattleSummary, type Encounter, explain, type Friend, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
 import { active, look, settle, type Throw, throwBall } from '#lib/encounters.ts';
 import { listen } from '#lib/live.ts';
 import type { Prize } from './card.ts';
@@ -13,7 +13,7 @@ import { lookOf } from './trainer.ts';
 import { compass, TILE, Walk, type Way } from './walk.ts';
 
 type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost' | 'battle';
-type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles' | 'look';
+type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles' | 'look' | 'trades';
 type Foe = Encounter & { name: string; isLegend: boolean; isRare: boolean };
 type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasElement; front: HTMLCanvasElement; wild: HTMLImageElement; ball: HTMLElement; bubble: HTMLElement };
 /** What stays on the device. Everything else comes from the server. `known` is the last Pokémon that was met. */
@@ -36,6 +36,9 @@ const WAITING: [number, string][] = [
 ];
 const GIFT = 'A friend gave you a Pokémon. It is in your box';
 const GROWS_AGAIN = 10_000;
+
+/** The nickname, or the name of the kind. */
+export const called = (game: Game, one: TradePokemon) => one.nickname ?? game.species.get(one.speciesId)?.name ?? 'Pokémon';
 
 /** The whole game on one screen: walk, bump, throw, catch. Only the server decides, and waiting stays inside the world. */
 export class Game {
@@ -64,12 +67,17 @@ export class Game {
 	/** The challenges and the battle that are open. */
 	battles = $state.raw<BattleSummary[]>([]);
 	record = $state.raw<BattleRecord>();
+	trades = $state.raw<Trades>();
+	/** What the trade screen starts with: a friend for a new trade, or an open one. */
+	deal: { who?: string; id?: string } = {};
 	/** The battle on the screen. */
 	fight = $state<string>();
 	/** Goes up when something happened in a battle. */
 	battleNews = $state(0);
 	/** The challenges that wait for me. */
 	calls = $derived(this.battles.filter((one) => one.state === 'Pending' && one.opponent === this.passport?.trainerName));
+	/** The trades that wait for me. */
+	offers = $derived(this.trades?.open.filter((one) => one.recipient === this.passport?.trainerName) ?? []);
 	prize = $state.raw<Prize>();
 	/** The color of words that stand on the scene. */
 	ink = $state('#eaf4f0');
@@ -148,7 +156,7 @@ export class Game {
 			this.caught.clear();
 			this.learn();
 			this.hangUp?.();
-			this.hangUp = listen({ PokedexChanged: this.reread, GiftReceived: this.gifted, FriendsChanged: this.reread, BattleChallenged: this.reread, BattleChanged: this.battleMoved }, this.battleMoved);
+			this.hangUp = listen({ PokedexChanged: this.reread, GiftReceived: this.gifted, FriendsChanged: this.reread, BattleChallenged: this.reread, BattleChanged: this.battleMoved, TradeOffered: this.reread, TradeCompleted: this.reread, TradeClosed: this.reread }, this.battleMoved);
 			this.reread();
 			const kept = this.kept();
 			this.known = kept?.known;
@@ -216,8 +224,9 @@ export class Game {
 
 	// ---------- Passport, box and Pokédex ----------
 
-	openDialog(dialog: Dialog) {
+	openDialog(dialog: Dialog, deal: typeof this.deal = {}) {
 		if (this.mode !== 'walk') return;
+		this.deal = deal;
 		this.stopWalking();
 		if (dialog === 'box') this.gift = false;
 		this.dialog = dialog;
@@ -262,18 +271,32 @@ export class Game {
 		if (!this.fight) this.reread();
 	};
 
-	/** The friends, their questions, and the battles. */
+	/** An answered trade is off the list at once. The next reading brings it back as a closed one. */
+	forgetTrade(id: string) {
+		if (this.trades) this.trades = { ...this.trades, open: this.trades.open.filter((one) => one.id !== id) };
+	}
+
+	/** The friends, their questions, the battles and the trades. */
 	private async callFriends() {
 		const mine = ++this.meeting;
-		const [friends, record] = await Promise.all([api<Friend[]>('/friends'), api<BattleRecord>('/battles')]);
+		const [friends, record, trades] = await Promise.all([api<Friend[]>('/friends'), api<BattleRecord>('/battles'), api<Trades>('/trades')]);
 		if (mine !== this.meeting) return;
-		const known = new Set([...this.calls.map((one) => one.id), ...this.asking().map((one) => one.trainerName)]);
+		const known = new Set([...this.calls.map((one) => one.id), ...this.asking().map((one) => one.trainerName), ...this.offers.map((one) => one.id)]);
+		// Only a trade that was open a moment ago is news.
+		const sent = new Set(this.trades?.open.map((one) => one.id));
 		this.friends = friends;
 		this.battles = record.open;
 		this.record = record;
+		this.trades = trades;
 		const call = this.calls.find((one) => !known.has(one.id));
 		const question = this.asking().find((one) => !known.has(one.trainerName));
-		if (this.mode === 'walk' && (call || question)) this.whisper(call ? `${call.challenger} wants to fight with you` : `${question!.trainerName} wants to know you`);
+		const offer = this.offers.find((one) => !known.has(one.id));
+		const done = trades.closed.find((one) => one.state === 'Accepted' && one.proposer === this.passport?.trainerName && sent.has(one.id));
+		const news = call ? `${call.challenger} wants to fight with you`
+			: question ? `${question.trainerName} wants to know you`
+			: offer ? `${offer.proposer} wants to trade with you`
+			: done ? `${done.recipient} said yes. ${called(this, done.requested)} is in your box` : '';
+		if (this.mode === 'walk' && news) this.whisper(news);
 		this.enterFight();
 	}
 
@@ -283,7 +306,7 @@ export class Game {
 
 	/** Somebody waits for an answer. */
 	get isAsked() {
-		return this.calls.length + this.asking().length > 0;
+		return this.calls.length + this.asking().length + this.offers.length > 0;
 	}
 
 	/** A battle that runs has 60 seconds for a turn, so it opens by itself. A catch comes first. */
@@ -349,6 +372,7 @@ export class Game {
 		this.friends = [];
 		this.battles = [];
 		this.record = undefined;
+		this.trades = undefined;
 		this.fight = undefined;
 		this.hangUp?.();
 		this.dialog = null;

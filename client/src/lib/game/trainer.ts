@@ -5,7 +5,16 @@ import { type Facing, PARTS, sew, type Size, SIZES } from './tailor.ts';
 export type Part = keyof TrainerLook;
 const PART_NAMES = Object.keys(PARTS) as Part[];
 
-const anyLook = (luck: (i: number) => number) => Object.fromEntries(PART_NAMES.map((part, i) => [part, Math.floor(luck(i) * PARTS[part].length)])) as TrainerLook;
+/** Only for a look that nobody chose. In the wardrobe everybody can wear everything. */
+const BROAD: Partial<Record<Part, number[]>> = { hair: [1, 2, 7, 8, 9, 10, 11], pants: [0, 1, 3] };
+const SLIM: Partial<Record<Part, number[]>> = { hair: [1, 2, 3, 4, 5, 6, 8, 11] };
+function anyLook(luck: (i: number) => number) {
+	const usual = luck(0) < 0.5 ? SLIM : BROAD;
+	return Object.fromEntries(PART_NAMES.map((part, i) => {
+		const from = usual[part] ?? PARTS[part].map((_, at) => at);
+		return [part, from[Math.floor(luck(i) * from.length)]];
+	})) as TrainerLook;
+}
 export const randomLook = () => anyLook(Math.random);
 /** Who did not choose gets a look from their number, always the same one. */
 export const lookOf = (trainer?: { trainerId: number; look?: TrainerLook }): TrainerLook => trainer?.look ?? anyLook((i) => hash((trainer?.trainerId ?? 7) % 9973, i + 1));

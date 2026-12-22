@@ -36,7 +36,7 @@ A trainer chooses a hometown: Kanto, Johto or Hoenn. Each region has its own map
 
 - **Deep water:** walk on from the shallow water and you sit in a little boat. No item is needed. The levels are the danger.
 - **Cave:** a dark mouth in the mountain. You go in, and it is a map of its own with only the light of your lamp. Daylight falls in at the way out, and a **Way out** button walks there.
-- **Trainer:** after signing up everybody stands in front of the wardrobe: skin, eyes, hair, hat, top, trousers, shoes and their colors. "Change" in the passport opens it again. Friends see the look in their list and in the battle room. Who did not choose gets a look from their trainer ID.
+- **Trainer:** after signing up everybody stands in front of the wardrobe: a slim or a broad body, skin, eyes, hair, hat, top, trousers, shoes and their colors. "Change" in the passport opens it again. Friends see the look in their list and in the battle room. Who did not choose gets a look from their trainer ID.
 - **Passport:** trainer ID, name, hometown and one stamp for each region. When more than half of each open region is caught, one more can be opened. The way back is free.
 - **Pokédex:** one for each region, and "World" for all 386.
 
@@ -94,7 +94,7 @@ The device keeps the spot on the map (`localStorage`), so a closed tab opens aga
 
 The map is the first screen. **Passport**, **Box**, **Pokédex** and **Friends** open over it from the bottom.
 
-Nothing covers the trainer. The place and its count are a small sign in the corner. Words are a bubble over the head of the trainer, and go away when they are read. The menu is a row of pixel icons, with a yellow square when there is news. The compass points to the nearest sound, or to the lights of a legend, and a tap goes there. On a keyboard: P, B, K and F for the screens, C for the compass, O for the way out of the cave. At the edge of the map the camera goes on, so the trainer stays between the sign and the menu.
+Nothing covers the trainer. The place and its count are a small sign in the corner. Words are a bubble over the head of the trainer, and go away when they are read. The menu is a row of pixel icons, with a yellow square when there is news. The compass points to the nearest sound, or to the lights of a legend, and a tap goes there. On a keyboard: P, B, K, F, L (battle log) and T (trades) for the screens, C for the compass, O for the way out of the cave. At the edge of the map the camera goes on, so the trainer stays between the sign and the menu.
 
 1. **Map:** walk, bump, throw, catch. Each place has its own scene for the encounter.
 2. **Catch card:** the Pokémon in the light in which it was caught. The frame tells the kind: green for a common one, silver for a rare one, gold for a legend, five colors for a shiny one. Trainer name, trainer ID and a code are on it. "Save picture" gives an image of 1080 x 1350 to share. **The proof is not the picture but the code:** `/card/{code}` in the client opens without an account and shows what the server knows. A wrong code says "Not from this game".
@@ -102,8 +102,9 @@ Nothing covers the trainer. The place and its count are a small sign in the corn
 4. **Box:** a small garden where every caught Pokémon lives, newest first, also many of one species. One of them has its nickname, gift, trade and release. Release asks first, because it is final. The last one cannot leave.
 5. **Pokédex:** one place for each species: number, shadow when seen, color when caught.
 6. **Friends:** known trainers, questions, news. A gift, trade or challenge that arrives live shows up on any screen.
-7. **Battle room:** both trainers and one Pokémon on each side, two or three attacks and a switch. The turn plays back step by step from `lastTurn`.
-8. **Sign in:** a small panel over the living scene, after "Let's go". Then the hometown.
+7. **Trades:** from a friend, also when they are not online: first one of theirs, then one of mine, then both side by side. An offer for me shows the same two cards before the yes, because a trade is final. What is new for the Pokédex says so.
+8. **Battle room:** both trainers and one Pokémon on each side, two or three attacks and a switch. The turn plays back step by step from `lastTurn`.
+9. **Sign in:** a small panel over the living scene, after "Let's go". Then the hometown.
 
 On a desktop the world fills the window and the controls stay in one narrow column.
 
@@ -120,7 +121,7 @@ On a desktop the world fills the window and the controls stay in one narrow colu
 
 1. Map, encounter, catch card, sign in and hometown. Playable on the web. **Done.**
 2. Passport, box, Pokédex, live messages. **Done.**
-3. Friends, news, gifts, trades and chat. The list of friends with questions and challenges is **done**.
+3. Friends, news, gifts, trades and chat. The list of friends with questions and challenges is **done**, and so are trades.
 4. Battle room. **Done.**
 5. Before it goes on a server for everybody: email confirmation and password reset, and the rest of "Before production" in the README.
 6. Mobile app from the same code.

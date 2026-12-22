@@ -8,6 +8,7 @@ internal sealed class ChangeLookCommandValidator : AbstractValidator<ChangeLookC
 {
     public ChangeLookCommandValidator()
     {
+        Part(command => command.Look.Body, TrainerLook.Bodies);
         Part(command => command.Look.Skin, TrainerLook.Skins);
         Part(command => command.Look.Eyes, TrainerLook.EyeColors);
         Part(command => command.Look.Hair, TrainerLook.Hairs);
