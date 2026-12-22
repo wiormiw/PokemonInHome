@@ -44,7 +44,8 @@ describe('what plays now', () => {
 
 	it('goes slowly from place to place and back, and fast into a meeting', () => {
 		// The first one ends before the second one starts.
-		for (const [from, to] of [['road', 'sea'], ['joy', 'road'], ['cave', 'road'], ['legend', 'forest'], ['road', 'omen']] as const) expect(fadesOf(from, to), `${from} to ${to}`).toEqual({ out: 2, wait: 2, come: 1.8 });
+		for (const [from, to] of [['road', 'sea'], ['cave', 'road'], ['road', 'omen']] as const) expect(fadesOf(from, to), `${from} to ${to}`).toEqual({ out: 2, wait: 2, come: 1.8 });
+		for (const from of ['joy', 'hush', 'common', 'legend'] as const) expect(fadesOf(from, 'forest'), from).toEqual({ out: 1, wait: 0.8, come: 1.2 });
 		for (const [from, to] of [['road', 'hush'], ['hush', 'common'], ['omen', 'legend'], ['town', 'rare']] as const) expect(fadesOf(from, to).wait, `${from} to ${to}`).toBeLessThan(1);
 	});
 

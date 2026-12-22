@@ -2,7 +2,7 @@ import { type Effect, EFFECTS, sound } from './effects.ts';
 import { drumsAt, fadesOf, notesOf, pitch, type Song, SONGS, type Tune } from './song.ts';
 
 const KEPT = 'pokemon-in-home:sound';
-const LOUD = 0.55;
+export const LOUD = 0.55;
 const hertz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 export const barOf = ({ tempo }: Song) => 240 / tempo;
 
@@ -185,30 +185,26 @@ export class Radio {
 	private change(ctx: AudioContext, tune: Tune) {
 		const now = ctx.currentTime;
 		const { out, wait, come } = fadesOf(this.tune, tune);
-		const old = this.tune && this.decks.get(this.tune);
 		this.tune = tune;
 
-		let start = now + Math.max(0.05, wait);
-		if (old && !old.quietAt) {
-			// The last sound is a whole beat, and the new song starts right after it.
-			const beat = barOf(old.song) / 4;
-			const end = wait < out ? now + out : old.next - Math.floor((old.next - now - out) / beat) * beat;
-			old.quietAt = end;
-			this.fade(old, 0, now, end - now);
-			if (wait >= out) start = end;
+		// All of them, and not only the last one: many short meetings leave more than one song behind.
+		for (const [name, deck] of this.decks) {
+			if (name === tune || (deck.quietAt && deck.quietAt <= now + out)) continue;
+			deck.quietAt = now + out;
+			this.fade(deck, 0, now, out);
 		}
 
-		// Somebody who turns around at the edge of the forest hears the same song come back.
-		let deck = this.decks.get(tune);
-		if (deck && !deck.song.builds) {
-			deck.quietAt = undefined;
-			return this.fade(deck, LOUD, now, 1);
+		// A song that still goes out turns around. A new start would cut it.
+		const here = this.decks.get(tune);
+		if (here) {
+			here.quietAt = undefined;
+			return this.fade(here, LOUD, now, come);
 		}
-		deck?.volume.disconnect();
 		const song: Song = SONGS[tune];
+		const start = now + Math.max(0.05, wait);
 		const volume = new GainNode(ctx, { gain: 0 });
 		volume.connect(this.music.node!);
-		deck = { song, volume, write: band(ctx, volume, song), bar: song.builds ? 0 : (this.bars.get(tune) ?? 0), next: start, played: 0, fade: { from: 0, to: 0, at: 0, long: 1 } };
+		const deck: Deck = { song, volume, write: band(ctx, volume, song), bar: song.builds ? 0 : (this.bars.get(tune) ?? 0), next: start, played: 0, fade: { from: 0, to: 0, at: 0, long: 1 } };
 		this.decks.set(tune, deck);
 		this.fade(deck, LOUD, start, come);
 	}

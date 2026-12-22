@@ -1,5 +1,5 @@
 /** One small sound: a tone from one height to another in hertz, or noise above a height. The times are in seconds. */
-type Blip = { wave: 'square' | 'triangle' | 'sine' | 'noise'; from: number; to?: number; at?: number; long: number; loud: number };
+type Blip = { wave: 'square' | 'triangle' | 'sine' | 'noise'; from: number; to?: number; at?: number; rise?: number; long: number; loud: number };
 /** Short notes, one after another. */
 const run = (wave: 'square' | 'triangle' | 'sine', each: number, loud: number, ...heights: number[]): Blip[] =>
 	heights.map((from, i) => ({ wave, from, at: i * each, long: i === heights.length - 1 ? each * 4 : each * 1.2, loud }));
@@ -22,17 +22,15 @@ export const EFFECTS = {
 	legend: [{ wave: 'triangle', from: 130, to: 36, long: 1.1, loud: 0.4 }, { wave: 'noise', from: 600, long: 0.8, loud: 0.12 }],
 	sparkle: run('sine', 0.06, 0.07, 1568, 1976, 2349, 3136),
 
-	/** The horn of the boat two times, and waves along its side. A trip takes 4 seconds. */
+	/** A far horn, and waves along the side of the boat. A trip takes 4 seconds, and nothing in it starts at once. */
 	boat: [
-		...[0.1, 0.75].flatMap((at) => [110, 165].map((from) => ({ wave: 'square' as const, from, to: from * 0.96, at, long: at < 0.5 ? 0.7 : 1.6, loud: 0.07 }))),
-		...[0.3, 1.2, 2.1, 3].map((at) => ({ wave: 'noise' as const, from: 700, at, long: 0.9, loud: 0.05 }))
+		...[110, 165].map((from) => ({ wave: 'triangle' as const, from, to: from * 0.97, at: 0.3, rise: 0.5, long: 2.2, loud: 0.028 })),
+		...[0, 1, 2].map((at) => ({ wave: 'noise' as const, from: 900, at, rise: 0.8, long: 2, loud: 0.014 }))
 	],
-	/** Two notes in the cabin, and an engine that goes faster and faster. */
+	/** An engine far under the seat, and the air outside. */
 	plane: [
-		{ wave: 'sine', from: 659, at: 0.05, long: 0.6, loud: 0.09 },
-		{ wave: 'sine', from: 523, at: 0.35, long: 0.9, loud: 0.09 },
-		...Array.from({ length: 30 }, (_, i) => ({ wave: 'triangle' as const, from: 70 + i * 3, at: 0.2 + i * 0.12, long: 0.2, loud: 0.13 })),
-		{ wave: 'noise', from: 1200, at: 0.5, long: 3.3, loud: 0.05 }
+		...[82, 123].map((from) => ({ wave: 'triangle' as const, from, to: from * 1.4, rise: 1.4, long: 4, loud: 0.028 })),
+		{ wave: 'noise', from: 1400, rise: 1.6, long: 4, loud: 0.014 }
 	],
 
 	throw: [{ wave: 'square', from: 280, to: 950, long: 0.3, loud: 0.05 }, { wave: 'noise', from: 1800, long: 0.25, loud: 0.03 }],
@@ -59,11 +57,11 @@ export const stepOn = (kind: string, place: string): Effect =>
 	kind === 'shallow' || kind === 'deep' ? 'splash' : place === 'Cave' || place === 'Mountain' ? 'stone' : kind === 'road' || place === 'Town' || place === 'Shore' ? 'road' : 'grass';
 
 export function sound(ctx: BaseAudioContext, out: AudioNode, blips: Blip[], higher = 1) {
-	for (const { wave, from, to = from, at = 0, long, loud } of blips) {
+	for (const { wave, from, to = from, at = 0, rise = 0.005, long, loud } of blips) {
 		const start = ctx.currentTime + at;
 		const gain = new GainNode(ctx, { gain: 0 });
 		gain.gain.setValueAtTime(0, start);
-		gain.gain.linearRampToValueAtTime(loud, start + 0.005);
+		gain.gain.linearRampToValueAtTime(loud, start + rise);
 		gain.gain.exponentialRampToValueAtTime(0.0008, start + long);
 		gain.connect(out);
 		let source: AudioScheduledSourceNode;

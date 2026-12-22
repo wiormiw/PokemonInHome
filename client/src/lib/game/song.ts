@@ -115,6 +115,8 @@ export function fadesOf(from: Tune | undefined, to: Tune): { out: number; wait: 
 	if (to === 'joy') return { out: 0.6, wait: 0.9, come: 0.4 };
 	if (to === 'hush') return { out: 0.7, wait: 0.25, come: 0.5 };
 	if (MEETINGS.includes(to)) return from === 'hush' || from === 'omen' ? { out: 0.5, wait: 0, come: 0.3 } : { out: 0.8, wait: 0.7, come: 0.5 };
+	// The way back from a meeting is short, or the next one comes before the song of the place is there.
+	if (from === 'hush' || from === 'joy' || MEETINGS.includes(from!)) return { out: 1, wait: 0.8, come: 1.2 };
 	// Two songs in two keys at once sound wrong, so the first one ends before the second one starts.
 	return from ? { out: 2, wait: 2, come: 1.8 } : { out: 0, wait: 0, come: 1.8 };
 }

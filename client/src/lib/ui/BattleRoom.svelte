@@ -132,7 +132,7 @@
 		if (next.state === 'Finished') {
 			phase = 'over';
 			const won = next.winner === me;
-			game.sound(won ? 'won' : 'lost');
+			game.decide(won);
 			if (won) room.burst(0, 60, '#ffd23f');
 			if (!next.winner) say('Nobody won', 'You were both too good, or both too slow');
 			else if (won) say('You won', ended ? `${its.trainer} left, or was too slow` : 'What a fight');

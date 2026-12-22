@@ -62,7 +62,9 @@ export class Game {
 	go = $state("Let's go");
 	second = $state('');
 	onMap = $state(false);
-	private readonly radio = new Radio(() => tuneOf({ place: this.voyage ? 'Sea' : this.here, isInCave: this.inCave, isInBattle: !!this.fight, isBumping: this.mode === 'bump', isOmen: this.drama === 'omen' || (this.onMap && this.lights), isCaught: this.drama === 'joy', foe: typeof this.drama === 'string' ? undefined : this.drama }));
+	private readonly radio = new Radio(() => tuneOf({ place: this.here, isInCave: this.inCave, isInBattle: !!this.fight && !this.isDecided, isBumping: this.mode === 'bump', isOmen: this.drama === 'omen' || (this.onMap && this.lights), isCaught: this.drama === 'joy', foe: typeof this.drama === 'string' ? undefined : this.drama }));
+	/** The battle on the screen has its end, and the player still reads it. */
+	private isDecided = false;
 	/** What the music is about, more than the place: a legend that comes, or the Pokémon that stands there. */
 	private drama?: 'omen' | 'joy' | Foe;
 	volume = $state.raw(readVolume());
@@ -489,7 +491,15 @@ export class Game {
 		this.hold();
 		this.mode = 'battle';
 		this.dialog = null;
+		this.isDecided = false;
 		this.fight = active.id;
+	}
+
+	/** The song of the battle ends with the battle, and not when the player leaves the room. */
+	decide(hasWon: boolean) {
+		this.isDecided = true;
+		if (hasWon) this.drama = 'joy';
+		this.sound(hasWon ? 'won' : 'lost');
 	}
 
 	endFight(line: string) {
