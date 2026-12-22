@@ -1,15 +1,11 @@
 using Microsoft.EntityFrameworkCore;
-using PokemonInHome.Application.TodoLists;
-using PokemonInHome.Domain.TodoLists;
 using PokemonInHome.Infrastructure.Health;
 using PokemonInHome.Infrastructure.Outbox;
 using PokemonInHome.Infrastructure.Persistence.Interceptors;
-using PokemonInHome.Infrastructure.Persistence.Queries;
-using PokemonInHome.Infrastructure.Persistence.Repositories;
 
 namespace PokemonInHome.Infrastructure.Persistence;
 
-/// <summary>The PostgreSQL database: the context, the ports it implements, the outbox, the health check, and the migrations.</summary>
+/// <summary>The PostgreSQL database: the context, the outbox, the health check, and the migrations.</summary>
 public static class PersistenceRegistration
 {
     /// <summary>The name of the connection string. It must be the same as the database resource name in the AppHost.</summary>
@@ -25,15 +21,15 @@ public static class PersistenceRegistration
         // No EnableRetryOnFailure: the outbox processor starts its own transactions, and a retrying
         // execution strategy refuses those. Retry at one layer only (tip 15.05).
         builder.Services.AddDbContext<AppDbContext>((provider, options) => options
-            .UseNpgsql(connectionString)
+            .UseNpgsql(connectionString, npgsql => npgsql.ConfigureDataSource(source => source.ConfigureTracing(tracing =>
+                // Do not trace the outbox poll. It comes every second and hides the real requests.
+                tracing.ConfigureCommandFilter(command => !command.CommandText.Contains("FOR UPDATE SKIP LOCKED", StringComparison.Ordinal)))))
             .AddInterceptors(
                 provider.GetRequiredService<AuditableEntityInterceptor>(),
                 provider.GetRequiredService<OutboxInterceptor>()));
 
-        // The ports of the Application and the Domain.
+        // The use cases take the plain DbContext: it is the unit of work and the repository.
         builder.Services.AddScoped<DbContext>(provider => provider.GetRequiredService<AppDbContext>());
-        builder.Services.AddScoped<ITodoListRepository, TodoListRepository>();
-        builder.Services.AddScoped<ITodoListQueries, TodoListQueries>();
 
         // The outbox: events go out after the commit, at least once.
         builder.Services.AddOptions<OutboxOptions>().BindConfiguration(OutboxOptions.Section).ValidateDataAnnotations().ValidateOnStart();

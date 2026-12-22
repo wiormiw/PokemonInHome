@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The use cases. They talk to the outside world only through ports (interfaces) that this project
-    or the Domain declares: repositories, read-model queries, the current user.
-    No HTTP and no database driver. Only the Pipeline folder uses EF Core, to save the DbContext
-    after a command. The architecture tests check it.
+    The use cases. Handlers load aggregates and project queries with the DbContext directly, and reach
+    everything else through ports (interfaces) that this project declares.
+    No HTTP and no database driver. Only the Pipeline folder saves, after a command.
+    The architecture tests check it.
   -->
   <ItemGroup>
     <ProjectReference Include="..\PokemonInHome.Domain\PokemonInHome.Domain.csproj" />
@@ -19,7 +19,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PokemonInHome.Infrastructure" />
-    <InternalsVisibleTo Include="PokemonInHome.Application.Tests" />
     <InternalsVisibleTo Include="PokemonInHome.Api.Tests" />
     <InternalsVisibleTo Include="PokemonInHome.Architecture.Tests" />
   </ItemGroup>

@@ -11,10 +11,11 @@ internal static class SerilogHosting
     public static WebApplicationBuilder AddSerilogLogging(this WebApplicationBuilder builder)
     {
         var exportLogs = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
-        builder.Services.AddSerilog(logger =>
+        builder.Services.AddSerilog((services, logger) =>
         {
             logger
                 .ReadFrom.Configuration(builder.Configuration)
+                .ReadFrom.Services(services)
                 .Enrich.FromLogContext()
                 .WriteTo.Console(formatProvider: System.Globalization.CultureInfo.InvariantCulture);
             // The sink reads the endpoint, protocol, headers and service name from the OTEL_* variables, which Aspire sets.

@@ -1,0 +1,69 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using PokemonInHome.Api.Identity;
+using PokemonInHome.Application.Abstractions.Identity;
+
+namespace PokemonInHome.Api.Hosting;
+
+/// <summary>Sign-in with a cookie (web) or with bearer tokens (mobile). Every endpoint needs a player, unless it says AllowAnonymous (tip 19.04).</summary>
+internal static class AuthHosting
+{
+    public const string RateLimitPolicy = "auth";
+
+    private const string CookieOrBearer = "CookieOrBearer";
+
+    /// <summary>WebSockets cannot send headers, so SignalR clients send the token in the query, and only the hubs read it there.</summary>
+    private static readonly PathString Hubs = "/hubs";
+
+    public static IServiceCollection AddPlayerAuthentication(this IServiceCollection services, IHostEnvironment environment, ApiLimitsOptions limits)
+    {
+        services.AddAuthentication(CookieOrBearer)
+            .AddPolicyScheme(CookieOrBearer, displayName: null, options => options.ForwardDefaultSelector = context =>
+                HasBearerHeader(context.Request) || HubToken(context.Request) is not null ? IdentityConstants.BearerScheme : IdentityConstants.ApplicationScheme)
+            .AddBearerToken(IdentityConstants.BearerScheme, options =>
+            {
+                // A bearer token stays valid until it expires, also after a sign-out, so its life is short.
+                options.BearerTokenExpiration = TimeSpan.FromMinutes(15);
+                options.RefreshTokenExpiration = TimeSpan.FromDays(14);
+                options.Events.OnMessageReceived = context =>
+                {
+                    context.Token = HubToken(context.Request);
+                    return Task.CompletedTask;
+                };
+            })
+            .AddCookie(IdentityConstants.ApplicationScheme, options =>
+            {
+                options.Cookie.Name = "pokemon_in_home";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.Cookie.SecurePolicy = environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+                options.ExpireTimeSpan = TimeSpan.FromDays(14);
+                // An API answers with a status, not with a redirect to a login page.
+                options.Events.OnRedirectToLogin = context => Status(context.Response, StatusCodes.Status401Unauthorized);
+                options.Events.OnRedirectToAccessDenied = context => Status(context.Response, StatusCodes.Status403Forbidden);
+            });
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+        services.AddHttpContextAccessor();
+        services.AddScoped<ICurrentUser, HttpCurrentUser>();
+
+        // Guessing passwords must be slow: these endpoints have their own limit for each IP address.
+        services.AddRateLimiter(rates => rates.AddPolicy(RateLimitPolicy, context => RateLimitPartition.GetFixedWindowLimiter(
+            $"{context.Connection.RemoteIpAddress}",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = limits.AuthRequestsPerMinute, Window = TimeSpan.FromMinutes(1) })));
+        return services;
+    }
+
+    private static bool HasBearerHeader(HttpRequest request) =>
+        request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
+
+    private static string? HubToken(HttpRequest request) =>
+        request.Path.StartsWithSegments(Hubs) && request.Query["access_token"].ToString() is { Length: > 0 } token ? token : null;
+
+    private static Task Status(HttpResponse response, int status)
+    {
+        response.StatusCode = status;
+        return Task.CompletedTask;
+    }
+}

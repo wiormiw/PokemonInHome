@@ -2,7 +2,7 @@ namespace PokemonInHome.Domain.Abstractions;
 
 /// <summary>
 /// The entry point of an aggregate: the only object of the aggregate that code outside it may hold.
-/// One transaction changes one aggregate. Repositories exist only for aggregate roots.
+/// A command handler loads and changes one aggregate.
 /// </summary>
 public interface IAggregateRoot
 {

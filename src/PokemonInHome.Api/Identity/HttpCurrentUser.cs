@@ -1,16 +1,16 @@
 using System.Security.Claims;
 using PokemonInHome.Application.Abstractions.Identity;
-using PokemonInHome.Domain.Users;
+using PokemonInHome.Domain.Players;
 
 namespace PokemonInHome.Api.Identity;
 
-/// <summary>The user of the request, from the validated token. The JWT handler keeps the claim names (MapInboundClaims = false).</summary>
+/// <summary>The player of the request, from the validated cookie or token. Identity writes the account id to the "sub" claim.</summary>
 internal sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentUser
 {
     public const string SubjectClaim = "sub";
 
-    public UserId Id =>
+    public PlayerId Id =>
         accessor.HttpContext?.User is { Identity.IsAuthenticated: true } user && user.FindFirstValue(SubjectClaim) is { } subject
-            ? new UserId(subject)
+            ? new PlayerId(Guid.Parse(subject))
             : throw new InvalidOperationException("The request has no authenticated user with a 'sub' claim.");
 }

@@ -15,7 +15,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/PokemonInHome.Api.Tests/PokemonInHome.Api.Tests.csproj" />
-    <Project Path="tests/PokemonInHome.Application.Tests/PokemonInHome.Application.Tests.csproj" />
     <Project Path="tests/PokemonInHome.Architecture.Tests/PokemonInHome.Architecture.Tests.csproj" />
     <Project Path="tests/PokemonInHome.Domain.Tests/PokemonInHome.Domain.Tests.csproj" />
   </Folder>

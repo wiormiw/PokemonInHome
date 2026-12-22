@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
 using StackExchange.Redis;
 using ZiggyCreatures.Caching.Fusion;
@@ -37,7 +38,8 @@ internal static class CachingRegistration
                 // An invalidation must reach the other instances before the notification that follows it.
                 AllowBackgroundBackplaneOperations = false,
             })
-            .WithSerializer(new FusionCacheSystemTextJsonSerializer())
+            // FusionCache stores value tuples, which need IncludeFields.
+            .WithSerializer(new FusionCacheSystemTextJsonSerializer(new JsonSerializerOptions { IncludeFields = true }))
             .WithDistributedCache(provider => new RedisCache(new RedisCacheOptions
             {
                 ConnectionMultiplexerFactory = () => Task.FromResult(provider.GetRequiredService<IConnectionMultiplexer>()),

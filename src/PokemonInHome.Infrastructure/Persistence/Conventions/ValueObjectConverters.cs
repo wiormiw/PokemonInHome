@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Results;
-using PokemonInHome.Domain.TodoLists;
-using PokemonInHome.Domain.Users;
+
 
 namespace PokemonInHome.Infrastructure.Persistence.Conventions;
 
@@ -14,26 +14,21 @@ internal static class ValueObjectConverters
 {
     public static void Register(ModelConfigurationBuilder builder)
     {
-        builder.Properties<TodoListId>().HaveConversion<TodoListIdConverter>();
-        builder.Properties<TodoItemId>().HaveConversion<TodoItemIdConverter>();
-        builder.Properties<UserId>().HaveConversion<UserIdConverter>().HaveMaxLength(UserId.MaxLength);
+        builder.Properties<PlayerId>().HaveConversion<PlayerIdConverter>();
+        builder.Properties<TrainerName>().HaveConversion<TrainerNameConverter>().HaveMaxLength(TrainerName.MaxLength);
         // Postgres keeps timestamptz as UTC, and Npgsql refuses other offsets.
         builder.Properties<DateTimeOffset>().HaveConversion<UtcConverter>();
     }
 
-    internal static Title TitleFrom(string value) => Title.Create(value) switch
+    private static TrainerName TrainerNameFrom(string value) => TrainerName.Create(value) switch
     {
-        Title title => title,
-        Error error => throw new InvalidOperationException($"The database holds a title that is not valid: {error.Code}."),
+        TrainerName name => name,
+        Error error => throw new InvalidOperationException($"The database holds a trainer name that is not valid: {error.Code}."),
     };
 
-    private sealed class TodoListIdConverter() : ValueConverter<TodoListId, Guid>(id => id.Value, value => new TodoListId(value));
+    private sealed class PlayerIdConverter() : ValueConverter<PlayerId, Guid>(id => id.Value, value => new PlayerId(value));
 
-    private sealed class TodoItemIdConverter() : ValueConverter<TodoItemId, Guid>(id => id.Value, value => new TodoItemId(value));
-
-    private sealed class UserIdConverter() : ValueConverter<UserId, string>(id => id.Value, value => new UserId(value));
-
-    internal sealed class TitleConverter() : ValueConverter<Title, string>(title => title.Value, value => TitleFrom(value));
+    private sealed class TrainerNameConverter() : ValueConverter<TrainerName, string>(name => name.Value, value => TrainerNameFrom(value));
 
     private sealed class UtcConverter() : ValueConverter<DateTimeOffset, DateTimeOffset>(value => value.ToUniversalTime(), value => value);
 }

@@ -37,7 +37,7 @@ the patterns they know now: catch random Pokémon, fill a Pokédex, trade with o
 ## Approaches
 
 1. **`dotnet-boilerplates/clean-ddd` as the base (chosen).** It already has aggregates, versions as concurrency tokens,
-   the outbox, decorators instead of MediatR, Aspire and OTel on .NET 11. Cost: repository and query ports per aggregate.
+   the outbox, decorators instead of MediatR, Aspire and OTel on .NET 11. Its repository and query ports are removed. (Owner)
 2. **`dotnet-boilerplates/hybrid` as the base, with `clean-ddd`'s outbox and aggregate root added.** Handlers use
    `IAppDbContext` directly, so there are fewer files. Cost: the event and aggregate code must be moved over, and nothing
    but review stops a query from bypassing an aggregate.
@@ -139,18 +139,19 @@ One event can have both kinds of handler.
 
 Rules for the builder:
 
-- There is no `IUnitOfWork`: the `DbContext` is the unit of work, and the command pipeline saves it once. (Owner)
+- There is no `IUnitOfWork`, no repository and no query port: the `DbContext` is both the unit of work and the
+  repository. Handlers use it directly, and only the command pipeline saves it. (Owner)
 - This replaces `clean-ddd`'s "one aggregate per transaction" rule. A command handler still changes one aggregate.
 - In-transaction handlers never call `SaveChanges`. An architecture test checks it.
 - They signal failure by throwing. A `DomainException` or a concurrency conflict becomes a 409.
 - The interceptor is scoped and gets handlers from `IServiceProvider` when it dispatches. Injecting them in its
-  constructor makes a cycle: DbContext → interceptor → handler → repository → DbContext. DbContext pooling stays off.
+  constructor makes a cycle: DbContext → interceptor → handler → DbContext. DbContext pooling stays off.
 - The synchronous `SaveChanges` throws, because handlers are asynchronous.
 - Event payloads contain only ids and primitive values.
 
 ### Concurrency
 
-Each aggregate's `Version` is its concurrency token. Two simultaneous throws, or two trades that contain the same
+Each aggregate has a `uint RowVersion`, mapped with `IsRowVersion()` to Postgres `xmin`. (Owner) Two simultaneous throws, or two trades that contain the same
 Pokémon, give one success and one 409. A partial unique index enforces one active encounter per player.
 
 ## Cache

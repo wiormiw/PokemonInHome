@@ -19,6 +19,7 @@ internal static class ResultHttp
             Extensions = { ["code"] = invalid.Code },
         }),
         NotFoundError notFound => Problem(StatusCodes.Status404NotFound, "Not found.", notFound),
+        UnauthorizedError unauthorized => Problem(StatusCodes.Status401Unauthorized, "Not signed in.", unauthorized),
         ConflictError conflict => Problem(StatusCodes.Status409Conflict, "Conflict.", conflict),
     };
 

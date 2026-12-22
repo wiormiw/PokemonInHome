@@ -1,13 +1,10 @@
 using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Http.Timeouts;
 using PokemonInHome.Api.Http;
 using PokemonInHome.Api.Identity;
-using PokemonInHome.Application.Abstractions.Identity;
 using Serilog;
 
 namespace PokemonInHome.Api.Hosting;
@@ -41,21 +38,7 @@ internal static class ApiHosting
             json.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
         });
 
-        // Auth: validate JWTs from the identity provider in Authentication:Schemes:Bearer (tip 19.01).
-        // Every endpoint needs a user, unless it says AllowAnonymous (tip 19.04).
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(jwt =>
-        {
-            jwt.MapInboundClaims = false;
-            jwt.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);
-        });
-        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-            .Validate(jwt => !string.IsNullOrWhiteSpace(jwt.Authority) || jwt.TokenValidationParameters.IssuerSigningKeys?.Any() == true,
-                "Set Authentication:Schemes:Bearer:Authority, or run `dotnet user-jwts create` in Development.")
-            .ValidateOnStart();
-        services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
-        services.AddHttpContextAccessor();
-        services.AddScoped<ICurrentUser, HttpCurrentUser>();
+        services.AddPlayerAuthentication(builder.Environment, limits);
 
         // Rate limits: a token bucket for each user, or for each IP address without a user (tip 15.10).
         services.AddRateLimiter(rates =>
@@ -99,7 +82,8 @@ internal static class ApiHosting
     {
         app.UseForwardedHeaders();
         // One line for each request. It has the path without the query string, because hub tokens are in the query.
-        app.UseSerilogRequestLogging();
+        // Without this logger it writes to the static Log.Logger, which is silent here.
+        app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
         app.UseExceptionHandler();
         app.UseStatusCodePages();
         app.UseAuthentication();

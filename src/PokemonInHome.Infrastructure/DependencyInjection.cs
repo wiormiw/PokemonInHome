@@ -1,4 +1,5 @@
 using PokemonInHome.Infrastructure.Caching;
+using PokemonInHome.Infrastructure.Identity;
 using PokemonInHome.Infrastructure.Persistence;
 
 namespace PokemonInHome.Infrastructure;
@@ -11,6 +12,7 @@ public static class DependencyInjection
         // One clock for the whole app. Tests replace it with a fake clock.
         builder.Services.AddSingleton(TimeProvider.System);
         builder.AddPersistence();
+        builder.AddAccounts();
         builder.AddCaching();
         return builder;
     }

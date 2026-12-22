@@ -1,4 +1,4 @@
-using PokemonInHome.Api.Endpoints.TodoLists;
+using PokemonInHome.Api.Endpoints.Auth;
 
 namespace PokemonInHome.Api.Endpoints;
 
@@ -9,14 +9,12 @@ internal static class ApiEndpoints
     {
         var api = app.MapGroup("/api");
 
-        var todoLists = api.MapGroup("/todo-lists").WithTags("Todo lists");
-        CreateTodoListEndpoint.Map(todoLists);
-        ListTodoListsEndpoint.Map(todoLists);
-        GetTodoListEndpoint.Map(todoLists);
-        RenameTodoListEndpoint.Map(todoLists);
-        DeleteTodoListEndpoint.Map(todoLists);
-        AddTodoItemEndpoint.Map(todoLists);
-        CompleteTodoItemEndpoint.Map(todoLists);
+        var auth = api.MapGroup("/auth").WithTags("Accounts");
+        RegisterEndpoint.Map(auth);
+        LoginEndpoint.Map(auth);
+        RefreshEndpoint.Map(auth);
+        LogoutEndpoint.Map(auth);
+        GetMeEndpoint.Map(auth);
         return app;
     }
 }

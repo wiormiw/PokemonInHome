@@ -4,18 +4,18 @@ using PokemonInHome.Api.Http;
 using PokemonInHome.Application.Abstractions.Messaging;
 using PokemonInHome.Domain.Abstractions;
 using PokemonInHome.Domain.Results;
-using PokemonInHome.Domain.TodoLists;
+using PokemonInHome.Domain.Players;
 
 namespace PokemonInHome.Architecture.Tests;
 
 /// <summary>
 /// The rules of Clean Architecture with DDD, checked in the compiled IL and in the source files (tip 25.06).
 /// The dependencies point inward: Api → Infrastructure → Application → Domain.
-/// Application knows only ports. Infrastructure implements them and hides everything else.
+/// Application uses the DbContext directly and has ports for the rest. Infrastructure implements them and hides everything else.
 /// </summary>
 public sealed partial class ArchitectureTests
 {
-    private static readonly Assembly Domain = typeof(TodoList).Assembly;
+    private static readonly Assembly Domain = typeof(Player).Assembly;
     private static readonly Assembly Application = typeof(PokemonInHome.Application.DependencyInjection).Assembly;
     private static readonly Assembly Infrastructure = typeof(PokemonInHome.Infrastructure.DependencyInjection).Assembly;
     private static readonly Assembly Api = typeof(ResultHttp).Assembly;
@@ -43,19 +43,15 @@ public sealed partial class ArchitectureTests
             .ShouldBeEmpty();
 
     [Fact]
-    public void Application_knows_no_persistence_technology_and_no_http()
+    public void Application_uses_EF_Core_but_no_database_provider_and_no_http()
     {
         Holds(
             Types.InAssembly(Application).ShouldNot().HaveDependencyOnAny(
                 "PokemonInHome.Infrastructure", "PokemonInHome.Api", "Npgsql", "Microsoft.AspNetCore").GetResult(),
-            "Application talks to the outside only through its ports");
-        Holds(
-            Types.InAssembly(Application).That().DoNotResideInNamespace("PokemonInHome.Application.Pipeline")
-                .ShouldNot().HaveDependencyOn("Microsoft.EntityFrameworkCore").GetResult(),
-            "only the pipeline saves, so only the pipeline knows the DbContext");
+            "the DbContext is the port to the database; everything else has its own port");
         ReferenceNames(Application).ShouldNotContain(name =>
-            name.StartsWith("Microsoft.EntityFrameworkCore.", StringComparison.Ordinal) || name.StartsWith("Npgsql", StringComparison.Ordinal)
-            || name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal) || name.StartsWith("PokemonInHome.Infrastructure", StringComparison.Ordinal));
+            name.StartsWith("Npgsql", StringComparison.Ordinal) || name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal)
+            || name.StartsWith("PokemonInHome.Infrastructure", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -71,27 +67,10 @@ public sealed partial class ArchitectureTests
 
     [Fact]
     public void The_api_reaches_the_use_cases_only_through_handlers() => Holds(
-        Types.InAssembly(Api).ShouldNot().HaveDependencyOnAny(
-            "Microsoft.EntityFrameworkCore", "PokemonInHome.Domain.TodoLists.ITodoListRepository",
-            "PokemonInHome.Application.TodoLists.ITodoListQueries").GetResult(),
+        Types.InAssembly(Api).ShouldNot().HaveDependencyOn("Microsoft.EntityFrameworkCore").GetResult(),
         "endpoints call command and query handlers; they never load or save aggregates themselves");
 
     // The domain model.
-
-    [Fact]
-    public void Repositories_exist_only_for_aggregate_roots()
-    {
-        var repositories = Types.InAssembly(Domain).That().HaveNameEndingWith("Repository").GetTypes().ToList();
-        repositories.ShouldNotBeEmpty();
-        foreach (var repository in repositories)
-        {
-            repository.IsInterface.ShouldBeTrue($"{repository.Name} is a port: an interface in Domain, implemented in Infrastructure");
-            var aggregateName = repository.Name[1..^"Repository".Length];
-            var aggregate = Domain.GetTypes().SingleOrDefault(type => type.Name == aggregateName);
-            aggregate.ShouldNotBeNull($"{repository.Name} has no type {aggregateName}");
-            typeof(IAggregateRoot).IsAssignableFrom(aggregate).ShouldBeTrue($"{aggregateName} must be an aggregate root to have a repository");
-        }
-    }
 
     [Fact]
     public void Domain_state_changes_only_through_methods()
@@ -131,16 +110,22 @@ public sealed partial class ArchitectureTests
     }
 
     [Fact]
-    public void Command_handlers_never_save_the_pipeline_does() => Holds(
-        Types.InAssembly(Application).That().ImplementInterface(typeof(ICommandHandler<,>))
-            .And().DoNotResideInNamespace("PokemonInHome.Application.Pipeline")
-            .ShouldNot().HaveDependencyOn("Microsoft.EntityFrameworkCore").GetResult(),
-        "a handler that saves by itself can save after a refusal");
+    public void Only_the_pipeline_saves()
+    {
+        var application = Path.Combine(SourceFolder(), "PokemonInHome.Application");
+        SourceFiles()
+            .Where(path => path.StartsWith(application, StringComparison.Ordinal) && !path.StartsWith(Path.Combine(application, "Pipeline"), StringComparison.Ordinal))
+            .Where(path => Saves().IsMatch(File.ReadAllText(path)))
+            .Select(path => Path.GetRelativePath(application, path))
+            .ShouldBeEmpty("a handler that saves by itself can save after a refusal, and bulk updates skip the domain events");
+    }
 
+    /// <summary>EF Core has both already: DbContext is the unit of work, and DbSet is the repository.</summary>
     [Fact]
-    public void The_DbContext_is_the_unit_of_work_without_a_wrapper() =>
+    public void The_DbContext_has_no_wrapper() =>
         Source.SelectMany(assembly => assembly.GetTypes()).Select(type => type.Name)
-            .ShouldNotContain(name => name.Contains("UnitOfWork", StringComparison.Ordinal));
+            .ShouldNotContain(name => name.Contains("UnitOfWork", StringComparison.Ordinal) || name.EndsWith("Repository", StringComparison.Ordinal)
+                || name.EndsWith("Queries", StringComparison.Ordinal));
 
     // Code style.
 
@@ -174,6 +159,9 @@ public sealed partial class ArchitectureTests
                 && !path.Contains($"{separator}bin{separator}", StringComparison.Ordinal)
                 && !path.Contains($"{separator}Migrations{separator}", StringComparison.Ordinal));
     }
+
+    [GeneratedRegex(@"\.(?:SaveChanges|ExecuteUpdate|ExecuteDelete|BeginTransaction)(?:Async)?\(")]
+    private static partial Regex Saves();
 
     /// <summary>A type declaration at column 0. File-scoped namespaces put top-level types there. <c>file</c> types do not count.</summary>
     [GeneratedRegex(@"^(?:public |internal )?(?:sealed |static |abstract |partial |readonly |closed )*(?:class|record|struct|interface|enum|union) ", RegexOptions.Multiline)]

@@ -1,8 +1,5 @@
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using Testcontainers.Redis;
 
@@ -40,13 +37,28 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         using var warmUp = CreateClient();
     }
 
-    /// <summary>A client that signs in as <paramref name="user"/>, or an anonymous client.</summary>
-    public HttpClient CreateApiClient(string? user = "alice")
+    /// <summary>HTTPS, because the session cookie is Secure and the client sends it back only over HTTPS.</summary>
+    public static WebApplicationFactoryClientOptions HttpsClient => new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false };
+
+    public static string NewTrainerName() => $"T{Guid.NewGuid():N}"[..16];
+
+    /// <summary>A client that is not signed in.</summary>
+    public HttpClient CreateApiClient()
     {
         Assert.SkipWhen(DockerUnavailableReason is not null, DockerUnavailableReason ?? "");
-        var client = CreateClient();
-        if (user is not null) client.DefaultRequestHeaders.Add(TestAuthHandler.UserHeader, user);
-        return client;
+        return CreateClient(HttpsClient);
+    }
+
+    /// <summary>Registers a new player and signs in, through the real endpoints.</summary>
+    public async Task<TestPlayer> CreatePlayerAsync(string? trainerName = null)
+    {
+        trainerName ??= NewTrainerName();
+        var client = CreateApiClient();
+        var email = $"{Guid.NewGuid():N}@example.com";
+        var registered = await client.PostAsJsonAsync("/api/auth/register", new { email, password = TestPlayer.Password, trainerName });
+        var id = (await registered.ShouldBe(HttpStatusCode.Created)).GetProperty("id").GetGuid();
+        await (await client.PostAsJsonAsync("/api/auth/login", new { email, password = TestPlayer.Password })).ShouldBe(HttpStatusCode.OK);
+        return new TestPlayer(id, trainerName, email, client);
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -55,14 +67,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:appdb", _postgres!.GetConnectionString());
         builder.UseSetting("ConnectionStrings:redis", _redis!.GetConnectionString());
         builder.UseSetting("Database:MigrateOnStartup", "true");
-        // The JWT options must be valid at startup, but the tests sign in with TestAuthHandler.
-        builder.UseSetting("Authentication:Schemes:Bearer:Authority", "https://identity.invalid/");
         builder.UseSetting("ApiLimits:RequestsPerMinute", "100000");
+        builder.UseSetting("ApiLimits:AuthRequestsPerMinute", "100000");
         // The outbox reads often, so the tests see the events quickly.
         builder.UseSetting("Outbox:PollInterval", "00:00:00.050");
-        builder.ConfigureTestServices(services => services
-            .AddAuthentication(TestAuthHandler.SchemeName)
-            .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.SchemeName, _ => { }));
     }
 
     public override async ValueTask DisposeAsync()

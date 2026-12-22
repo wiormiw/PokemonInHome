@@ -11,6 +11,10 @@ public sealed class ApiLimitsOptions
     [Range(1, 100_000)]
     public int RequestsPerMinute { get; init; } = 300;
 
+    /// <summary>Requests per minute for each IP address to register, sign in and refresh.</summary>
+    [Range(1, 100_000)]
+    public int AuthRequestsPerMinute { get; init; } = 10;
+
     /// <summary>The longest time that one request may run (tip 26.01).</summary>
     [Range(typeof(TimeSpan), "00:00:01", "00:10:00")]
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(10);

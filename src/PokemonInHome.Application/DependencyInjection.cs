@@ -1,6 +1,6 @@
+using PokemonInHome.Application.Accounts;
 using PokemonInHome.Application.Common.Telemetry;
 using PokemonInHome.Application.Events;
-using PokemonInHome.Application.TodoLists;
 
 namespace PokemonInHome.Application;
 
@@ -13,7 +13,7 @@ public static class DependencyInjection
         // The host adds the meter factory.
         services.AddSingleton<AppMetrics>();
 
-        TodoListsFeature.AddServices(services);
+        AccountsFeature.AddServices(services);
         return services;
     }
 }
