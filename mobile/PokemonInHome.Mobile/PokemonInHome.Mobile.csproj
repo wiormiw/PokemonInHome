@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>PokemonInHome.Phone</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+    <MauiStrictXamlCompilation>true</MauiStrictXamlCompilation>
+    <ApplicationTitle>Pokémon in Home</ApplicationTitle>
+    <ApplicationId>io.pokemoninhome.app</ApplicationId>
+    <ApplicationDisplayVersion>0.2.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <!-- A command is a Task. That it also knows a bool is nobody's business. -->
+    <NoWarn>$(NoWarn);CA1859</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+  <ItemGroup>
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#10261f" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#10261f" BaseSize="128,128" />
+    <MauiImage Include="Resources\Images\*.svg" BaseSize="28,28" />
+    <MauiImage Update="Resources\Images\ball.svg" BaseSize="112,112" />
+    <!-- Pixel art must not be made smaller, or its pixels get soft. -->
+    <MauiImage Include="Resources\Images\*.png" Resize="false" />
+    <MauiFont Include="Resources\Fonts\*" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <Using Include="PokemonInHome.Mobile" />
+    <ProjectReference Include="..\PokemonInHome.Mobile.Core\PokemonInHome.Mobile.Core.csproj" />
+  </ItemGroup>
+</Project>

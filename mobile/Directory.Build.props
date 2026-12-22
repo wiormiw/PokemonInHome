@@ -1,0 +1,16 @@
+<Project>
+  <!-- Its own root: the server and its Docker image build without the Android workload, so this folder is not in PokemonInHome.slnx. -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- IDE0005, the check for usings that nobody needs, only runs with it. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- Friend is a keyword in Visual Basic. Nobody calls this from there. -->
+    <NoWarn>$(NoWarn);CA1716</NoWarn>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

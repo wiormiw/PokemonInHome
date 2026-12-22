@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.FriendsPage" x:DataType="pages:FriendsModel" Title="Friends">
+    <CollectionView ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource RowCard}" Margin="16,8" SelectionMode="None">
+        <CollectionView.Header>
+            <VerticalStackLayout Padding="0,8" Spacing="12">
+                <Label Text="{Binding Head}" Style="{StaticResource Muted}" />
+                <Button Text="Add a friend" Command="{Binding AddCommand}" IsEnabled="{Binding IsFree}" />
+            </VerticalStackLayout>
+        </CollectionView.Header>
+    </CollectionView>
+</local:GamePage>

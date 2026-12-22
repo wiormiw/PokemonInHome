@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" xmlns:core="clr-namespace:PokemonInHome.Mobile;assembly=PokemonInHome.Mobile.Core" x:Class="PokemonInHome.Phone.Pages.PickPage" x:DataType="pages:PickModel" BackgroundColor="{StaticResource Night}">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <VerticalStackLayout Padding="20,16" Spacing="4">
+            <Label Text="{Binding Head}" Style="{StaticResource Title}" TextColor="{StaticResource Paper}" />
+            <Label Text="{Binding Line}" Style="{StaticResource Muted}" TextColor="{StaticResource NightMuted}" />
+        </VerticalStackLayout>
+        <Grid Grid.Row="1" Padding="12,8,12,0" BackgroundColor="{AppThemeBinding Light={StaticResource Paper}, Dark={StaticResource Night}}">
+        <CollectionView ItemsSource="{Binding Kins.All}" ItemTemplate="{StaticResource KinTile}" SelectionMode="Single" SelectedItem="{Binding Touched}" RemainingItemsThreshold="9" RemainingItemsThresholdReachedCommand="{Binding MoreCommand}" EmptyView="Nobody lives here">
+        <CollectionView.ItemsLayout>
+            <GridItemsLayout Orientation="Vertical" Span="3" HorizontalItemSpacing="8" VerticalItemSpacing="8" />
+        </CollectionView.ItemsLayout>
+        </CollectionView>
+        </Grid>
+        <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="12" Padding="20,12" BackgroundColor="{AppThemeBinding Light={StaticResource Paper}, Dark={StaticResource Night}}">
+            <Button Text="Back" Command="{Binding BackCommand}" Style="{StaticResource Quiet}" />
+            <Button Grid.Column="1" Text="{Binding GoText}" Command="{Binding GoCommand}" IsEnabled="{Binding HasTeam}" />
+        </Grid>
+    </Grid>
+</local:GamePage>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.ChatPage" x:DataType="pages:ChatModel" Title="{Binding Who}" Shell.TabBarIsVisible="False">
+    <Grid RowDefinitions="*,Auto">
+        <CollectionView x:Name="Talk" ItemsSource="{Binding Lines}" Margin="16,0">
+            <CollectionView.Header>
+                <VerticalStackLayout Padding="0,12">
+                    <Button Text="Older messages" Command="{Binding OlderCommand}" IsVisible="{Binding HasOlder}" Style="{StaticResource Quiet}" />
+                    <Label Text="Messages stay for 30 days. Tap one of your friend to report it" Style="{StaticResource Muted}" HorizontalTextAlignment="Center" Margin="0,8,0,0" />
+                </VerticalStackLayout>
+            </CollectionView.Header>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="pages:ChatLine">
+                    <Grid Padding="0,4">
+                        <Border Style="{StaticResource Card}" HorizontalOptions="{Binding Side}" MaximumWidthRequest="300" Padding="14,10">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="Touch" />
+                            </Border.GestureRecognizers>
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" Binding="{Binding IsMine}" Value="True">
+                                    <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#bfe0c4, Dark=#2a5c47}" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            <VerticalStackLayout>
+                                <local:Sprite Name="{Binding Picture}" HeightRequest="96" WidthRequest="96" IsVisible="{Binding HasPicture}" />
+                                <Label Text="{Binding Text}" />
+                                <Label Text="{Binding Time}" Style="{StaticResource Muted}" FontSize="13" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </Grid>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8" Padding="16,8">
+            <Entry Text="{Binding Draft}" Placeholder="Say something" MaxLength="300" ReturnType="Send" ReturnCommand="{Binding SendCommand}" SemanticProperties.Description="Message" />
+            <Button Grid.Column="1" Text="Send" Command="{Binding SendCommand}" IsEnabled="{Binding IsFree}" />
+        </Grid>
+    </Grid>
+</local:GamePage>

@@ -2,6 +2,7 @@
   <!-- End-to-end tests through HTTP, with a real PostgreSQL in a container (tip 12.x). -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\PokemonInHome.Api\PokemonInHome.Api.csproj" />
+    <ProjectReference Include="..\..\mobile\PokemonInHome.Mobile.Core\PokemonInHome.Mobile.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />

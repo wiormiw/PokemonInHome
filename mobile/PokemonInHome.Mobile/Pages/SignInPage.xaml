@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" xmlns:core="clr-namespace:PokemonInHome.Mobile;assembly=PokemonInHome.Mobile.Core" x:Class="PokemonInHome.Phone.Pages.SignInPage" x:DataType="pages:SignInModel">
+    <ScrollView>
+        <VerticalStackLayout Padding="24,32" Spacing="16" MaximumWidthRequest="480">
+            <Image Source="ball.png" HeightRequest="84" WidthRequest="84" HorizontalOptions="Start" />
+            <Label Text="Pokémon in Home" FontFamily="Big" FontSize="21" LineHeight="1.4" SemanticProperties.HeadingLevel="Level1" />
+            <VerticalStackLayout Spacing="16" IsVisible="{Binding IsReady}">
+                <Label Text="Catch, trade and battle on the way. Your Pokémon are the same ones as in the browser" />
+                <VerticalStackLayout>
+                    <Label Text="Server" Style="{StaticResource Muted}" />
+                    <Entry Text="{Binding Server}" Keyboard="Url" IsTextPredictionEnabled="False" SemanticProperties.Description="Server" />
+                </VerticalStackLayout>
+                <VerticalStackLayout>
+                    <Label Text="Email" Style="{StaticResource Muted}" />
+                    <Entry Text="{Binding Email}" Keyboard="Email" IsTextPredictionEnabled="False" SemanticProperties.Description="Email" />
+                </VerticalStackLayout>
+                <VerticalStackLayout>
+                    <Label Text="{Binding PasswordLabel}" Style="{StaticResource Muted}" />
+                    <Entry Text="{Binding Password}" IsPassword="True" ReturnType="Go" ReturnCommand="{Binding GoCommand}" SemanticProperties.Description="Password" />
+                </VerticalStackLayout>
+                <VerticalStackLayout IsVisible="{Binding IsNew}" Spacing="16">
+                    <VerticalStackLayout>
+                        <Label Text="Trainer name" Style="{StaticResource Muted}" />
+                        <Entry Text="{Binding TrainerName}" MaxLength="20" IsTextPredictionEnabled="False" SemanticProperties.Description="Trainer name" />
+                    </VerticalStackLayout>
+                    <Picker Title="Where do you live?" ItemsSource="{x:Static pages:SignInModel.Regions}" SelectedItem="{Binding Hometown}" MinimumHeightRequest="52" TextColor="{AppThemeBinding Light={StaticResource Night}, Dark={StaticResource Paper}}" />
+                </VerticalStackLayout>
+                <Button Text="{Binding GoText}" Command="{Binding GoCommand}" IsEnabled="{Binding IsFree}" />
+                <Button Text="{Binding OtherText}" Command="{Binding OtherCommand}" Style="{StaticResource Quiet}" />
+            </VerticalStackLayout>
+            <Button Text="Try again" Command="{Binding AgainCommand}" IsVisible="{Binding IsStuck}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</local:GamePage>

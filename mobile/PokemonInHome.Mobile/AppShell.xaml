@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.AppShell"
+       Shell.BackgroundColor="{StaticResource Night}" Shell.ForegroundColor="{StaticResource Paper}" Shell.TitleColor="{StaticResource Paper}"
+       Shell.TabBarBackgroundColor="{StaticResource Night}" Shell.TabBarForegroundColor="{StaticResource Sun}" Shell.TabBarTitleColor="{StaticResource Sun}" Shell.TabBarUnselectedColor="{StaticResource NightMuted}">
+    <TabBar>
+        <ShellContent Title="Catch" Icon="tab_catch.png" Route="catch" ContentTemplate="{DataTemplate pages:CatchPage}" />
+        <ShellContent Title="Box" Icon="tab_box.png" Route="box" ContentTemplate="{DataTemplate pages:BoxPage}" />
+        <ShellContent Title="Friends" Icon="tab_friends.png" Route="friends" ContentTemplate="{DataTemplate pages:FriendsPage}" />
+        <ShellContent Title="Battles" Icon="tab_battles.png" Route="battles" ContentTemplate="{DataTemplate pages:BattlesPage}" />
+        <ShellContent Title="Trades" Icon="tab_trades.png" Route="trades" ContentTemplate="{DataTemplate pages:TradesPage}" />
+    </TabBar>
+</Shell>

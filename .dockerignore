@@ -2,6 +2,7 @@
 **/obj/
 **/TestResults/
 tests/
+mobile/
 deploy/.env
 .git
 client/node_modules/

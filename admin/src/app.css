@@ -19,11 +19,11 @@ h2 { font-size: 1.125rem; font-weight: 600; }
 small, .soft { color: var(--soft); font-size: .875rem; }
 button, input, select { font: inherit; min-height: 40px; border-radius: 8px; }
 button { padding: 0 16px; border: 1px solid var(--edge); background: var(--sheet); color: var(--ink); cursor: pointer; transition: background-color 120ms, transform 120ms; }
-@media (hover: hover) { button:hover { background: var(--step); } button.main:hover { background: var(--sun-press); } }
+@media (hover: hover) { button:hover { background: var(--step); } button.main:enabled:hover { background: var(--sun-press); } }
 button:active { transform: translateY(1px); }
-button:disabled { opacity: .55; cursor: default; }
 button.main { border-color: var(--sun); background: var(--sun); color: var(--sun-ink); font-weight: 600; }
 button.stop { color: var(--stop); }
+button:disabled { border-color: var(--line); background: var(--step); color: var(--soft); cursor: not-allowed; transform: none; }
 input, select { width: 100%; min-width: 0; padding: 0 12px; border: 1px solid var(--edge); background: var(--sheet); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 label { display: grid; gap: 4px; }

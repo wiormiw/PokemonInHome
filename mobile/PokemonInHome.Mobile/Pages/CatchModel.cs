@@ -1,0 +1,124 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace PokemonInHome.Phone.Pages;
+
+public sealed partial class CatchModel(Game game, Encounters encounters) : Model(game)
+{
+    /// <summary>The way back from deep water and caves is the same tap, so all of them are open here.</summary>
+    public static readonly string[] Places = ["Meadow", "Forest", "Shore", "Sea", "Mountain", "Cave", "Town"];
+
+    private Encounter? _here;
+    private bool _isRead;
+
+    public Func<Task> Appears { get; set; } = () => Task.CompletedTask;
+
+    public Func<Task> Throws { get; set; } = () => Task.CompletedTask;
+
+    /// <summary>True when it is caught.</summary>
+    public Func<bool, Task> Ends { get; set; } = _ => Task.CompletedTask;
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Scene))]
+    public partial string Place { get; set; } = Places[0];
+
+    [ObservableProperty]
+    public partial string Head { get; set; } = "Where do you want to look?";
+
+    [ObservableProperty]
+    public partial string Line { get; set; } = "Each place has its own Pokémon";
+
+    [ObservableProperty]
+    public partial string? Picture { get; set; }
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsWalking), nameof(GoText))]
+    public partial bool IsMeeting { get; set; }
+
+    public bool IsWalking => !IsMeeting;
+
+    public string GoText => IsMeeting ? "Throw the ball" : "Look around";
+
+    public string Scene => $"scene_{Place.ToLowerInvariant()}_{(DateTime.Now.Hour is >= 6 and < 18 ? "day" : "night")}.png";
+
+    public override bool Wants(string news) => false;
+
+    public override async Task LoadAsync()
+    {
+        if (_isRead) return;
+        // One can still stand there, from the browser or from before a restart.
+        if (await encounters.ActiveAsync() is { } found) await MeetAsync(found);
+        _isRead = true;
+    }
+
+    [RelayCommand]
+    private static Task YouAsync() => Shell.Current.GoToAsync("you");
+
+    [RelayCommand]
+    private void Leave()
+    {
+        Picture = null;
+        IsMeeting = false;
+        (Head, Line) = ($"{Name} watches you go", "Where do you want to look now?");
+    }
+
+    [RelayCommand]
+    private Task GoAsync() => RunAsync(IsMeeting ? ThrowAsync : LookAsync);
+
+    private string Name => Game.NameOf(_here!.SpeciesId);
+
+    private async Task LookAsync()
+    {
+        Picture = null;
+        (Head, Line) = ("Something moves", "Do not make a noise");
+        try
+        {
+            await MeetAsync(await encounters.LookAsync(Place));
+        }
+        catch (ApiException)
+        {
+            (Head, Line) = ("You lost the sound", "Look again");
+            throw;
+        }
+    }
+
+    private async Task MeetAsync(Encounter found)
+    {
+        _here = found;
+        Picture = Sprite.Of(found.SpeciesId, found.IsShiny);
+        IsMeeting = true;
+        Head = found.IsShiny ? $"A shiny {Name}" : Name;
+        Line = $"Level {found.Level}, {(found.InBox > 0 ? $"{found.InBox} in your box" : "not in your box")}";
+        await Appears();
+    }
+
+    private async Task ThrowAsync()
+    {
+        var at = _here!;
+        var answer = encounters.ThrowAsync(at);
+        (Head, Line) = ("Come on", "The ball moves");
+        await Throws();
+        ThrowResult result;
+        try
+        {
+            result = await answer;
+        }
+        catch (ApiException)
+        {
+            await Ends(false);
+            (Head, Line) = (Name, "Nobody knows if the ball arrived. Throw again");
+            throw;
+        }
+
+        var isCaught = result.Outcome == "Caught";
+        await Ends(isCaught);
+        HapticFeedback.Default.Perform(isCaught ? HapticFeedbackType.LongPress : HapticFeedbackType.Click);
+        IsMeeting = result.Outcome is "Missed" or "Lost";
+        if (!IsMeeting) Picture = null;
+        (Head, Line) = result.Outcome switch
+        {
+            "Caught" => ($"{Name} is yours", "It waits for you in your box"),
+            "Missed" => ($"{Name} came out again", "Throw one more"),
+            "Lost" => ("The ball did not arrive", $"{Name} is still here"),
+            _ => ($"{Name} ran away", "There are more of them"),
+        };
+    }
+}

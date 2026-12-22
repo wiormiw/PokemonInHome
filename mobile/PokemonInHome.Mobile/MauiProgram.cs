@@ -1,0 +1,36 @@
+using PokemonInHome.Phone.Pages;
+
+namespace PokemonInHome.Phone;
+
+public static class MauiProgram
+{
+    public static MauiApp CreateMauiApp()
+    {
+        var builder = MauiApp.CreateBuilder();
+        builder
+            .UseMauiApp<App>()
+            .ConfigureFonts(fonts => fonts.AddFont("DotGothic16.ttf", "Pixel").AddFont("PressStart2P.ttf", "Big"))
+            .ConfigureMauiHandlers(handlers => handlers.AddHandler<Sprite, SpriteHandler>());
+
+        builder.Services
+            .AddSingleton(new HttpClient { Timeout = TimeSpan.FromSeconds(20) })
+            .AddSingleton<ISessionStore, PhoneStore>()
+            .AddSingleton<ApiClient>()
+            .AddSingleton<Encounters>()
+            .AddSingleton<GameNews>()
+            .AddSingleton<SpriteFiles>()
+            .AddSingleton<Game>()
+            .AddTransient<SignInPage>()
+            .AddTransient<AppShell>()
+            .AddTransient<CatchPage>()
+            .AddTransient<BoxPage>()
+            .AddTransient<PokemonPage>()
+            .AddTransient<FriendsPage>()
+            .AddTransient<ChatPage>()
+            .AddTransient<BattlesPage>()
+            .AddTransient<BattlePage>()
+            .AddTransient<TradesPage>()
+            .AddTransient<YouPage>();
+        return builder.Build();
+    }
+}

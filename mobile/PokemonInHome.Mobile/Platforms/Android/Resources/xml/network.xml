@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- http only for a server at home. Android cannot name a range of addresses here, so ServerAddress.Parse refuses http for all others. -->
+<network-security-config>
+	<base-config cleartextTrafficPermitted="true" />
+</network-security-config>

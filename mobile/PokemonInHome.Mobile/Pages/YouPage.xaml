@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.YouPage" x:DataType="pages:YouModel" Title="You" Shell.TabBarIsVisible="False">
+    <ScrollView>
+        <VerticalStackLayout Padding="20,16" Spacing="12">
+            <Label Text="{Binding Name}" Style="{StaticResource Title}" />
+            <Label Text="{Binding About}" />
+            <Label Text="{Binding Dex}" Style="{StaticResource Muted}" />
+            <Label Text="Travel" Style="{StaticResource Name}" Margin="0,16,0,0" SemanticProperties.HeadingLevel="Level2" />
+            <VerticalStackLayout Spacing="8" BindableLayout.ItemsSource="{Binding Travels}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="pages:Move">
+                        <Button Text="{Binding Words}" Command="{Binding Command}" Style="{StaticResource Quiet}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <Label Text="Account" Style="{StaticResource Name}" Margin="0,16,0,0" SemanticProperties.HeadingLevel="Level2" />
+            <Button Text="Blocked trainers" Command="{Binding BlockedCommand}" IsEnabled="{Binding IsFree}" Style="{StaticResource Quiet}" />
+            <Button Text="Sign out" Command="{Binding LeaveCommand}" Style="{StaticResource Quiet}" />
+            <Button Text="Delete my account" Command="{Binding AskDeleteCommand}" Style="{StaticResource Quiet}" />
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsDeleting}">
+                <Label Text="Your Pokémon, chats and battles go away for good. Your password makes sure that it is you" />
+                <Entry Text="{Binding Password}" IsPassword="True" Placeholder="Password" SemanticProperties.Description="Password" />
+                <Button Text="Delete it for good" Command="{Binding DeleteCommand}" IsEnabled="{Binding IsFree}" BackgroundColor="#7a1f1a" TextColor="White" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</local:GamePage>

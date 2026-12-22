@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" xmlns:core="clr-namespace:PokemonInHome.Mobile;assembly=PokemonInHome.Mobile.Core" x:Class="PokemonInHome.Phone.Pages.PokemonPage" x:DataType="pages:PokemonModel" Shell.TabBarIsVisible="False">
+    <ScrollView>
+        <VerticalStackLayout Padding="20,16" Spacing="12">
+            <local:Sprite Name="{Binding Picture}" HeightRequest="240" />
+            <Label Text="{Binding Name}" Style="{StaticResource Title}" />
+            <Label Text="{Binding About}" />
+            <Label Text="{Binding Story}" Style="{StaticResource Muted}" />
+            <Button Text="Change the name" Command="{Binding RenameCommand}" IsEnabled="{Binding IsFree}" Style="{StaticResource Quiet}" Margin="0,12,0,0" />
+            <Button Text="Give it to a friend" Command="{Binding GiveCommand}" IsEnabled="{Binding IsFree}" Style="{StaticResource Quiet}" />
+            <Button Text="Let it go" Command="{Binding ReleaseCommand}" IsEnabled="{Binding IsFree}" Style="{StaticResource Quiet}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</local:GamePage>

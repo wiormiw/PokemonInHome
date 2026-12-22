@@ -19,7 +19,7 @@ Walk through Kanto, Johto and Hoenn, catch Pokémon, fill your Pokédex, and tra
 
 Keys: arrows or WASD to walk, Shift or R to run, C to follow the compass, M for the music, Esc to pause and to set the volume of the music and the sounds. P, B, K, F, L, T and N open the passport, box, Pokédex, friends, battle log, trades and news.
 
-The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade, fight, chat and share gifts with friends, and read their news. The people who run the game have their own client in `admin/`. The mobile app comes later.
+The backend is ASP.NET Core on .NET 11 / C# 15 with PostgreSQL, Redis and S3 storage: Clean Architecture, aggregates, and two kinds of domain event. The web client in `client/` is SvelteKit: dress your trainer, walk, meet, throw, catch, share the card, travel with the passport, and look after the box and the Pokédex, and trade, fight, chat and share gifts with friends, and read their news. The people who run the game have their own client in `admin/`. The Android app in `mobile/` is .NET MAUI: look for a Pokémon, throw, and trade, fight and chat with the same friends and the same box, without the world to walk in.
 
 The music is original: songs for the meadow, town, forest, sea and cave, and for meetings, stronger the rarer the Pokémon is. They are written as notes in `client/src/lib/game/song.ts`, and the browser plays them. The sound effects are made the same way, in `effects.ts`. This is a fan project to learn from. Pokémon names and images belong to Nintendo, Game Freak and The Pokémon Company. The species data comes from [PokeAPI](https://pokeapi.co).
 
@@ -46,6 +46,27 @@ cd client && pnpm rival YourTrainerName
 For the API alone, use `src/PokemonInHome.Api/PokemonInHome.Api.http`, or open the API reference at `http://localhost:5080/scalar`.
 
 In production the API serves the built client too, so the game has one origin and needs no CORS. See [Put it on a server](#put-it-on-a-server).
+
+## The Android app
+
+![Catch, box, battle and chat on a phone](docs/images/phone.png)
+
+It needs the .NET 11 SDK with the `maui-android` workload, the Android SDK, and JDK 25 (27 is too new for it). It is not in `PokemonInHome.slnx`, so the server builds without them.
+
+```bash
+# Its rules and its API client, without an emulator.
+dotnet test mobile/PokemonInHome.Mobile.Tests
+
+# An APK that you can install, in bin/Release/net11.0-android.
+dotnet build mobile/PokemonInHome.Mobile -c Release
+
+# A phone on a cable reaches the API of the AppHost as http://localhost:5080 after this.
+adb reverse tcp:5080 tcp:5080
+```
+
+The first screen asks for the address of the server. Without your own key the APK has the debug key of the machine that built it: good to try, but make a key and keep it before you give the app to others, because Android only takes an update with the same key.
+
+The app does not have the group chats, the legends, the news and notifications while it is closed.
 
 ## Emails
 
@@ -86,6 +107,9 @@ client/src/
   lib/encounters.ts               What to do when an answer is lost. It never throws twice for one ball
   lib/live.ts                     The SignalR connection. The game works without it, only the news comes later
   routes/card/                    Says if a shared card is real. Works without an account
+mobile/
+  PokemonInHome.Mobile.Core       What the app knows without a screen: the API, the session, the rules of a battle
+  PokemonInHome.Mobile            The screens, .NET MAUI for Android
 tools/FetchSpecies.cs             Made the species data. The game never calls PokeAPI.
 deploy/                           Dockerfile (API with the client, and the migration bundle) and compose
 ```
