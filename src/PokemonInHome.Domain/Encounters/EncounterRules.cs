@@ -7,8 +7,14 @@ public static class EncounterRules
     public const int MaxLevel = 50;
     public const int MaxIv = 31;
 
+    /// <summary>After a miss.</summary>
+    public const double FleeChance = 0.15;
+
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
     /// <summary>The time between two starts, so nobody can reroll quickly for a rare species.</summary>
     public static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(10);
+
+    /// <summary>0.11 for a legendary Pokémon (capture rate 3) to 0.90 for the most common ones (255).</summary>
+    public static double CatchChance(int captureRate) => 0.10 + 0.80 * captureRate / 255;
 }

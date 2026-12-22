@@ -1,0 +1,6 @@
+using PokemonInHome.Application.Abstractions.Messaging;
+using PokemonInHome.Application.Common.Paging;
+
+namespace PokemonInHome.Application.Pokemon.ListMyPokemon;
+
+public sealed record ListMyPokemonQuery(int Page, int PageSize) : IQuery<PagedResponse<PokemonResponse>>;

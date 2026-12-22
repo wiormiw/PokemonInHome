@@ -6,4 +6,6 @@ namespace PokemonInHome.Domain.Players;
 public static class PlayerErrors
 {
     public static ConflictError NameTaken(TrainerName name) => new("player.name_taken", $"The trainer name '{name}' is taken.");
+
+    public static NotFoundError NotFound(string name) => new("player.not_found", $"There is no trainer '{name}'.");
 }

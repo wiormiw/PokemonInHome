@@ -1,5 +1,6 @@
 using PokemonInHome.Api.Endpoints.Auth;
 using PokemonInHome.Api.Endpoints.Encounters;
+using PokemonInHome.Api.Endpoints.Pokemon;
 using PokemonInHome.Api.Endpoints.Species;
 
 namespace PokemonInHome.Api.Endpoints;
@@ -23,6 +24,12 @@ internal static class ApiEndpoints
         var encounters = api.MapGroup("/encounters").WithTags("Encounters");
         StartEncounterEndpoint.Map(encounters);
         GetActiveEncounterEndpoint.Map(encounters);
+        ThrowBallEndpoint.Map(encounters);
+
+        var pokemon = api.MapGroup("/pokemon").WithTags("Pokemon");
+        ListMyPokemonEndpoint.Map(pokemon);
+        RenamePokemonEndpoint.Map(pokemon);
+        ListPlayerPokemonEndpoint.Map(api);
 
         return app;
     }

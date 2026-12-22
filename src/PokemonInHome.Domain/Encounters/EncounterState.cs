@@ -4,4 +4,6 @@ public enum EncounterState
 {
     Active,
     Abandoned,
+    Fled,
+    Caught,
 }

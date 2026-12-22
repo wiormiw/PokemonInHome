@@ -1,5 +1,7 @@
 using PokemonInHome.Domain.Abstractions;
 using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Pokemon;
+using PokemonInHome.Domain.Results;
 using PokemonInHome.Domain.Species;
 
 namespace PokemonInHome.Domain.Encounters;
@@ -23,6 +25,9 @@ public sealed class Encounter : AggregateRoot<EncounterId>
 
     public DateTimeOffset ExpiresAt { get; private init; }
 
+    /// <summary>The Pokémon that this encounter gave, after a catch.</summary>
+    public OwnedPokemonId? CaughtPokemonId { get; private set; }
+
     public static Encounter Start(PlayerId player, SpeciesId species, int level, Ivs ivs, DateTimeOffset now)
     {
         var encounter = new Encounter
@@ -41,6 +46,27 @@ public sealed class Encounter : AggregateRoot<EncounterId>
     }
 
     public bool IsActiveAt(DateTimeOffset now) => State == EncounterState.Active && now < ExpiresAt;
+
+    public Result<ThrowOutcome> Throw(int captureRate, Random random, DateTimeOffset now)
+    {
+        if (State != EncounterState.Active) return EncounterErrors.NotActive;
+        if (now >= ExpiresAt) return EncounterErrors.Expired;
+
+        if (random.NextDouble() < EncounterRules.CatchChance(captureRate))
+        {
+            State = EncounterState.Caught;
+            var pokemon = OwnedPokemonId.New();
+            CaughtPokemonId = pokemon;
+            Raise(new PokemonCaught(Id.Value, PlayerId.Value, SpeciesId.Value, pokemon.Value));
+            return ThrowOutcome.Caught;
+        }
+        if (random.NextDouble() < EncounterRules.FleeChance)
+        {
+            State = EncounterState.Fled;
+            return ThrowOutcome.Fled;
+        }
+        return ThrowOutcome.Missed;
+    }
 
     /// <summary>The player walked on to a different encounter.</summary>
     public void Abandon() => State = EncounterState.Abandoned;

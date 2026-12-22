@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokedex;
+using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Results;
 using PokemonInHome.Domain.Species;
 
@@ -18,6 +19,8 @@ internal static class ValueObjectConverters
     {
         builder.Properties<PlayerId>().HaveConversion<PlayerIdConverter>();
         builder.Properties<EncounterId>().HaveConversion<EncounterIdConverter>();
+        builder.Properties<OwnedPokemonId>().HaveConversion<OwnedPokemonIdConverter>();
+        builder.Properties<Nickname>().HaveConversion<NicknameConverter>().HaveMaxLength(Nickname.MaxLength);
         builder.Properties<PokedexEntryId>().HaveConversion<PokedexEntryIdConverter>();
         builder.Properties<SpeciesId>().HaveConversion<SpeciesIdConverter>();
         builder.Properties<TrainerName>().HaveConversion<TrainerNameConverter>().HaveMaxLength(TrainerName.MaxLength);
@@ -30,6 +33,16 @@ internal static class ValueObjectConverters
         TrainerName name => name,
         Error error => throw new InvalidOperationException($"The database holds a trainer name that is not valid: {error.Code}."),
     };
+
+    private static Nickname NicknameFrom(string value) => Nickname.Create(value) switch
+    {
+        Nickname nickname => nickname,
+        Error error => throw new InvalidOperationException($"The database holds a nickname that is not valid: {error.Code}."),
+    };
+
+    private sealed class OwnedPokemonIdConverter() : ValueConverter<OwnedPokemonId, Guid>(id => id.Value, value => new OwnedPokemonId(value));
+
+    private sealed class NicknameConverter() : ValueConverter<Nickname, string>(nickname => nickname.Value, value => NicknameFrom(value));
 
     private sealed class PlayerIdConverter() : ValueConverter<PlayerId, Guid>(id => id.Value, value => new PlayerId(value));
 

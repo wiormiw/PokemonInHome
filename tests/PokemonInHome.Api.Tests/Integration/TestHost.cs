@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using PokemonInHome.Domain.Encounters;
+using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Species;
 using PokemonInHome.Infrastructure.Persistence;
 
 namespace PokemonInHome.Api.Tests.Integration;
@@ -32,6 +35,19 @@ internal static class TestHost
         var id = (await registered.ShouldBe(HttpStatusCode.Created)).GetProperty("id").GetGuid();
         await (await client.PostAsJsonAsync("/api/auth/login", new { email, password = TestPlayer.Password })).ShouldBe(HttpStatusCode.OK);
         return new TestPlayer(id, trainerName, email, client);
+    }
+
+    /// <summary>Gives the player a Pokémon of this species, with a sure throw. The domain and the save do the rest, the same as in the app.</summary>
+    public static async Task<Guid> CatchAsync(this WebApplicationFactory<Program> host, TestPlayer player, int species)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var encounter = Encounter.Start(new PlayerId(player.Id), new SpeciesId(species), 5, new Ivs(1, 2, 3, 4, 5, 6), DateTimeOffset.UtcNow);
+        db.Add(encounter);
+        await db.SaveChangesAsync();
+        encounter.Throw(255, new AlwaysRolls(0), DateTimeOffset.UtcNow);
+        await db.SaveChangesAsync();
+        return encounter.CaughtPokemonId!.Value.Value;
     }
 
     /// <summary>Reads the database with a new DbContext, so nothing comes from the change tracker of the app.</summary>

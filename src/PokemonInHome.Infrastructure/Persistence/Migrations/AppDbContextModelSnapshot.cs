@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222055202_Initial";
+    public override string LastMigrationId => "20261222055543_OwnedPokemon";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -137,6 +137,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.Property<Guid?>("CaughtPokemonId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("caught_pokemon_id");
 
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone")
@@ -313,6 +317,95 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_pokedex_entries_player_id_species_id");
 
                 b.ToTable("pokedex_entries");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Pokemon.OwnedPokemon", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CaughtAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("caught_at");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<int>("Level")
+                    .HasColumnType("integer")
+                    .HasColumnName("level");
+
+                b.Property<string>("Nickname")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("nickname");
+
+                b.Property<Guid>("OriginalTrainerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("original_trainer_id");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("owner_id");
+
+                b.Property<uint>("RowVersion")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<int>("SpeciesId")
+                    .HasColumnType("integer")
+                    .HasColumnName("species_id");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Ivs", "PokemonInHome.Domain.Pokemon.OwnedPokemon.Ivs#Ivs", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<int>("Attack")
+                            .HasColumnType("integer")
+                            .HasColumnName("ivs_attack");
+
+                        b1.Property<int>("Defense")
+                            .HasColumnType("integer")
+                            .HasColumnName("ivs_defense");
+
+                        b1.Property<int>("Hp")
+                            .HasColumnType("integer")
+                            .HasColumnName("ivs_hp");
+
+                        b1.Property<int>("SpecialAttack")
+                            .HasColumnType("integer")
+                            .HasColumnName("ivs_special_attack");
+
+                        b1.Property<int>("SpecialDefense")
+                            .HasColumnType("integer")
+                            .HasColumnName("ivs_special_defense");
+
+                        b1.Property<int>("Speed")
+                            .HasColumnType("integer")
+                            .HasColumnName("ivs_speed");
+                    });
+
+                b.HasKey("Id")
+                    .HasName("pk_owned_pokemon");
+
+                b.HasIndex("OriginalTrainerId")
+                    .HasDatabaseName("ix_owned_pokemon_original_trainer_id");
+
+                b.HasIndex("SpeciesId")
+                    .HasDatabaseName("ix_owned_pokemon_species_id");
+
+                b.HasIndex("OwnerId", "CaughtAt")
+                    .HasDatabaseName("ix_owned_pokemon_owner_id_caught_at");
+
+                b.ToTable("owned_pokemon");
             });
 
         modelBuilder.Entity("PokemonInHome.Domain.Species.PokemonSpecies", b =>
@@ -2596,6 +2689,30 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired()
                     .HasConstraintName("fk_pokedex_entries_species_species_id");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Pokemon.OwnedPokemon", b =>
+            {
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("OriginalTrainerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_owned_pokemon_players_original_trainer_id");
+
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("OwnerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_owned_pokemon_players_owner_id");
+
+                b.HasOne("PokemonInHome.Domain.Species.PokemonSpecies", null)
+                    .WithMany()
+                    .HasForeignKey("SpeciesId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired()
+                    .HasConstraintName("fk_owned_pokemon_species_species_id");
             });
 #pragma warning restore 612, 618
     }

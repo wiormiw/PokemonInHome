@@ -1,0 +1,21 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Pokemon;
+using PokemonInHome.Domain.Species;
+
+namespace PokemonInHome.Infrastructure.Persistence.Configurations;
+
+internal sealed class OwnedPokemonConfiguration : IEntityTypeConfiguration<OwnedPokemon>
+{
+    public void Configure(EntityTypeBuilder<OwnedPokemon> builder)
+    {
+        builder.ToTable("owned_pokemon");
+        builder.Property(pokemon => pokemon.Id).ValueGeneratedNever();
+        builder.ComplexProperty(pokemon => pokemon.Ivs);
+        builder.HasOne<Player>().WithMany().HasForeignKey(pokemon => pokemon.OwnerId);
+        builder.HasOne<Player>().WithMany().HasForeignKey(pokemon => pokemon.OriginalTrainerId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<PokemonSpecies>().WithMany().HasForeignKey(pokemon => pokemon.SpeciesId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(pokemon => new { pokemon.OwnerId, pokemon.CaughtAt });
+    }
+}
