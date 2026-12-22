@@ -4,6 +4,8 @@ using PokemonInHome.Application.Encounters;
 using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Players;
 using PokemonInHome.Domain.Pokedex;
+using Serilog.Core;
+using Serilog.Events;
 
 namespace PokemonInHome.Api.Tests.Integration;
 
@@ -83,8 +85,8 @@ public sealed class EncounterTests(ApiFactory factory)
     public async Task A_start_that_commits_during_another_start_wins()
     {
         // The first start rolls its dice after the cooldown check. The second start runs completely at that moment.
-        var dice = new Interrupted();
-        await using var host = factory.WithServices(services => services.AddSingleton<Random>(dice));
+        var (dice, sink) = (new Interrupted(), new MemorySink());
+        await using var host = factory.WithServices(services => services.AddSingleton<Random>(dice).AddSingleton<ILogEventSink>(sink));
         using var player = await host.CreatePlayerAsync();
         HttpResponseMessage? second = null;
         dice.Interruption = () => second = Start(player).GetAwaiter().GetResult();
@@ -94,6 +96,7 @@ public sealed class EncounterTests(ApiFactory factory)
         var active = await second.ShouldNotBeNull().ShouldBe(HttpStatusCode.Created);
         (await first.ShouldBe(HttpStatusCode.Conflict)).Code().ShouldBe("encounter.too_soon");
         (await player.Client.GetFromJsonAsync<EncounterResponse>("/api/encounters/active", Ct))!.Id.ShouldBe(active.GetProperty("id").GetGuid());
+        sink.Events.Where(entry => entry.Level >= LogEventLevel.Error).Select(entry => entry.RenderMessage(null)).ShouldBeEmpty("a conflict is a normal answer");
     }
 
     [Fact]

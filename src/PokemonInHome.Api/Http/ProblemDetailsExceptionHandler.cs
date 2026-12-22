@@ -39,7 +39,7 @@ internal sealed partial class ProblemDetailsExceptionHandler(IProblemDetailsServ
                 Status = StatusCodes.Status409Conflict,
                 Title = "Conflict.",
                 Detail = conflict.Message + " Read it again, then retry.",
-            }, "concurrency_conflict"),
+            }, ConcurrencyException.Code),
             DomainException domain => (new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Conflict.", Detail = domain.Message }, domain.Code),
             _ => null,
         };

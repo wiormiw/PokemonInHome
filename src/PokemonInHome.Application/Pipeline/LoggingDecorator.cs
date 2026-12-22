@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using PokemonInHome.Application.Abstractions.Messaging;
+using PokemonInHome.Application.Abstractions.Persistence;
 using PokemonInHome.Application.Common.Telemetry;
+using PokemonInHome.Domain.Abstractions;
 using PokemonInHome.Domain.Results;
 
 namespace PokemonInHome.Application.Pipeline;
@@ -42,9 +44,7 @@ internal static partial class LoggingDecorator
             var elapsed = Stopwatch.GetElapsedTime(started);
             if (result is Error error)
             {
-                activity?.SetTag("app.error.code", error.Code);
-                Refused(logger, useCase, error.Code, elapsed.TotalMilliseconds);
-                metrics.UseCaseEnded(useCase, "refused", error.Code, elapsed);
+                LogRefusal(error.Code);
             }
             else
             {
@@ -59,6 +59,17 @@ internal static partial class LoggingDecorator
             metrics.UseCaseEnded(useCase, "cancelled", null, Stopwatch.GetElapsedTime(started));
             throw;
         }
+        // A conflict becomes a 409, the same as a refusal.
+        catch (ConcurrencyException)
+        {
+            LogRefusal(ConcurrencyException.Code);
+            throw;
+        }
+        catch (DomainException conflict)
+        {
+            LogRefusal(conflict.Code);
+            throw;
+        }
         catch (Exception exception)
         {
             activity?.SetStatus(ActivityStatusCode.Error);
@@ -66,6 +77,14 @@ internal static partial class LoggingDecorator
             Failed(logger, exception, useCase, elapsed.TotalMilliseconds);
             metrics.UseCaseEnded(useCase, "failed", null, elapsed);
             throw;
+        }
+
+        void LogRefusal(string code)
+        {
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            activity?.SetTag("app.error.code", code);
+            Refused(logger, useCase, code, elapsed.TotalMilliseconds);
+            metrics.UseCaseEnded(useCase, "refused", code, elapsed);
         }
     }
 
