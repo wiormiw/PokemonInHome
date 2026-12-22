@@ -86,7 +86,7 @@ The device keeps the spot on the map (`localStorage`), so a closed tab opens aga
 The map is the first screen. **Passport**, **Box**, **Pokédex** and **Friends** open over it from the bottom.
 
 1. **Map:** walk, bump, throw, catch. Each place has its own scene for the encounter.
-2. **Catch card:** the Pokémon in the light in which it was caught. "Save picture" gives a square image to share.
+2. **Catch card:** the Pokémon in the light in which it was caught. The frame tells the kind: green for a common one, silver for a rare one, gold for a legend, five colors for a shiny one. Trainer name, trainer ID and a code are on it. "Save picture" gives an image of 1080 x 1350 to share. **The proof is not the picture but the code:** `/card/{code}` in the client opens without an account and shows what the server knows. A wrong code says "Not from this game".
 3. **Passport:** who I am, my stamps, and the way to another region.
 4. **Box:** a small garden where every caught Pokémon lives, newest first, also many of one species. One of them has its nickname, gift, trade and release. Release asks first, because it is final. The last one cannot leave.
 5. **Pokédex:** one place for each species: number, shadow when seen, color when caught.

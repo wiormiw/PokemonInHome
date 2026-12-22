@@ -1,5 +1,6 @@
 using PokemonInHome.Api.Endpoints.Auth;
 using PokemonInHome.Api.Endpoints.Battles;
+using PokemonInHome.Api.Endpoints.Cards;
 using PokemonInHome.Api.Endpoints.Encounters;
 using PokemonInHome.Api.Endpoints.Feed;
 using PokemonInHome.Api.Endpoints.Friends;
@@ -40,6 +41,8 @@ internal static class ApiEndpoints
         RenamePokemonEndpoint.Map(pokemon);
         ReleasePokemonEndpoint.Map(pokemon);
         GiftPokemonEndpoint.Map(pokemon);
+        MakeCardEndpoint.Map(pokemon);
+        GetCardEndpoint.Map(api);
         ListPlayerPokemonEndpoint.Map(api);
         GetPokedexEndpoint.Map(api);
 

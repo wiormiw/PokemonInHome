@@ -57,7 +57,9 @@ dialog[open] { animation: rise 260ms var(--out); }
 @keyframes rise { from { transform: translateY(32px); opacity: 0; } }
 dialog h2 { font-size: 2.5rem; }
 dialog p { color: var(--panel-muted); margin: 6px 0 18px; }
-#photo { display: block; width: 100%; max-height: 52dvh; object-fit: contain; image-rendering: pixelated; margin-bottom: 18px; }
+.print { position: relative; width: fit-content; margin: 0 auto 18px; overflow: clip; } #photo { display: block; max-width: 100%; height: min(54dvh, 600px); aspect-ratio: 4 / 5; }
+.print.fine::after { content: ''; position: absolute; inset: -20% -60%; background: linear-gradient(105deg, transparent 44%, rgb(255 255 255 / .55) 49%, rgb(255 255 255 / .55) 51%, transparent 56%); transform: translateX(-60%); animation: shine 1100ms 420ms var(--out) both; pointer-events: none; } @keyframes shine { to { transform: translateX(60%); } }
+#proof dl { margin-bottom: 18px; } #proof dt { color: var(--panel-muted); } #proof .portrait { height: 176px; } #proof .portrait img { height: 124px; }
 #grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; margin-bottom: 18px; }
 #grid li { aspect-ratio: 1; background: var(--panel-2); display: grid; place-items: center; position: relative; font-variant-numeric: tabular-nums; color: var(--panel-muted); font-size: .875rem; }
 #grid li { overflow: clip; }
@@ -113,7 +115,7 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; }
 .portrait { display: grid; place-items: end center; height: 208px; margin: 14px -20px 18px; padding-bottom: 28px; background-size: 192px 192px; image-rendering: pixelated; } .portrait img { height: 150px; image-rendering: pixelated; }
 .field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 14px; } input { font: 400 1.0625rem var(--body); min-height: 44px; min-width: 0; padding: 0 12px; border: 0; background: var(--panel-ink); color: var(--panel); }
 @media (max-height: 620px) { #talk { padding-top: 10px; } h1 { font-size: 2.5rem; } }
-@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } button { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } .print.fine::after { display: none; } button { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -150,15 +152,17 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 0; }
   </div>
 </main>
 <dialog id="card" aria-labelledby="cardName">
-  <canvas id="photo" width="1080" height="1080" role="img"></canvas>
+  <div class="print" id="print"><canvas id="photo" width="1080" height="1350" role="img"></canvas></div>
   <h2 id="cardName"></h2><p id="cardText"></p>
-  <div class="act"><button class="go" id="walk">Keep walking</button><button class="quiet" id="save">Save picture</button></div>
+  <div class="act"><button class="go" id="walk">Keep walking</button><div class="tabs"><button class="quiet" id="save">Save picture</button><button class="quiet" id="check">Check the code</button></div></div>
 </dialog>
 <dialog id="dex" aria-labelledby="dexName">
   <h2 id="dexName">Pokédex</h2><p id="dexText"></p><div class="tabs" id="dexTabs"></div><ul id="grid"></ul>
   <div class="sticky"><button class="go" id="closeDex">Back to the map</button></div>
 </dialog>
 
+<dialog id="proof" aria-labelledby="proofName"><h2 id="proofName" tabindex="-1"></h2><p id="proofText" aria-live="polite"></p><div id="proofBody"></div>
+  <form class="field" id="codeForm"><label>Code on the picture<input id="code" maxlength="11" autocomplete="off" autocapitalize="characters" required></label><button class="quiet">Check</button></form><div class="act"><button class="go" id="closeProof">Close</button></div></dialog>
 <dialog id="box" aria-labelledby="boxName"><h2 id="boxName" tabindex="-1"></h2><p id="boxText"></p><div id="boxBody"></div><div class="sticky"><button class="go" id="closeBox"></button></div></dialog>
 <dialog id="home" aria-labelledby="homeName"><h2 id="homeName">Where is home?</h2><p>You start there. The other regions need a stamp in your passport</p><div class="homes" id="homes"></div></dialog>
 <dialog id="passport" aria-labelledby="passName"><h2 id="passName">Passport</h2>
@@ -671,18 +675,41 @@ async function got() {
   say('Got it', ''); seeds(W / 2, feet() - 4, 50, null); await sleep(calm ? 200 : 750);
   $('cardName').textContent = `${foe.shiny ? 'Shiny ' : ''}${foe.called} is yours`;
   $('cardText').textContent = `${foe.legend ? 'A legend, and it chose you. ' : ''}Level ${foe.level}, ${throws === 1 ? 'with the first ball' : `after ${throws} balls`}. ${fresh ? `Number ${caught.size} in your Pokédex` : same > 1 ? `That makes ${same} of them in your box` : 'You know this one from before'}`;
-  await photo(); ball.hidden = true; $('card').showModal();
+  await photo(cardOf(box[0])); save(); ball.hidden = true; $('card').showModal();
 }
 // A small pixel star, the mark of a shiny one.
-function star(c, x, y, k) { c.fillStyle = '#ffd23f'; for (const [a, b, w, h] of [[-1, -5, 2, 10], [-5, -1, 10, 2], [-2, -2, 4, 4]]) c.fillRect(x + a * k, y + b * k, w * k, h * k); }
-async function photo() {
-  const c = $('photo').getContext('2d'), s = 1080; c.imageSmoothingEnabled = false; const side = Math.min(W, 120), x = (W - side) / 2, y = Math.max(0, feet() - side * .74);
-  c.drawImage(back.canvas, x, y, side, side, 0, 0, s, s); const k = s / side, w = wild.naturalWidth * k, h = wild.naturalHeight * k;
-  c.drawImage(wild, (s - w) / 2, (feet() - y) * k - h, w, h); c.drawImage(front.canvas, x, y, side, side, 0, 0, s, s);
-  await document.fonts.load('100px "Jersey 25"').catch(() => {}); c.fillStyle = P.ink; c.font = '400 128px "Jersey 25", sans-serif'; c.fillText(foe.called, 56, 140); if (foe.shiny) star(c, 1000, 104, 6);
-  c.fillStyle = '#ffffff'; c.font = '400 40px "Atkinson Hyperlegible Next", sans-serif'; c.fillText(`Level ${foe.level}, caught ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, 58, 1024);
-  $('photo').setAttribute('aria-label', `${foe.called} in the grass`);
+function star(c, x, y, k, ink = '#ffd23f') { c.fillStyle = ink; for (const [a, b, w, h] of [[-1, -5, 2, 10], [-5, -1, 10, 2], [-2, -2, 4, 4]]) c.fillRect(x + a * k, y + b * k, w * k, h * k); }
+// The frame says at once what kind of catch it was. The code leads to what the server knows, because a picture alone can be drawn by anybody.
+const FRAMES = { wild: ['#2c5a46', '#234a39'], rare: ['#b9cbd6', '#8fa9b8'], legend: ['#ffd23f', '#dc9f1c'], shiny: ['#f4a6a0', '#ffd98a', '#a9dd9c', '#8fd0e6', '#c3b2ea'] };
+const kindOf = one => one.shiny ? 'shiny' : one.legend ? 'legend' : one.rate <= RARE ? 'rare' : 'wild';
+const KINDS = { wild: '', rare: 'Rare', legend: 'Legend', shiny: 'Shiny' }, wordOf = one => one.shiny && one.legend ? 'Shiny legend' : KINDS[kindOf(one)];
+const spaced = code => `${code.slice(0, 5)} ${code.slice(5)}`;
+async function photo(card) {
+  const c = $('photo').getContext('2d'), [wide, tall, edge, view] = [1080, 1350, 45, 880], u = 9, kind = kindOf(foe), inks = FRAMES[kind]; c.imageSmoothingEnabled = false;
+  for (let y = 0; y < tall / u; y++) for (let x = 0; x < wide / u; x++) { c.fillStyle = inks[Math.floor((x + y) / 4) % inks.length]; c.fillRect(x * u, y * u, u, u); }
+  c.fillStyle = '#10261f'; c.fillRect(edge - u, edge - u, wide - 2 * edge + 2 * u, tall - 2 * edge + 2 * u);
+  const w = wide - 2 * edge, side = Math.min(W, 120), k = w / side, high = view / k, x = (W - side) / 2, y = Math.max(0, feet() - high * .8), scene = one => c.drawImage(one, x, y, side, high, edge, edge, w, view);
+  scene(back.canvas); c.save(); c.beginPath(); c.rect(edge, edge, w, view); c.clip(); const [a, b] = [wild.naturalWidth * k, wild.naturalHeight * k]; c.drawImage(wild, (wide - a) / 2, edge + (feet() - y) * k - b, a, b); c.restore(); scene(front.canvas);
+  await document.fonts.load('100px "Jersey 25"').catch(() => {}); await document.fonts.load('600 40px "Atkinson Hyperlegible Next"').catch(() => {});
+  const word = (text, x, y, font, ink, align = 'left') => { c.font = font; c.fillStyle = ink; c.textAlign = align; c.fillText(text, x, y); }, big = '"Jersey 25", sans-serif', small = '"Atkinson Hyperlegible Next", sans-serif', left = 84, right = wide - 84;
+  word(foe.called, left, 1040, `400 124px ${big}`, '#eaf4e6'); if (kind !== 'wild') { word(wordOf(foe), right, 1034, `400 68px ${big}`, inks[0], 'right'); for (const [x, y] of [[edge - 4, edge - 4], [wide - edge + 4, edge - 4], [edge - 4, tall - edge + 4], [wide - edge + 4, tall - edge + 4]]) { star(c, x, y, 11, '#10261f'); star(c, x, y, 7, kind === 'rare' ? '#ffffff' : '#fff1a8'); } }
+  word(`Level ${foe.level}, caught ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`, left, 1100, `400 40px ${small}`, '#a9c4b2');
+  c.fillStyle = '#1a382d'; c.fillRect(left, 1136, right - left, 4); const head = document.createElement('canvas'); head.width = head.height = 12; face(head.getContext('2d')); c.drawImage(head, left, 1164, 108, 108);
+  word(WHO, left + 132, 1210, `600 44px ${small}`, '#eaf4e6'); word(`Trainer ${ID.replace(/(....)(....)/, '$1 $2')}`, left + 132, 1262, `400 38px ${small}`, '#a9c4b2'); word('Code', right, 1204, `400 38px ${small}`, '#a9c4b2', 'right'); word(spaced(card.code), right, 1264, `400 64px ${big}`, '#eaf4e6', 'right');
+  $('photo').setAttribute('aria-label', `A card with ${foe.shiny ? 'a shiny ' : ''}${foe.called}, caught by ${WHO}. Code ${spaced(card.code)}`); $('print').classList.toggle('fine', kind !== 'wild');
 }
+// ---------- The page behind the code. It works without an account ----------
+let cards = {};
+const cardOf = one => { one.code ??= Array.from({ length: 10 }, () => pick([...'23456789ABCDEFGHJKMNPQRSTVWXYZ'])).join(''); cards[one.code] ??= { id: one.id, level: one.level, shiny: one.shiny, at: one.at, state: 'here' }; return { code: one.code }; };
+async function prove(text) {
+  const code = text.toUpperCase().replace(/[^0-9A-Z]/g, ''); $('proofName').textContent = 'One moment'; $('proofText').textContent = 'Asking the game about this code'; $('proofBody').replaceChildren(); $('code').value = spaced(code); if (!$('proof').open) $('proof').showModal();
+  let card; try { card = await server(() => cards[code] ?? null); } catch { $('proofName').textContent = 'No answer'; $('proofText').textContent = 'Your connection dropped, so nobody knows yet. Check it again'; return; }
+  if (!card) { $('proofName').textContent = 'Not from this game'; $('proofText').textContent = 'There is no card with this code. Somebody made this picture, or the code has a typing mistake'; return; }
+  const d = DEX[card.id - 1], word = wordOf({ shiny: card.shiny, legend: d[3] === 'legend', rate: d[2] }); $('proofName').textContent = 'This one is real'; $('proofText').textContent = 'If the picture shows something else, do not believe the picture';
+  const stage = el('div', 'portrait', Object.assign(new Image(), { src: sprite(card.id, card.shiny, true), alt: '' })); stage.style.backgroundImage = lawn();
+  $('proofBody').replaceChildren(stage, el('dl', '', ...[['Pokémon', d[1]], ...word ? [['Kind', word]] : [], ['Level', card.level], ['Caught by', `${WHO}, ${ID.replace(/(....)(....)/, '$1 $2')}`], ['Caught on', new Date(card.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })], ['Now', { here: `Still with ${WHO}`, moved: 'With another trainer', free: 'Back in the wild' }[card.state]]].flatMap(([a, b]) => [el('dt', '', a), el('dd', '', b)])));
+}
+$('codeForm').onsubmit = e => { e.preventDefault(); prove($('code').value); }; $('closeProof').onclick = () => $('proof').close(); $('check').onclick = () => prove(box[0].code);
 $('save').onclick = () => $('photo').toBlob(async blob => {
   const file = new File([blob], `${foe.called.toLowerCase()}.png`, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) return navigator.share({ files: [file] }).catch(() => {});
@@ -722,9 +749,9 @@ function openOne(one, line) {
   boxHead(called(one), line ?? `${one.nick || one.shiny ? `${one.shiny ? 'Shiny ' : ''}${kind}, level` : 'Level'} ${one.level}. With you since ${dated(one.at)}${same > 1 ? `. One of ${same}` : ''}`, 'Back to the box', () => openBox(one.key));
   const stage = el('div', 'portrait', Object.assign(new Image(), { src: sprite(one.id, one.shiny, true), alt: `${one.shiny ? 'Shiny ' : ''}${kind}` })); stage.style.backgroundImage = lawn();
   const input = Object.assign(document.createElement('input'), { value: one.nick ?? '', maxLength: 20, placeholder: kind, autocomplete: 'off' }), form = el('form', 'field', el('label', '', 'Nickname', input), button('Save name', null)); form.onsubmit = e => { e.preventDefault(); one.nick = input.value.trim(); save(); openOne(one, one.nick ? `It listens to ${one.nick} now` : `It is only ${kind} again`); };
-  const leave = (verb, done) => { box.splice(box.indexOf(one), 1); done?.(); save(); openBox(); $('boxText').textContent = verb; $('boxName').focus(); };
+  const leave = (verb, done) => { box.splice(box.indexOf(one), 1); if (cards[one.code]) cards[one.code].state = done ? 'moved' : 'free'; done?.(); save(); openBox(); $('boxText').textContent = verb; $('boxName').focus(); };
   const ask = (text, ...choices) => { $('boxText').textContent = text; acts.replaceChildren(...choices, button('Keep it', () => openOne(one))); acts.firstChild.focus(); };
-  const acts = el('div', 'act', ...box.length < 2 ? [] : [
+  const acts = el('div', 'act', button('Its card, for everybody', () => { cardOf(one); save(); prove(one.code); }), ...box.length < 2 ? [] : [
     button('Give it to a friend', () => ask(`Who gets ${called(one)}? It keeps its name and its colors`, ...Object.keys(PEOPLE).map(who => button(who, () => leave(`${called(one)} lives with ${who} now`, () => post({ kind: 'gift', who: WHO, other: who, a: one.id, shiny: one.shiny })))))),
     button('Let it go', () => ask(`${called(one)} goes back to the wild, for ever. You cannot undo this`, button(`Let ${called(one)} go`, () => leave(`${called(one)} looked back once, and then it was gone`))))]);
   $('boxBody').replaceChildren(stage, form, acts, ...box.length < 2 ? [el('p', '', 'It is your only one, so it stays with you')] : []); $('box').scrollTop = 0; $('boxName').focus();
@@ -736,11 +763,11 @@ $('openBox').onclick = () => { shownInBox = 24; openBox(); };
 const KEPT = 'pokemon-in-home-prototype'; let wiped = false;
 function save() {
   if (!home || wiped) return; const spot = { dark: !!map.dark, x: Math.floor(me.x / TILE), y: Math.floor(me.y / TILE) };
-  try { localStorage.setItem(KEPT, JSON.stringify({ home, region, ID, spot, box, last1, lastLegend: Number.isFinite(lastLegend) ? lastLegend : 0, open: [...open], seen: [...seen], caught: [...caught], shinies: [...shinies], news: NEWS, people: PEOPLE, asks })); } catch { /* A private window can refuse. Then nothing is kept. */ }
+  try { localStorage.setItem(KEPT, JSON.stringify({ home, region, ID, spot, box, last1, lastLegend: Number.isFinite(lastLegend) ? lastLegend : 0, open: [...open], seen: [...seen], caught: [...caught], shinies: [...shinies], news: NEWS, people: PEOPLE, asks, cards })); } catch { /* A private window can refuse. Then nothing is kept. */ }
 }
 function wake() {
   let kept; try { kept = JSON.parse(localStorage.getItem(KEPT)); } catch { return false; } if (!kept?.home) return false;
-  ({ home, region, ID, box, last1, lastLegend, asks } = kept); for (const [set, list] of [[open, kept.open], [seen, kept.seen], [caught, kept.caught], [shinies, kept.shinies]]) for (const one of list) set.add(one); NEWS.splice(0, NEWS.length, ...kept.news); Object.assign(PEOPLE, kept.people); for (const who of Object.keys(PEOPLE)) delete STRANGERS[who];
+  ({ home, region, ID, box, last1, lastLegend, asks, cards = {} } = kept); for (const [set, list] of [[open, kept.open], [seen, kept.seen], [caught, kept.caught], [shinies, kept.shinies]]) for (const one of list) set.add(one); NEWS.splice(0, NEWS.length, ...kept.news); Object.assign(PEOPLE, kept.people); for (const who of Object.keys(PEOPLE)) delete STRANGERS[who];
   const { dark, x, y } = kept.spot, above = landOf[region] ??= makeLand(region), next = dark ? caveOf[region] ??= makeCave(region) : above, tile = next.tiles[y * next.cols + x]; load(next, tile && !tile.solid && tile.kind !== 'door' ? [x, y] : next.start); return true;
 }
 addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
@@ -851,6 +878,7 @@ const b = ball.firstElementChild.getContext('2d');
 for (let y = 0; y < 14; y++) for (let x = 0; x < 14; x++) { const d = Math.hypot(x - 6.5, y - 6.5), m = Math.hypot(x - 6.5, y - 6.5); if (d > 7) continue;
   b.fillStyle = d > 5.9 ? '#1b1d22' : m < 1.3 ? '#ffffff' : m < 2.6 || y === 6 || y === 7 ? '#1b1d22' : y < 7 ? (x < 5 && y < 5 ? '#ff7b6b' : '#e2372f') : (x > 8 && y > 9 ? '#c3cdd1' : '#f7fafa'); b.fillRect(x, y, 1, 1); }
 setTime(); resize(); if (wake()) { say(`Good to see you, ${WHO}`, `You stopped in ${region}, ${{ sea: 'out on the deep water', cave: 'down in the cave', shore: 'at the shore', mountain: 'up in the mountain', forest: 'in the forest', town: 'in town' }[tiles[at(Math.floor(me.x / TILE), Math.floor(me.y / TILE))].where] ?? 'in the meadow'}`); show('Go on'); } else { load(landOf.Kanto = makeLand('Kanto')); say('Ready for an adventure?', 'Three regions, 386 Pokémon, and a few that nobody can look for'); show("Let's go"); }
+if (location.hash.startsWith('#card=')) prove(location.hash.slice(6));
 if (calm) { draw(); setInterval(() => { if ($('map').hidden) draw(); }, 1000); let was = performance.now(); setInterval(() => { const t = performance.now(), dt = Math.min(.1, (t - was) / 1000); was = t; if (!$('map').hidden) { stepLand(dt); drawLand(); } }, 40); } else requestAnimationFrame(frame);
 </script>
 </body>

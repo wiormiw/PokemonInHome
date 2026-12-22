@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222085443_Shiny";
+    public override string LastMigrationId => "20261222114451_CardCode";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -662,6 +662,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<string>("CardCode")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("card_code");
+
                 b.Property<DateTimeOffset>("CaughtAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("caught_at");
@@ -736,6 +741,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_owned_pokemon");
+
+                b.HasIndex("CardCode")
+                    .IsUnique()
+                    .HasDatabaseName("ix_owned_pokemon_card_code");
 
                 b.HasIndex("OriginalTrainerId")
                     .HasDatabaseName("ix_owned_pokemon_original_trainer_id");

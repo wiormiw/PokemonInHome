@@ -83,6 +83,10 @@ The capture rate is the weight in the draw, so species that are hard to catch ar
 
 The server rolls it at the start of an encounter, 1 in 256 (`EncounterRules.ShinyChance`). A shiny has other colors and no other advantage. It stays shiny after a gift or a trade, each owner gets a mark in the Pokédex (`hasShiny`), and friends read about it in the feed.
 
+## Cards that can be checked
+
+Anybody can draw a picture, so a picture proves nothing. `POST /api/pokemon/{id}/card` gives the owner a code of 10 characters for the picture. `GET /api/cards/{code}` needs **no account** and says what the server knows: species, level, shiny, who caught it and when, and if it is still with that trainer. It has no nickname and no name of a later owner. Without the first call, nobody outside can read about a Pokémon.
+
 ## Friends, feed and who is online
 
 - `POST /api/friends` asks a trainer, by name or by the 8-digit trainer ID. When they asked first, it is the yes. Trades, gifts and battles work **only between friends** (`409 friend.needed`).

@@ -1,5 +1,6 @@
 using PokemonInHome.Application.Accounts;
 using PokemonInHome.Application.Battles;
+using PokemonInHome.Application.Cards;
 using PokemonInHome.Application.Common.Telemetry;
 using PokemonInHome.Application.Encounters;
 using PokemonInHome.Application.Events;
@@ -27,6 +28,7 @@ public static class DependencyInjection
         SpeciesFeature.AddServices(services);
         EncountersFeature.AddServices(services);
         PokemonFeature.AddServices(services);
+        CardsFeature.AddServices(services);
         PokedexFeature.AddServices(services);
         PassportFeature.AddServices(services);
         FriendsFeature.AddServices(services);

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using PokemonInHome.Domain.Abstractions;
 using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Players;
@@ -9,6 +10,8 @@ namespace PokemonInHome.Domain.Pokemon;
 /// <summary>A caught Pokémon in the collection of its owner.</summary>
 public sealed class OwnedPokemon : AggregateRoot<OwnedPokemonId>
 {
+    public const int CardCodeLength = 10;
+
     private OwnedPokemon() { }
 
     /// <summary>Null after a release. The row stays, because old trades show it.</summary>
@@ -29,6 +32,9 @@ public sealed class OwnedPokemon : AggregateRoot<OwnedPokemonId>
 
     public DateTimeOffset CaughtAt { get; private init; }
 
+    /// <summary>The code on the picture. Null: no owner made a picture yet, so nobody outside can read about it.</summary>
+    public string? CardCode { get; private set; }
+
     public static OwnedPokemon FromEncounter(Encounter encounter, DateTimeOffset now) => new()
     {
         Id = encounter.CaughtPokemonId ?? throw new DomainException("encounter.not_caught", $"Encounter {encounter.Id} did not end with a catch."),
@@ -40,6 +46,9 @@ public sealed class OwnedPokemon : AggregateRoot<OwnedPokemonId>
         IsShiny = encounter.IsShiny,
         CaughtAt = now,
     };
+
+    /// <summary>One code for ever, so an old picture stays true. No letters that look like digits, because people type it.</summary>
+    public string ShowToTheWorld() => CardCode ??= RandomNumberGenerator.GetString("23456789ABCDEFGHJKMNPQRSTVWXYZ", CardCodeLength);
 
     /// <summary>Null removes the nickname.</summary>
     public void Rename(Nickname? nickname) => Nickname = nickname;
