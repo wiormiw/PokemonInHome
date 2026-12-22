@@ -19,11 +19,17 @@ internal static class TestHost
     /// </summary>
     public static WebApplicationFactory<Program> WithServices(this ApiFactory factory, Action<IServiceCollection> change)
     {
-        factory.CreateApiClient().Dispose();
-        var shared = factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("appdb");
-        var own = new NpgsqlConnectionStringBuilder(shared) { Database = $"test_{Guid.NewGuid():N}" }.ConnectionString;
+        var own = factory.NewDatabase();
         return factory.WithWebHostBuilder(builder => builder
             .UseSetting("ConnectionStrings:appdb", own).UseSetting("Sightings:Folder", factory.NewFolder()).ConfigureTestServices(change));
+    }
+
+    /// <summary>The connection string of a database that does not exist yet. The migrations of the host make it.</summary>
+    public static string NewDatabase(this ApiFactory factory)
+    {
+        factory.CreateApiClient().Dispose();
+        var shared = factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("appdb");
+        return new NpgsqlConnectionStringBuilder(shared) { Database = $"test_{Guid.NewGuid():N}" }.ConnectionString;
     }
 
     /// <summary>A second instance of the app on a real port, with the same database and Redis.</summary>

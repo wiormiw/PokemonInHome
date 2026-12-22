@@ -22,6 +22,8 @@ public static class PersistenceRegistration
 
         builder.Services.AddSingleton<AuditableEntityInterceptor>();
         builder.Services.AddSingleton<DomainEventInterceptor>();
+        builder.Services.AddSingleton<OutboxSignal>();
+        builder.Services.AddSingleton<OutboxWaker>();
         // No EnableRetryOnFailure: the outbox processor starts its own transactions, and a retrying
         // execution strategy refuses those. Retry at one layer only (tip 15.05).
         builder.Services.AddDbContext<AppDbContext>((provider, options) => options
@@ -34,7 +36,8 @@ public static class PersistenceRegistration
             .AddInterceptors(
                 // First the events, so rows that their handlers add also get their audit times.
                 provider.GetRequiredService<DomainEventInterceptor>(),
-                provider.GetRequiredService<AuditableEntityInterceptor>()),
+                provider.GetRequiredService<AuditableEntityInterceptor>(),
+                provider.GetRequiredService<OutboxWaker>()),
             // Built one time. For each request it costs about 30 KB.
             optionsLifetime: ServiceLifetime.Singleton);
 

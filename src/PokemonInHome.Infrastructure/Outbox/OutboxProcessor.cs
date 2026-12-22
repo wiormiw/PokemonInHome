@@ -16,6 +16,7 @@ internal sealed partial class OutboxProcessor(
     IServiceScopeFactory scopes,
     IOptions<OutboxOptions> options,
     TimeProvider clock,
+    OutboxSignal signal,
     ILogger<OutboxProcessor> logger) : BackgroundService
 {
     /// <summary>ServiceDefaults exports it.</summary>
@@ -41,17 +42,7 @@ internal sealed partial class OutboxProcessor(
                 BatchFailed(logger, exception);
             }
 
-            if (claimed < settings.BatchSize)
-            {
-                try
-                {
-                    await Task.Delay(settings.PollInterval, clock, stoppingToken);
-                }
-                catch (OperationCanceledException)
-                {
-                    return;
-                }
-            }
+            if (claimed < settings.BatchSize) await signal.WaitAsync(settings.PollInterval, clock, stoppingToken);
         }
     }
 

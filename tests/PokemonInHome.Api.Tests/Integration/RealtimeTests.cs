@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PokemonInHome.Application.Pokedex;
 using Serilog.Core;
@@ -36,6 +37,18 @@ public sealed class RealtimeTests(ApiFactory factory)
         await probe.WaitFor("PokedexChanged", times: 2);
 
         (await player.Client.GetFromJsonAsync<PokedexResponse>("/api/pokedex", Ct))!.Caught.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task A_message_goes_out_right_after_the_commit_not_at_the_next_poll()
+    {
+        await using var host = factory.WithWebHostBuilder(builder => builder
+            .UseSetting("ConnectionStrings:appdb", factory.NewDatabase()).UseSetting("Outbox:PollInterval", "00:10:00"));
+        using var player = await host.CreatePlayerAsync();
+        await host.CatchAsync(player, 25);
+
+        await TestHost.EventuallyAsync(
+            () => host.QueryAsync(db => db.OutboxMessages.CountAsync(message => message.ProcessedAt == null, Ct)), waiting => waiting == 0);
     }
 
     [Fact]
