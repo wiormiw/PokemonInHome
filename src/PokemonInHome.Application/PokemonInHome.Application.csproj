@@ -1,14 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     The use cases. They talk to the outside world only through ports (interfaces) that this project
-    or the Domain declares: repositories, the unit of work, read-model queries, the current user.
-    No EF Core, no HTTP, no database driver: the architecture tests check it.
+    or the Domain declares: repositories, read-model queries, the current user.
+    No HTTP and no database driver. Only the Pipeline folder uses EF Core, to save the DbContext
+    after a command. The architecture tests check it.
   -->
   <ItemGroup>
     <ProjectReference Include="..\PokemonInHome.Domain\PokemonInHome.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FluentValidation" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
   </ItemGroup>
   <ItemGroup>

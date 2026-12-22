@@ -211,11 +211,11 @@ public sealed class TodoListEndpointTests(ApiFactory factory)
         var secondCopy = (await second.ServiceProvider.GetRequiredService<ITodoListRepository>().GetAsync(id, owner, Ct)).ShouldNotBeNull();
 
         firstCopy.Rename(TitleOf("Food"));
-        await first.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(Ct);
+        await first.ServiceProvider.GetRequiredService<DbContext>().SaveChangesAsync(Ct);
         // A change to an item conflicts too: the version of the whole aggregate goes up.
         secondCopy.AddItem(TitleOf("Milk"));
 
-        await Should.ThrowAsync<ConcurrencyException>(() => second.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync(Ct));
+        await Should.ThrowAsync<ConcurrencyException>(() => second.ServiceProvider.GetRequiredService<DbContext>().SaveChangesAsync(Ct));
         var saved = await Get(client, id.Value);
         saved.Title.ShouldBe("Food");
         saved.Items.ShouldBeEmpty();

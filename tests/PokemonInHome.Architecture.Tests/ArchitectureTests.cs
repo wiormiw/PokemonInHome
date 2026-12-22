@@ -47,10 +47,14 @@ public sealed partial class ArchitectureTests
     {
         Holds(
             Types.InAssembly(Application).ShouldNot().HaveDependencyOnAny(
-                "PokemonInHome.Infrastructure", "PokemonInHome.Api", "Microsoft.EntityFrameworkCore", "Npgsql", "Microsoft.AspNetCore").GetResult(),
+                "PokemonInHome.Infrastructure", "PokemonInHome.Api", "Npgsql", "Microsoft.AspNetCore").GetResult(),
             "Application talks to the outside only through its ports");
+        Holds(
+            Types.InAssembly(Application).That().DoNotResideInNamespace("PokemonInHome.Application.Pipeline")
+                .ShouldNot().HaveDependencyOn("Microsoft.EntityFrameworkCore").GetResult(),
+            "only the pipeline saves, so only the pipeline knows the DbContext");
         ReferenceNames(Application).ShouldNotContain(name =>
-            name.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal) || name.StartsWith("Npgsql", StringComparison.Ordinal)
+            name.StartsWith("Microsoft.EntityFrameworkCore.", StringComparison.Ordinal) || name.StartsWith("Npgsql", StringComparison.Ordinal)
             || name.StartsWith("Microsoft.AspNetCore", StringComparison.Ordinal) || name.StartsWith("PokemonInHome.Infrastructure", StringComparison.Ordinal));
     }
 
@@ -69,7 +73,7 @@ public sealed partial class ArchitectureTests
     public void The_api_reaches_the_use_cases_only_through_handlers() => Holds(
         Types.InAssembly(Api).ShouldNot().HaveDependencyOnAny(
             "Microsoft.EntityFrameworkCore", "PokemonInHome.Domain.TodoLists.ITodoListRepository",
-            "PokemonInHome.Application.TodoLists.ITodoListQueries", "PokemonInHome.Application.Abstractions.Persistence.IUnitOfWork").GetResult(),
+            "PokemonInHome.Application.TodoLists.ITodoListQueries").GetResult(),
         "endpoints call command and query handlers; they never load or save aggregates themselves");
 
     // The domain model.
@@ -127,11 +131,16 @@ public sealed partial class ArchitectureTests
     }
 
     [Fact]
-    public void Command_handlers_never_save_the_unit_of_work_decorator_does() => Holds(
+    public void Command_handlers_never_save_the_pipeline_does() => Holds(
         Types.InAssembly(Application).That().ImplementInterface(typeof(ICommandHandler<,>))
             .And().DoNotResideInNamespace("PokemonInHome.Application.Pipeline")
-            .ShouldNot().HaveDependencyOn("PokemonInHome.Application.Abstractions.Persistence.IUnitOfWork").GetResult(),
+            .ShouldNot().HaveDependencyOn("Microsoft.EntityFrameworkCore").GetResult(),
         "a handler that saves by itself can save after a refusal");
+
+    [Fact]
+    public void The_DbContext_is_the_unit_of_work_without_a_wrapper() =>
+        Source.SelectMany(assembly => assembly.GetTypes()).Select(type => type.Name)
+            .ShouldNotContain(name => name.Contains("UnitOfWork", StringComparison.Ordinal));
 
     // Code style.
 

@@ -31,7 +31,7 @@ public sealed class TodoListUseCaseTests : IDisposable
     {
         var id = await CreateList();
 
-        _host.UnitOfWork.Saves.ShouldBe(1);
+        _host.Db.Saves.ShouldBe(1);
         _host.Lists.Lists.ShouldHaveSingleItem().OwnerId.ShouldBe(new UserId("alice"));
         _host.Lists.Lists[0].Id.ShouldBe(id);
     }
@@ -44,7 +44,7 @@ public sealed class TodoListUseCaseTests : IDisposable
 
         result.Value.ShouldBeOfType<ValidationError>().Errors.Keys.ShouldBe(["title"]);
         _host.Lists.Lists.ShouldBeEmpty();
-        _host.UnitOfWork.Saves.ShouldBe(0);
+        _host.Db.Saves.ShouldBe(0);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class TodoListUseCaseTests : IDisposable
 
         result.Value.ShouldBeOfType<NotFoundError>().Code.ShouldBe("todo_list.not_found");
         _host.Lists.Lists[0].Title.Value.ShouldBe("Groceries");
-        _host.UnitOfWork.Saves.ShouldBe(1);
+        _host.Db.Saves.ShouldBe(1);
     }
 
     [Fact]
@@ -73,6 +73,6 @@ public sealed class TodoListUseCaseTests : IDisposable
 
         completed.Value.ShouldBe(Success.Value);
         _host.Lists.Lists[0].DomainEvents.OfType<TodoListCompleted>().ShouldHaveSingleItem().ListId.ShouldBe(id.Value);
-        _host.UnitOfWork.Saves.ShouldBe(3);
+        _host.Db.Saves.ShouldBe(3);
     }
 }

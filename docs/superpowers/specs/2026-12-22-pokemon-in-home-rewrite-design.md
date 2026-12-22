@@ -139,6 +139,7 @@ One event can have both kinds of handler.
 
 Rules for the builder:
 
+- There is no `IUnitOfWork`: the `DbContext` is the unit of work, and the command pipeline saves it once. (Owner)
 - This replaces `clean-ddd`'s "one aggregate per transaction" rule. A command handler still changes one aggregate.
 - In-transaction handlers never call `SaveChanges`. An architecture test checks it.
 - They signal failure by throwing. A `DomainException` or a concurrency conflict becomes a 409.

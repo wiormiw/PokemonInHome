@@ -1,6 +1,6 @@
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using PokemonInHome.Application.Abstractions.Messaging;
-using PokemonInHome.Application.Abstractions.Persistence;
 using PokemonInHome.Application.Common.Telemetry;
 
 namespace PokemonInHome.Application.Pipeline;
@@ -11,7 +11,7 @@ namespace PokemonInHome.Application.Pipeline;
 /// </summary>
 internal static class HandlerRegistration
 {
-    /// <summary>The command pipeline: Logging → Validation → UnitOfWork → handler.</summary>
+    /// <summary>The command pipeline: Logging → Validation → SaveChanges → handler.</summary>
     public static IServiceCollection AddCommand<TCommand, TResult, THandler>(this IServiceCollection services)
         where TCommand : ICommand<TResult>
         where TResult : notnull
@@ -21,9 +21,9 @@ internal static class HandlerRegistration
         services.AddScoped<ICommandHandler<TCommand, TResult>>(provider =>
             new LoggingDecorator.CommandHandler<TCommand, TResult>(
                 new ValidationDecorator.CommandHandler<TCommand, TResult>(
-                    new UnitOfWorkDecorator.CommandHandler<TCommand, TResult>(
+                    new SaveChangesDecorator.CommandHandler<TCommand, TResult>(
                         provider.GetRequiredService<THandler>(),
-                        provider.GetRequiredService<IUnitOfWork>()),
+                        provider.GetRequiredService<DbContext>()),
                     provider.GetService<IValidator<TCommand>>()),
                 provider.GetRequiredService<ILoggerFactory>(),
                 provider.GetRequiredService<AppMetrics>()));

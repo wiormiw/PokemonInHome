@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using PokemonInHome.Application.Abstractions.Persistence;
 using PokemonInHome.Application.TodoLists;
 using PokemonInHome.Domain.TodoLists;
 using PokemonInHome.Infrastructure.Health;
@@ -32,7 +31,7 @@ public static class PersistenceRegistration
                 provider.GetRequiredService<OutboxInterceptor>()));
 
         // The ports of the Application and the Domain.
-        builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+        builder.Services.AddScoped<DbContext>(provider => provider.GetRequiredService<AppDbContext>());
         builder.Services.AddScoped<ITodoListRepository, TodoListRepository>();
         builder.Services.AddScoped<ITodoListQueries, TodoListQueries>();
 
