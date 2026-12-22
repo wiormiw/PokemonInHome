@@ -42,6 +42,8 @@ internal static class AuthHosting
                 options.Cookie.SameSite = SameSiteMode.Lax;
                 options.Cookie.SecurePolicy = environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
                 options.ExpireTimeSpan = TimeSpan.FromDays(14);
+                // After a new password the other devices are signed out, one minute later at most (SecurityStampValidatorOptions).
+                options.Events.OnValidatePrincipal = SecurityStampValidator.ValidatePrincipalAsync;
                 // An API answers with a status, not with a redirect to a login page.
                 options.Events.OnRedirectToLogin = context => Status(context.Response, StatusCodes.Status401Unauthorized);
                 options.Events.OnRedirectToAccessDenied = context => Status(context.Response, StatusCodes.Status403Forbidden);

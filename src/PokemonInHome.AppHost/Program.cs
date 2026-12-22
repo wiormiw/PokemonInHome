@@ -44,6 +44,32 @@ var api = builder.AddProject("api", "../PokemonInHome.Api/PokemonInHome.Api.cspr
     .WithEnvironment("S3__DownloadSprites", "true")
     .WaitFor(storage);
 
+// Emails go to a mailbox on this machine, with a page to read them, until a real account is set (see "Emails" in the README).
+if (builder.Configuration["Mail:UserName"] is { Length: > 0 } sender)
+{
+    api.WithEnvironment("Mail__Host", builder.Configuration["Mail:Host"] ?? "smtp.gmail.com")
+        .WithEnvironment("Mail__UserName", sender)
+        .WithEnvironment("Mail__Password", builder.AddParameter("mail-password", secret: true))
+        .WithEnvironment("Mail__From", sender);
+}
+else
+{
+    var mail = builder.AddContainer("mail", "axllent/mailpit", "v1.21.8")
+        // Else it looks up the name of each client first, and in a container that takes 10 seconds.
+        .WithEnvironment("MP_SMTP_DISABLE_RDNS", "true")
+        .WithEndpoint(targetPort: 1025, name: "smtp")
+        .WithHttpEndpoint(targetPort: 8025, name: "inbox")
+        .WithUrlForEndpoint("inbox", url => url.DisplayText = "Emails")
+        .WithLifetime(ContainerLifetime.Persistent);
+    var smtp = mail.GetEndpoint("smtp");
+    api.WithEnvironment("Mail__Host", smtp.Property(EndpointProperty.Host))
+        .WithEnvironment("Mail__Port", smtp.Property(EndpointProperty.Port))
+        .WithEnvironment("Mail__Tls", "false")
+        .WithEnvironment("Mail__From", "game@localhost")
+        .WaitFor(mail);
+}
+api.WithEnvironment("Mail__GameUrl", "http://localhost:5173");
+
 // Vite serves the client and sends /api and /hubs to the API (client/vite.config.ts reads API_HTTP), so the browser sees one origin.
 builder.AddViteApp("client", "../../client")
     .WithPnpm()

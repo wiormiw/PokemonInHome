@@ -17,10 +17,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const string StorageKey = "test-storage-key";
     private const int StoragePort = 9000;
+    private const int MailPort = 1025;
+    private const int MailboxPort = 8025;
 
     private PostgreSqlContainer? _postgres;
     private RedisContainer? _redis;
     private IContainer? _storage;
+    private IContainer? _mail;
+
+    /// <summary>Where the tests read the emails.</summary>
+    public Uri Mailbox => new($"http://{_mail!.Hostname}:{_mail.GetMappedPublicPort(MailboxPort)}");
 
     public string? DockerUnavailableReason { get; private set; }
 
@@ -37,7 +43,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 .WithPortBinding(StoragePort, assignRandomHostPort: true)
                 .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(StoragePort).ForPath("/health")))
                 .Build();
-            await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync(), _storage.StartAsync());
+            _mail = new ContainerBuilder("axllent/mailpit:v1.21.8")
+                // Else it looks up the name of each client first, and in a container that takes 10 seconds.
+                .WithEnvironment("MP_SMTP_DISABLE_RDNS", "true")
+                .WithPortBinding(MailPort, assignRandomHostPort: true).WithPortBinding(MailboxPort, assignRandomHostPort: true)
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(MailboxPort).ForPath("/readyz")))
+                .Build();
+            await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync(), _storage.StartAsync(), _mail.StartAsync());
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -77,6 +89,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("S3:AccessKey", StorageKey);
         builder.UseSetting("S3:SecretKey", StorageKey);
         builder.UseSetting("S3:CreateBucket", "true");
+        builder.UseSetting("Mail:Host", _mail!.Hostname);
+        builder.UseSetting("Mail:Port", $"{_mail.GetMappedPublicPort(MailPort)}");
+        builder.UseSetting("Mail:Tls", "false");
+        builder.UseSetting("Mail:From", "game@example.com");
+        builder.UseSetting("Mail:GameUrl", "https://game.test");
         // The outbox reads often, so the tests see the events quickly.
         builder.UseSetting("Outbox:PollInterval", "00:00:00.050");
     }
@@ -87,5 +104,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         if (_postgres is not null) await _postgres.DisposeAsync();
         if (_redis is not null) await _redis.DisposeAsync();
         if (_storage is not null) await _storage.DisposeAsync();
+        if (_mail is not null) await _mail.DisposeAsync();
     }
 }

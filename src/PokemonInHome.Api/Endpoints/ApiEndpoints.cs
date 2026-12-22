@@ -28,6 +28,12 @@ internal static class ApiEndpoints
         RefreshEndpoint.Map(auth);
         LogoutEndpoint.Map(auth);
         GetMeEndpoint.Map(auth);
+        GetAccountEndpoint.Map(auth);
+        ChangePasswordEndpoint.Map(auth);
+        AskPasswordResetEndpoint.Map(auth);
+        ResetPasswordEndpoint.Map(auth);
+        AskEmailConfirmationEndpoint.Map(auth);
+        ConfirmEmailEndpoint.Map(auth);
 
         ListSpeciesEndpoint.Map(api);
         GetSpriteEndpoint.Map(api);

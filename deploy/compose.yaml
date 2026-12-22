@@ -69,6 +69,12 @@ services:
       S3__SecretKey: ${STORAGE_SECRET}
       S3__CreateBucket: "true"
       S3__DownloadSprites: "true"
+      # Without MAIL_HOST the game sends no emails.
+      Mail__Host: ${MAIL_HOST:-}
+      Mail__UserName: ${MAIL_USER:-}
+      Mail__Password: ${MAIL_PASSWORD:-}
+      Mail__From: ${MAIL_FROM:-${MAIL_USER:-}}
+      Mail__GameUrl: ${GAME_URL:-}
       # The ids of the players who can import: Sightings__Importers__0, __1, ...
       Sightings__Importers__0: ${SIGHTING_IMPORTER:-}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

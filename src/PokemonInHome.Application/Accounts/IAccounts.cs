@@ -15,4 +15,20 @@ public interface IAccounts
 
     /// <summary>A fresh principal for an earlier sign-in, or a refusal when the account changed since then.</summary>
     Task<Result<ClaimsPrincipal>> RenewAsync(ClaimsPrincipal principal, CancellationToken cancellationToken);
+
+    Task<Result<AccountResponse>> GetAsync(PlayerId id, CancellationToken cancellationToken);
+
+    /// <summary>Needs the old password. The answer is a fresh principal, because all earlier sign-ins end.</summary>
+    Task<Result<ClaimsPrincipal>> ChangePasswordAsync(PlayerId id, string current, string password, CancellationToken cancellationToken);
+
+    /// <summary>Needs a token from an email. It also confirms the address, opens a locked account, and ends all sign-ins.</summary>
+    Task<Result<Success>> ResetPasswordAsync(PlayerId id, string token, string password, CancellationToken cancellationToken);
+
+    Task<Result<Success>> ConfirmEmailAsync(PlayerId id, string token, CancellationToken cancellationToken);
+
+    /// <summary>Adds an email to the current save. An address without an account gets none.</summary>
+    Task MailPasswordResetAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>Adds an email to the current save, unless the address is confirmed already.</summary>
+    Task MailConfirmationAsync(PlayerId id, CancellationToken cancellationToken);
 }

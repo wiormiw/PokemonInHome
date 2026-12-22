@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222144657_NaturesAndMoves";
+    public override string LastMigrationId => "20261222173831_AccountMails";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -6809,6 +6809,47 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("users");
             });
 
+        modelBuilder.Entity("PokemonInHome.Infrastructure.Mail.AccountMail", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("AskedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("asked_at");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempts");
+
+                b.Property<string>("Kind")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("kind");
+
+                b.Property<DateTimeOffset?>("NextAttemptAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_attempt_at");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_account_mails");
+
+                b.HasIndex("NextAttemptAt")
+                    .HasDatabaseName("ix_account_mails_next_attempt_at");
+
+                b.HasIndex("UserId")
+                    .HasDatabaseName("ix_account_mails_user_id");
+
+                b.ToTable("account_mails");
+            });
+
         modelBuilder.Entity("PokemonInHome.Infrastructure.Outbox.OutboxMessage", b =>
             {
                 b.Property<Guid>("Id")
@@ -7156,6 +7197,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_trade_offers_owned_pokemon_requested_pokemon_id");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Infrastructure.Mail.AccountMail", b =>
+            {
+                b.HasOne("PokemonInHome.Infrastructure.Identity.AppUser", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_account_mails_users_user_id");
             });
 
         modelBuilder.Entity("PokemonInHome.Domain.Battles.Battle", b =>
