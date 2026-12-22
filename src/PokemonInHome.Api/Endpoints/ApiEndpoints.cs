@@ -1,6 +1,7 @@
 using PokemonInHome.Api.Endpoints.Auth;
 using PokemonInHome.Api.Endpoints.Battles;
 using PokemonInHome.Api.Endpoints.Cards;
+using PokemonInHome.Api.Endpoints.Chats;
 using PokemonInHome.Api.Endpoints.Encounters;
 using PokemonInHome.Api.Endpoints.Feed;
 using PokemonInHome.Api.Endpoints.Friends;
@@ -55,6 +56,23 @@ internal static class ApiEndpoints
         AskFriendEndpoint.Map(friends);
         RemoveFriendEndpoint.Map(friends);
         GetFeedEndpoint.Map(api);
+
+        var blocks = api.MapGroup("/blocks").WithTags("Friends");
+        ListBlocksEndpoint.Map(blocks);
+        BlockPlayerEndpoint.Map(blocks);
+        UnblockPlayerEndpoint.Map(blocks);
+
+        var chats = api.MapGroup("").WithTags("Chats");
+        ListChatsEndpoint.Map(chats);
+        GetFriendMessagesEndpoint.Map(chats);
+        SendToFriendEndpoint.Map(chats);
+        ReportMessageEndpoint.Map(chats);
+        StartGroupEndpoint.Map(chats);
+        InviteToGroupEndpoint.Map(chats);
+        JoinGroupEndpoint.Map(chats);
+        RemoveFromGroupEndpoint.Map(chats);
+        GetGroupMessagesEndpoint.Map(chats);
+        SendToGroupEndpoint.Map(chats);
 
         var trades = api.MapGroup("/trades").WithTags("Trades");
         ListTradesEndpoint.Map(trades);

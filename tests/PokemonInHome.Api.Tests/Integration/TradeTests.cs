@@ -305,6 +305,7 @@ public sealed class TradeTests(ApiFactory factory)
         public Task FriendsChanged(PlayerId player, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task FeedChanged(IReadOnlyCollection<PlayerId> players, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task ChatChanged(IReadOnlyCollection<PlayerId> players, CancellationToken cancellationToken) => Task.CompletedTask;
 
         public Task TradeOffered(PlayerId player, Guid tradeId, CancellationToken cancellationToken) => Task.CompletedTask;
 

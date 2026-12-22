@@ -13,6 +13,9 @@ public interface IGameNotifier
     /// <summary>One message for all these players.</summary>
     Task FeedChanged(IReadOnlyCollection<PlayerId> players, CancellationToken cancellationToken);
 
+    /// <summary>One message for all these players. It is about a message, an invite or a member.</summary>
+    Task ChatChanged(IReadOnlyCollection<PlayerId> players, CancellationToken cancellationToken);
+
     Task TradeOffered(PlayerId player, Guid tradeId, CancellationToken cancellationToken);
 
     Task TradeCompleted(PlayerId player, Guid tradeId, CancellationToken cancellationToken);

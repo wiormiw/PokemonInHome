@@ -9,6 +9,8 @@ public interface IGameClient
 
     Task FeedChanged();
 
+    Task ChatChanged();
+
     Task TradeOffered(Guid tradeId);
 
     Task TradeCompleted(Guid tradeId);

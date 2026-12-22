@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using PokemonInHome.Domain.Battles;
+using PokemonInHome.Domain.Chats;
 using PokemonInHome.Domain.Encounters;
 using PokemonInHome.Domain.Feed;
 using PokemonInHome.Domain.Players;
@@ -24,6 +25,8 @@ internal static class ValueObjectConverters
         builder.Properties<PlayerId>().HaveConversion<PlayerIdConverter>();
         builder.Properties<TrainerId>().HaveConversion<TrainerIdConverter>();
         builder.Properties<FriendshipId>().HaveConversion<FriendshipIdConverter>();
+        builder.Properties<ChatMessageId>().HaveConversion<ChatMessageIdConverter>();
+        builder.Properties<ChatGroupId>().HaveConversion<ChatGroupIdConverter>();
         builder.Properties<FeedPostId>().HaveConversion<FeedPostIdConverter>();
         builder.Properties<EncounterId>().HaveConversion<EncounterIdConverter>();
         builder.Properties<OwnedPokemonId>().HaveConversion<OwnedPokemonIdConverter>();
@@ -56,11 +59,16 @@ internal static class ValueObjectConverters
 
     private sealed class NicknameConverter() : ValueConverter<Nickname, string>(nickname => nickname.Value, value => NicknameFrom(value));
 
-    private sealed class PlayerIdConverter() : ValueConverter<PlayerId, Guid>(id => id.Value, value => new PlayerId(value));
+    /// <summary>Not private: a list of players needs it by name.</summary>
+    internal sealed class PlayerIdConverter() : ValueConverter<PlayerId, Guid>(id => id.Value, value => new PlayerId(value));
 
     private sealed class TrainerIdConverter() : ValueConverter<TrainerId, int>(id => id.Value, value => new TrainerId(value));
 
     private sealed class FriendshipIdConverter() : ValueConverter<FriendshipId, Guid>(id => id.Value, value => new FriendshipId(value));
+
+    private sealed class ChatMessageIdConverter() : ValueConverter<ChatMessageId, Guid>(id => id.Value, value => new ChatMessageId(value));
+
+    private sealed class ChatGroupIdConverter() : ValueConverter<ChatGroupId, Guid>(id => id.Value, value => new ChatGroupId(value));
 
     private sealed class FeedPostIdConverter() : ValueConverter<FeedPostId, Guid>(id => id.Value, value => new FeedPostId(value));
 

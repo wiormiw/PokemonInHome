@@ -11,6 +11,8 @@ public static class FriendErrors
 
     public static ConflictError AlreadyFriends => new("friend.already_friends", "You know this trainer already.");
 
+    public static ConflictError Blocked => new("friend.blocked", "You blocked this trainer. Take the block back first.");
+
     public static ConflictError TooMany => new("friend.too_many", $"You have {Friendship.MaxPerPlayer} friends and open questions. Remove one first.");
 
     public static NotFoundError NotFound(string name) => new("friend.not_found", $"You do not know a trainer '{name}'.");

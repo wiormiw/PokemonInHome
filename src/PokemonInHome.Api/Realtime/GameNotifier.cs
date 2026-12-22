@@ -11,7 +11,10 @@ internal sealed class GameNotifier(IHubContext<GameHub, IGameClient> hub) : IGam
     public Task FriendsChanged(PlayerId player, CancellationToken cancellationToken) => To(player).FriendsChanged();
 
     public Task FeedChanged(IReadOnlyCollection<PlayerId> players, CancellationToken cancellationToken) =>
-        hub.Clients.Users([.. players.Select(player => player.ToString())]).FeedChanged();
+        To(players).FeedChanged();
+
+    public Task ChatChanged(IReadOnlyCollection<PlayerId> players, CancellationToken cancellationToken) =>
+        To(players).ChatChanged();
 
     public Task TradeOffered(PlayerId player, Guid tradeId, CancellationToken cancellationToken) => To(player).TradeOffered(tradeId);
 
@@ -26,6 +29,8 @@ internal sealed class GameNotifier(IHubContext<GameHub, IGameClient> hub) : IGam
     public Task BattleChallenged(PlayerId player, Guid battleId, CancellationToken cancellationToken) => To(player).BattleChallenged(battleId);
 
     public Task BattleChanged(PlayerId player, Guid battleId, CancellationToken cancellationToken) => To(player).BattleChanged(battleId);
+
+    private IGameClient To(IReadOnlyCollection<PlayerId> players) => hub.Clients.Users([.. players.Select(player => player.ToString())]);
 
     private IGameClient To(PlayerId player) => hub.Clients.User(player.ToString());
 }

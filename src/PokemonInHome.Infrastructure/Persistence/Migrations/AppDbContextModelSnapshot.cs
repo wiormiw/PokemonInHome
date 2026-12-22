@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222114451_CardCode";
+    public override string LastMigrationId => "20261222115252_Chats";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -294,6 +294,143 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_battle_fighters_pokemon_id");
 
                 b.ToTable("battle_fighters");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Chats.ChatGroup", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.PrimitiveCollection<Guid[]>("Invited")
+                    .IsRequired()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("invited");
+
+                b.PrimitiveCollection<Guid[]>("Members")
+                    .IsRequired()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("members");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("name");
+
+                b.Property<uint>("RowVersion")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_chat_groups");
+
+                var index = b.HasIndex("Invited")
+                    .HasDatabaseName("ix_chat_groups_invited");
+
+                NpgsqlIndexBuilderExtensions.HasMethod(index, "gin");
+
+                var index0 = b.HasIndex("Members")
+                    .HasDatabaseName("ix_chat_groups_members");
+
+                NpgsqlIndexBuilderExtensions.HasMethod(index0, "gin");
+
+                b.ToTable("chat_groups");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Chats.ChatMessage", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at");
+
+                b.Property<Guid?>("GroupId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("group_id");
+
+                b.Property<Guid?>("PokemonId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("pokemon_id");
+
+                b.Property<Guid?>("RecipientId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("recipient_id");
+
+                b.Property<uint>("RowVersion")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<Guid>("SenderId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("sender_id");
+
+                b.Property<string>("Text")
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)")
+                    .HasColumnName("text");
+
+                b.Property<DateTimeOffset?>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("updated_at");
+
+                b.HasKey("Id")
+                    .HasName("pk_chat_messages");
+
+                b.HasIndex("PokemonId")
+                    .HasDatabaseName("ix_chat_messages_pokemon_id");
+
+                b.HasIndex("RecipientId")
+                    .HasDatabaseName("ix_chat_messages_recipient_id");
+
+                b.HasIndex("GroupId", "Id")
+                    .HasDatabaseName("ix_chat_messages_group_id_id");
+
+                b.HasIndex("SenderId", "CreatedAt")
+                    .HasDatabaseName("ix_chat_messages_sender_id_created_at");
+
+                b.HasIndex("SenderId", "RecipientId", "Id")
+                    .HasDatabaseName("ix_chat_messages_sender_id_recipient_id_id");
+
+                b.ToTable("chat_messages");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Chats.MessageReport", b =>
+            {
+                b.Property<Guid>("MessageId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("message_id");
+
+                b.Property<Guid>("ReporterId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("reporter_id");
+
+                b.Property<DateTimeOffset>("At")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("at");
+
+                b.HasKey("MessageId", "ReporterId")
+                    .HasName("pk_message_reports");
+
+                b.HasIndex("ReporterId")
+                    .HasDatabaseName("ix_message_reports_reporter_id");
+
+                b.ToTable("message_reports");
             });
 
         modelBuilder.Entity("PokemonInHome.Domain.Encounters.Encounter", b =>
@@ -577,6 +714,25 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_players_trainer_id");
 
                 b.ToTable("players");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Players.PlayerBlock", b =>
+            {
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<Guid>("BlockedId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("blocked_id");
+
+                b.HasKey("PlayerId", "BlockedId")
+                    .HasName("pk_player_blocks");
+
+                b.HasIndex("BlockedId")
+                    .HasDatabaseName("ix_player_blocks_blocked_id");
+
+                b.ToTable("player_blocks");
             });
 
         modelBuilder.Entity("PokemonInHome.Domain.Players.PlayerConnection", b =>
@@ -6769,6 +6925,49 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_battle_fighters_owned_pokemon_pokemon_id");
             });
 
+        modelBuilder.Entity("PokemonInHome.Domain.Chats.ChatMessage", b =>
+            {
+                b.HasOne("PokemonInHome.Domain.Chats.ChatGroup", null)
+                    .WithMany()
+                    .HasForeignKey("GroupId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .HasConstraintName("fk_chat_messages_chat_groups_group_id");
+
+                b.HasOne("PokemonInHome.Domain.Pokemon.OwnedPokemon", null)
+                    .WithMany()
+                    .HasForeignKey("PokemonId")
+                    .HasConstraintName("fk_chat_messages_owned_pokemon_pokemon_id");
+
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("RecipientId")
+                    .HasConstraintName("fk_chat_messages_players_recipient_id");
+
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("SenderId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_chat_messages_players_sender_id");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Chats.MessageReport", b =>
+            {
+                b.HasOne("PokemonInHome.Domain.Chats.ChatMessage", null)
+                    .WithMany()
+                    .HasForeignKey("MessageId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_message_reports_chat_messages_message_id");
+
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("ReporterId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_message_reports_players_reporter_id");
+            });
+
         modelBuilder.Entity("PokemonInHome.Domain.Encounters.Encounter", b =>
             {
                 b.HasOne("PokemonInHome.Domain.Players.Player", null)
@@ -6816,6 +7015,23 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_friendships_players_second_id");
+            });
+
+        modelBuilder.Entity("PokemonInHome.Domain.Players.PlayerBlock", b =>
+            {
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("BlockedId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_player_blocks_players_blocked_id");
+
+                b.HasOne("PokemonInHome.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_player_blocks_players_player_id");
             });
 
         modelBuilder.Entity("PokemonInHome.Domain.Players.PlayerConnection", b =>

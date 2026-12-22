@@ -13,6 +13,9 @@ internal sealed class AskFriendHandler(DbContext db, ICurrentUser user, TimeProv
     public async Task<Result<Success>> Handle(AskFriendCommand command, CancellationToken cancellationToken)
     {
         if (await FindAsync(command.Trainer, cancellationToken) is not { } other) return PlayerErrors.NotFound(command.Trainer);
+        if (await db.BlocksOf(user.Id).AnyAsync(block => block.BlockedId == other.Id, cancellationToken)) return FriendErrors.Blocked;
+        // The same answer as for nobody, so a blocked trainer does not learn it.
+        if (await db.BlocksOf(other.Id).AnyAsync(block => block.BlockedId == user.Id, cancellationToken)) return PlayerErrors.NotFound(command.Trainer);
 
         // shortcut: parallel requests can pass this limit by a few, add a lock on the player if that ever matters
         if (await db.Set<Friendship>().CountAsync(
