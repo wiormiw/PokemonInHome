@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.LookPage" x:DataType="pages:LookModel" Title="{Binding Title}" Shell.TabBarIsVisible="False">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="16,16,16,0" RowSpacing="12">
+        <Grid ColumnDefinitions="132,*" ColumnSpacing="16">
+            <Border Stroke="{AppThemeBinding Light=#10261f, Dark=#3d6b58}" StrokeThickness="2.5" HeightRequest="164">
+                <Border.StrokeShape><local:Notch /></Border.StrokeShape>
+                <Grid RowDefinitions="7*,3*">
+                    <BoxView Grid.RowSpan="2" Color="#a9d3dc" />
+                    <BoxView Grid.Row="1" Color="#7fae6a" />
+                    <local:Sprite Grid.RowSpan="2" Drawing="{Binding Mirror}" Frames="8" Margin="8" SemanticProperties.Description="You in the mirror" />
+                </Grid>
+            </Border>
+            <VerticalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                <Label Text="{Binding Words}" Style="{StaticResource Muted}" />
+                <Button Text="Turn" Command="{Binding TurnCommand}" Style="{StaticResource Quiet}" MinimumHeightRequest="48" Padding="8,4" />
+                <Button Text="Surprise me" Command="{Binding SurpriseCommand}" Style="{StaticResource Quiet}" MinimumHeightRequest="48" Padding="8,4" />
+            </VerticalStackLayout>
+        </Grid>
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Parts}" SelectionMode="Single" SelectedItem="{Binding Part}" HeightRequest="50" ItemsLayout="{StaticResource InARow}" HorizontalScrollBarVisibility="Never" ItemTemplate="{StaticResource Chip}" />
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Choices}" SelectionMode="Single" SelectedItem="{Binding Worn}" ItemSizingStrategy="MeasureFirstItem">
+            <CollectionView.ItemsLayout><GridItemsLayout Orientation="Vertical" Span="4" HorizontalItemSpacing="8" VerticalItemSpacing="8" /></CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="pages:LookTile">
+                    <Border Style="{StaticResource Card}" Padding="4" HeightRequest="84" SemanticProperties.Description="{Binding Name}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup Name="CommonStates">
+                                <VisualState Name="Normal" />
+                                <VisualState Name="Selected">
+                                    <VisualState.Setters>
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Sun}" />
+                                        <Setter Property="Stroke" Value="{StaticResource SunInk}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid>
+                            <BoxView Color="{Binding Paint}" IsVisible="{Binding IsColor}" Margin="8" />
+                            <local:Sprite Drawing="{Binding Drawing}" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+        <Button Grid.Row="3" Text="{Binding GoText}" Command="{Binding SaveCommand}" IsEnabled="{Binding IsFree}" Margin="0,0,0,16" />
+    </Grid>
+</local:GamePage>

@@ -10,7 +10,10 @@
                     <Label Text="{Binding Hometown}" TextColor="#6f5740" />
                 </VerticalStackLayout>
             </Grid>
-            <Button Text="Trainer card" Command="{Binding CardCommand}" BackgroundColor="#3b2a1c" TextColor="#f6ecd2" Margin="0,20,0,12" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,20,0,12">
+                <Button Text="Trainer card" Command="{Binding CardCommand}" BackgroundColor="#3b2a1c" TextColor="#f6ecd2" Padding="8,10" />
+                <Button Grid.Column="1" Text="Change look" Command="{Binding LookCommand}" BackgroundColor="#d9c79c" TextColor="#3b2a1c" Padding="8,10" />
+            </Grid>
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Visas}">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="pages:Visa">

@@ -52,6 +52,9 @@ public sealed partial class PassportModel(Game game) : Model(game)
     [RelayCommand]
     private static Task CardAsync() => Shell.Current.GoToAsync("card");
 
+    [RelayCommand]
+    private static Task LookAsync() => Shell.Current.GoToAsync("look");
+
     private Task TravelAsync(string region, bool isNew) => RunAsync(async () =>
     {
         await Game.Api.PostAsync("/passport/travel", new TravelRequest(region));

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Android.Views;
 using Android.Webkit;
 using Android.Widget;
@@ -90,12 +91,12 @@ public sealed class Engine(SpriteFiles sprites)
         for (var i = 0; i < 60 && await AskSoonAsync("phone.stage()") == $"\"{stage}\""; i++) await Task.Delay(100);
     }
 
-    /// <summary>Null when the page does not answer. The trip is only for fun, and the player is there already.</summary>
+    /// <summary>Null when the page does not answer. It opens together with the app.</summary>
     private async Task<string?> AskSoonAsync(string script)
     {
         try
         {
-            return await AskAsync(script).WaitAsync(TimeSpan.FromSeconds(2));
+            return await AskAsync(script).WaitAsync(TimeSpan.FromSeconds(4));
         }
         catch (TimeoutException)
         {
@@ -136,6 +137,21 @@ public sealed class Engine(SpriteFiles sprites)
     public Task<byte[]?> CardAsync(string card) => DrawAsync("card", card);
 
     public Task<byte[]?> TrainerCardAsync(string trainer) => DrawAsync("trainer", trainer);
+
+    /// <summary>What a trainer can wear. The list is the one of the browser game.</summary>
+    public async Task<Wardrobe> WardrobeAsync(int trainerId, JsonElement? look) => await TellAsync($"phone.wardrobe(\"{JsonEncodedText.Encode(TrainerOf(trainerId, look))}\")", GameJson.Default.Wardrobe);
+
+    public Task<Dictionary<string, int>> RandomLookAsync() => TellAsync("phone.randomLook()", GameJson.Default.DictionaryStringInt32);
+
+    /// <summary>The trainer walks: 8 pictures side by side.</summary>
+    public Task<byte[]?> MirrorAsync(Dictionary<string, int> look, string facing) => DrawAsync("mirror", $"{{\"look\":{TextOf(look)},\"facing\":\"{facing}\"}}");
+
+    public Task<byte[]?> ChoiceAsync(Dictionary<string, int> look, string part, int at) => DrawAsync("choice", string.Create(CultureInfo.InvariantCulture, $"{{\"look\":{TextOf(look)},\"part\":\"{part}\",\"at\":{at}}}"));
+
+    private static string TextOf(Dictionary<string, int> look) => JsonSerializer.Serialize(look, GameJson.Default.DictionaryStringInt32);
+
+    private async Task<T> TellAsync<T>(string script, JsonTypeInfo<T> type) where T : class =>
+        await AskSoonAsync(script) is { } text && JsonSerializer.Deserialize(text, type) is { } answer ? answer : throw new ApiException(0, "", "The mirror is not ready. Go back and try it again");
 
     /// <summary>The face of a trainer, for any picture on a screen.</summary>
     public ImageSource Face(int trainerId, JsonElement? look)

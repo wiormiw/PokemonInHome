@@ -38,6 +38,7 @@ public static class MauiProgram
             .AddTransient<BattleLogPage>()
             .AddTransient<CardPage>()
             .AddTransient<PokedexPage>()
+            .AddTransient<LookPage>()
             .AddTransient<PassportPage>()
             .AddTransient<SettingsPage>()
             .AddTransient<BlockedPage>();

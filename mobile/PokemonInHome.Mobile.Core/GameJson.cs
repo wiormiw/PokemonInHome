@@ -41,4 +41,6 @@ namespace PokemonInHome.Mobile;
 [JsonSerializable(typeof(TeamRequest))]
 [JsonSerializable(typeof(ActionRequest))]
 [JsonSerializable(typeof(TravelRequest))]
+[JsonSerializable(typeof(Wardrobe))]
+[JsonSerializable(typeof(Dictionary<string, int>))]
 public sealed partial class GameJson : JsonSerializerContext;

@@ -1,5 +1,5 @@
 // The part of the browser game that the Android app uses too: the music, the sounds and the drawings. `pnpm phone` puts it into the app.
-import type { BattleRecord, Card, Friend, Owned, Passport, Pokedex, TrainerRecord } from '#lib/api.ts';
+import type { BattleRecord, Card, Friend, Owned, Passport, Pokedex, TrainerLook, TrainerRecord } from '#lib/api.ts';
 import { CARD, drawCard, drawTrainerCard, printOf, TRAINER_CARD } from '#lib/game/card.ts';
 import type { Effect } from '#lib/game/effects.ts';
 import { isRare } from '#lib/game/kinds.ts';
@@ -7,8 +7,10 @@ import { timeNow } from '#lib/game/light.ts';
 import { calm, drawInMemory, pen, stillPen } from '#lib/game/pixels.ts';
 import { Radio, type Volume } from '#lib/game/radio.ts';
 import { type Tune, tuneOf } from '#lib/game/song.ts';
-import { drawFace, FACE, lookOf } from '#lib/game/trainer.ts';
+import { type Facing, STEPS } from '#lib/game/tailor.ts';
+import { drawFace, FACE, lookOf, type Part, randomLook } from '#lib/game/trainer.ts';
 import { TRIP, Voyage } from '#lib/game/voyage.ts';
+import { drawChoice, drawMirror, MIRROR, ROWS } from '#lib/game/wardrobe.ts';
 import { lastTeam, statsOf } from '#lib/record.ts';
 
 type Moment = { place?: string; isInBattle?: boolean; isBumping?: boolean; isOmen?: boolean; isCaught?: boolean; foe?: { captureRate: number; isLegend: boolean; isShiny: boolean } };
@@ -109,6 +111,25 @@ const phone = {
 			c.imageSmoothingEnabled = false;
 			c.drawImage(canvas, 0, 0, big.width, big.height);
 			return big;
+		}),
+	/** What there is to choose, and what this trainer wears now. */
+	wardrobe: (text: string) => ({ look: lookOf(JSON.parse(text) as Pick<Passport, 'trainerId' | 'look'>), rows: ROWS }),
+	randomLook,
+	/** One round of the legs, side by side. */
+	mirror: (text: string) =>
+		draw(async () => {
+			const { look, facing } = JSON.parse(text) as { look: TrainerLook; facing: Facing };
+			const strip = page({ width: MIRROR.w * STEPS.walk, height: MIRROR.h });
+			const c = stillPen(strip);
+			for (let i = 0; i < STEPS.walk; i++) drawMirror(c, look, facing, i / STEPS.walk, i * MIRROR.w);
+			return strip;
+		}),
+	choice: (text: string) =>
+		draw(async () => {
+			const { look, part, at } = JSON.parse(text) as { look: TrainerLook; part: Part; at: number };
+			const canvas = page({ width: FACE, height: FACE });
+			drawChoice(stillPen(canvas), look, part, at);
+			return canvas;
 		}),
 	/** The app asks `stage` until the trip is over. Nobody travels when the phone is set to show no animations. */
 	trip(to: string, passport: string) {

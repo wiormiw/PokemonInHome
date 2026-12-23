@@ -2,28 +2,13 @@
 	import type { TrainerLook } from '#lib/api.ts';
 	import type { Game } from '#lib/game/game.svelte.ts';
 	import { calm, pen } from '#lib/game/pixels.ts';
-	import { type Facing, PARTS, SIZES } from '#lib/game/tailor.ts';
-	import { drawFace, drawTrainer, FACE, lookOf, type Part, randomLook } from '#lib/game/trainer.ts';
+	import type { Facing } from '#lib/game/tailor.ts';
+	import { FACE, lookOf, type Part, randomLook } from '#lib/game/trainer.ts';
+	import { drawChoice, drawMirror, MIRROR, ROWS } from '#lib/game/wardrobe.ts';
 	import Sheet from './Sheet.svelte';
 
 	let { game }: { game: Game } = $props();
 	const TURNS: Facing[] = ['down', 'left', 'up', 'right'];
-	const CLOTH = ['Red', 'Orange', 'Yellow', 'Green', 'Teal', 'Blue', 'Purple', 'Pink', 'Cream', 'Black'];
-	/** From top to bottom. The rows with names are colors, and the names are for people who do not see them. */
-	const ROWS: { part: Part; title: string; names?: string[] }[] = [
-		{ part: 'body', title: 'Body' },
-		{ part: 'hair', title: 'Hair' },
-		{ part: 'hairColor', title: 'Hair color', names: ['Black', 'Brown', 'Light brown', 'Gold', 'Blond', 'Red', 'Orange', 'Pink', 'Purple', 'Blue', 'Green', 'White'] },
-		{ part: 'hat', title: 'Hat' },
-		{ part: 'shirt', title: 'Top' },
-		{ part: 'shirtColor', title: 'Color of the top and the hat', names: CLOTH },
-		{ part: 'pants', title: 'Trousers and skirts' },
-		{ part: 'pantsColor', title: 'Their color', names: CLOTH.with(7, 'Tan') },
-		{ part: 'shoes', title: 'Shoes' },
-		{ part: 'skin', title: 'Skin', names: ['Light', 'Fair', 'Tan', 'Brown', 'Dark'] },
-		{ part: 'eyes', title: 'Eyes', names: ['Light blue', 'Blue', 'Green', 'Olive', 'Amber', 'Brown', 'Violet', 'Grey'] }
-	];
-
 	// svelte-ignore state_referenced_locally
 	const isFirst = !game.passport!.look;
 	// svelte-ignore state_referenced_locally
@@ -32,32 +17,20 @@
 	let busy = $state(false);
 	let trouble = $state('');
 
-	const { w, h } = SIZES.big;
-	/** The trainer in the mirror walks on the spot. */
 	function mirror(canvas: HTMLCanvasElement) {
 		const c = pen(canvas);
 		let frame = 0;
 		const draw = (now: number) => {
-			c.clearRect(0, 0, w, h);
-			c.fillStyle = 'rgb(0 0 0 / .25)';
-			c.fillRect(w / 2 - 13, h - 7, 26, 5);
-			c.fillRect(w / 2 - 10, h - 8, 20, 7);
-			drawTrainer(c, look, w / 2, h - 3, { size: 'big', facing: TURNS[turn], move: calm ? 'stand' : 'walk', time: calm ? 0 : now / 1000 });
+			drawMirror(c, look, TURNS[turn], calm ? undefined : now / 1000);
 			frame = requestAnimationFrame(draw);
 		};
 		frame = requestAnimationFrame(draw);
 		return () => cancelAnimationFrame(frame);
 	}
 
-	/** How it looks on this trainer: the head for hair and hats, and the body for clothes. */
-	function show(canvas: HTMLCanvasElement, one: TrainerLook, part: Part) {
+	function show(canvas: HTMLCanvasElement, look: TrainerLook, part: Part, at: number) {
 		// Later, so the mirror and the button answer first on a slow phone.
-		const soon = setTimeout(() => {
-			const c = pen(canvas);
-			if (part === 'body' || part === 'hair' || part === 'hat') return drawFace(c, one);
-			c.clearRect(0, 0, FACE, FACE);
-			drawTrainer(c, one, FACE / 2, FACE - 1, { size: 'big' });
-		});
+		const soon = setTimeout(() => drawChoice(pen(canvas), look, part, at));
 		return () => clearTimeout(soon);
 	}
 
@@ -78,7 +51,7 @@
 <Sheet labelledby="lookName" onclose={() => game.closeDialog('look')}>
 	<div class="wardrobe">
 		<div class="mirror">
-			<canvas width={w} height={h} aria-hidden="true" {@attach mirror}></canvas>
+			<canvas width={MIRROR.w} height={MIRROR.h} aria-hidden="true" {@attach mirror}></canvas>
 			<div>
 				<h2 id="lookName">{isFirst ? 'This is you' : 'Your look'}</h2>
 				<p>{isFirst ? 'Your friends meet you like this. You can change it later in your passport' : 'Your friends see it too'}</p>
@@ -88,16 +61,15 @@
 				</div>
 			</div>
 		</div>
-		{#each ROWS as { part, title, names } (part)}
+		{#each ROWS as { part, title, names, colors } (part)}
 			<fieldset>
 				<legend>{title}</legend>
-				<div class={[names ? 'colors' : 'clothes', part]}>
-					{#each PARTS[part] as value, i (i)}
-						{const name = $derived(names?.[i] ?? value)}
+				<div class={[colors ? 'colors' : 'clothes', part]}>
+					{#each names as name, i (i)}
 						<label title={name}>
 							<input type="radio" name={part} value={i} checked={look[part] === i} onchange={() => (look = { ...look, [part]: i })} aria-label={name} />
-							{#if names}<span style:background={value}></span>
-							{:else}<canvas width={FACE} height={FACE} aria-hidden="true" {@attach (canvas) => show(canvas, { ...look, ...(part === 'hair' && { hat: 0 }), [part]: i }, part)}></canvas>{/if}
+							{#if colors}<span style:background={colors[i]}></span>
+							{:else}<canvas width={FACE} height={FACE} aria-hidden="true" {@attach (canvas) => show(canvas, look, part, i)}></canvas>{/if}
 						</label>
 					{/each}
 				</div>

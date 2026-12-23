@@ -17,6 +17,7 @@ public partial class AppShell : Shell
         Routing.RegisterRoute("card", typeof(CardPage));
         Routing.RegisterRoute("pokedex", typeof(PokedexPage));
         Routing.RegisterRoute("passport", typeof(PassportPage));
+        Routing.RegisterRoute("look", typeof(LookPage));
         Routing.RegisterRoute("settings", typeof(SettingsPage));
         Routing.RegisterRoute("blocked", typeof(BlockedPage));
     }
@@ -26,6 +27,11 @@ public partial class AppShell : Shell
         InitializeComponent();
         (_engine, _menu) = (game.Engine, new MenuModel(game));
         ((View)FlyoutContent).BindingContext = _menu;
+        // A new trainer chooses how to look before the first step outside, like in the browser.
+        Loaded += async (_, _) =>
+        {
+            if (game.Me.Look is null) await GoToAsync("look");
+        };
     }
 
     protected override void OnPropertyChanged(string? propertyName = null)
