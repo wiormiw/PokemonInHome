@@ -4,6 +4,8 @@ public partial class CardPage : GamePage
 {
     public CardPage(Game game) : base(new CardModel(game)) => InitializeComponent();
 
+    protected override bool IsNight => true;
+
     /// <summary>The card turns with the finger, like one in the hand.</summary>
     private void Tilt(object? sender, PanUpdatedEventArgs e)
     {

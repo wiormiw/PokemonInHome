@@ -8,6 +8,7 @@ public partial class SignInPage : GamePage
     {
         base.OnAppearing();
         // The only screen without a dark bar behind the clock.
-        MainActivity.Clock(isDark: Application.Current!.RequestedTheme != AppTheme.Dark);
+        var isLight = Application.Current!.RequestedTheme != AppTheme.Dark;
+        MainActivity.Bars(isClockDark: isLight, areButtonsDark: isLight);
     }
 }

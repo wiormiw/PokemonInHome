@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.BattlePage" x:DataType="pages:BattleModel" Title="Battle" Shell.TabBarIsVisible="False">
     <Grid RowDefinitions="*,Auto">
-        <Grid RowDefinitions="*,*">
-            <Image Grid.RowSpan="2" Source="scene_meadow_day.png" Aspect="AspectFill" />
-            <local:Sprite x:Name="Its" Name="{Binding Its.Picture}" HorizontalOptions="End" VerticalOptions="End" WidthRequest="150" HeightRequest="150" Margin="0,0,20,-96" />
-            <local:Sprite x:Name="Mine" Grid.Row="1" Name="{Binding Mine.Picture}" HorizontalOptions="Start" VerticalOptions="End" WidthRequest="190" HeightRequest="190" Margin="12,0,0,0" />
-            <Border Grid.Row="0" Style="{StaticResource Card}" HorizontalOptions="Start" VerticalOptions="Start" Margin="16" WidthRequest="190">
+        <!-- A Pokémon only gets the place that the two boxes leave free, so nothing covers it on a small phone. -->
+        <Grid RowDefinitions="Auto,*,Auto" IsClippedToBounds="True">
+            <Image Grid.RowSpan="3" Source="scene_meadow_day.png" Aspect="AspectFill" Margin="0,-72,0,0" />
+            <local:Sprite x:Name="Its" Grid.RowSpan="2" Name="{Binding Its.Picture}" HorizontalOptions="End" VerticalOptions="End" WidthRequest="140" HeightRequest="140" Margin="196,0,16,-8" />
+            <local:Sprite x:Name="Mine" Grid.Row="1" Grid.RowSpan="2" Name="{Binding Mine.Picture}" HorizontalOptions="Start" VerticalOptions="End" WidthRequest="190" HeightRequest="190" Margin="8,0,196,0" />
+            <Border Style="{StaticResource Card}" HorizontalOptions="Start" Margin="16" WidthRequest="176">
                 <VerticalStackLayout Spacing="4" BindingContext="{Binding Its}" x:DataType="pages:Stand">
                     <Label Text="{Binding Name}" Style="{StaticResource Name}" LineBreakMode="TailTruncation" />
                     <local:HpBar Part="{Binding Part}" />
                     <Label Text="{Binding About}" Style="{StaticResource Muted}" FontSize="14" />
                 </VerticalStackLayout>
             </Border>
-            <Border Grid.Row="1" Style="{StaticResource Card}" HorizontalOptions="End" VerticalOptions="End" Margin="16" WidthRequest="190">
+            <Border Grid.Row="2" Style="{StaticResource Card}" HorizontalOptions="End" Margin="16" WidthRequest="176">
                 <VerticalStackLayout Spacing="4" BindingContext="{Binding Mine}" x:DataType="pages:Stand">
                     <Label Text="{Binding Name}" Style="{StaticResource Name}" LineBreakMode="TailTruncation" />
                     <local:HpBar Part="{Binding Part}" />
@@ -27,13 +28,15 @@
                 <FlexLayout Wrap="Wrap" Margin="0,0,-8,0" BindableLayout.ItemsSource="{Binding Moves}">
                     <BindableLayout.ItemTemplate>
                         <DataTemplate x:DataType="pages:Move">
-                            <Button Text="{Binding Words}" Command="{Binding Command}" LineBreakMode="WordWrap" FontSize="16" Padding="6,8" Margin="0,0,8,8" FlexLayout.Basis="50%">
-                                <Button.Triggers>
-                                    <DataTrigger TargetType="Button" Binding="{Binding IsQuiet}" Value="True">
-                                        <Setter Property="Style" Value="{StaticResource Quiet}" />
-                                    </DataTrigger>
-                                </Button.Triggers>
-                            </Button>
+                            <Grid Padding="0,0,8,8" FlexLayout.Basis="50%">
+                                <Button Text="{Binding Words}" Command="{Binding Command}" LineBreakMode="WordWrap" FontSize="16" Padding="6,8">
+                                    <Button.Triggers>
+                                        <DataTrigger TargetType="Button" Binding="{Binding IsQuiet}" Value="True">
+                                            <Setter Property="Style" Value="{StaticResource Quiet}" />
+                                        </DataTrigger>
+                                    </Button.Triggers>
+                                </Button>
+                            </Grid>
                         </DataTemplate>
                     </BindableLayout.ItemTemplate>
                 </FlexLayout>

@@ -10,6 +10,7 @@ public sealed partial class CatchModel(Game game, Encounters encounters) : Model
 
     private Encounter? _here;
     private bool _isRead;
+    private bool _isBack;
     private Guid? _caught;
 
     public Func<Task> Appears { get; set; } = () => Task.CompletedTask;
@@ -45,6 +46,18 @@ public sealed partial class CatchModel(Game game, Encounters encounters) : Model
     public override async Task LoadAsync()
     {
         if (_isRead) return;
+        // Android ends the app in a pocket when it needs the memory, and the time of a turn runs on. Only once: Back leaves the battle.
+        if (!_isBack)
+        {
+            var record = await Game.Api.GetAsync<BattleRecord>("/battles");
+            _isBack = true;
+            if (record.Open.FirstOrDefault(one => one.State == "Active") is { } battle)
+            {
+                await Shell.Current.GoToAsync("battle", new ShellNavigationQueryParameters { ["id"] = battle.Id });
+                return;
+            }
+        }
+
         Engine.AtPlace(Place);
         // One can still stand there, from the browser or from before a restart.
         if (await encounters.ActiveAsync() is { } found) await MeetAsync(found);

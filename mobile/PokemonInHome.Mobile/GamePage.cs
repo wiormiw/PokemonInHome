@@ -15,16 +15,26 @@ public abstract class GamePage : ContentPage
     /// <summary>A ball rolls in the corner while something is on its way.</summary>
     public virtual bool HasBall => true;
 
+    /// <summary>Dark to the bottom of the screen in both themes.</summary>
+    protected virtual bool IsNight => false;
+
     protected override void OnAppearing()
     {
         base.OnAppearing();
         // The buttons of the bar come after the binding context, and do not take it by themselves.
         foreach (var item in ToolbarItems) item.BindingContext = Model;
         // Without this a screen on top of another one shows the menu, and not the way back.
+        // shortcut: MAUI shows the menu icon again after a return from the background, but it still goes back. Do not set Shell.FlyoutIcon for it: that crashes.
         if (!Shell.GetTabBarIsVisible(this)) Shell.SetBackButtonBehavior(this, new BackButtonBehavior { IconOverride = "back.png" });
-        MainActivity.Clock(isDark: false);
+        Dress();
         Model.Game.Heard += Hear;
         _ = Model.ReadAsync();
+    }
+
+    /// <summary>The theme can change while the page is open.</summary>
+    public void Dress()
+    {
+        MainActivity.Bars(isClockDark: false, areButtonsDark: !Shell.GetTabBarIsVisible(this) && !IsNight && Application.Current!.RequestedTheme != AppTheme.Dark);
     }
 
     protected override void OnDisappearing()
