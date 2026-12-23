@@ -13,7 +13,14 @@ internal static class Offers
     public static async Task BattleAsync(Model model, string name)
     {
         if (await TeamAsync(model.Game, name) is not { } team) return;
-        if (await model.RunAsync(async () => model.Game.Asked = (await model.Game.Api.PostAsync<Created>("/battles", new ChallengeRequest(name, team))).Id)) Says.Short($"{name} has 5 minutes to answer");
+        var game = model.Game;
+        await model.RunAsync(async () =>
+        {
+            game.Asked = (await game.Api.PostAsync<Created>("/battles", new ChallengeRequest(name, team))).Id;
+            // The answer can be there already, and its news came before the app knew the id.
+            await game.ReadAnswerAsync();
+            if (game.Asked is not null) Says.Short($"{name} has 5 minutes to answer");
+        });
     }
 
     /// <summary>Up to three of mine, with the last team already chosen.</summary>

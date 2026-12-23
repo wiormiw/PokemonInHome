@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Battle, Fighter } from '#lib/api.ts';
-import { apply, attackOf, hasNewTurn, movesOf, poolOf, sidesOf } from '#lib/battles.ts';
+import { apply, attackOf, hasNewTurn, movesOf, newsOf, poolOf, sidesOf } from '#lib/battles.ts';
 
 const fighter = (slot: number, hp: number, more: Partial<Fighter> = {}): Fighter => ({ slot, pokemonId: `p${slot}`, speciesId: slot, type1: 'Water', hp, maxHp: 100, isShiny: false, isSlowed: false, ...more });
 const before: Battle = {
@@ -61,4 +61,15 @@ describe('the attacks that a Pokémon can learn', () => {
 		expect(poolOf({ ...pikachu, type2: 'Steel' }).slice(0, 3)).toEqual(['Quick', 'Primary', 'Secondary']);
 	});
 	test('the names say the type', () => expect(poolOf({ ...pikachu, type2: 'Steel' }).map((one) => attackOf(one, { ...pikachu, type2: 'Steel' })[0])).toEqual(['Quick', 'Electric', 'Steel', 'Heavy Electric', 'Water', 'Slowing Electric', 'Rest']));
+});
+
+test.each([
+	['Pending', '', ''],
+	['Active', '', ''],
+	['Declined', 'No battle with Bo this time', ''],
+	['Expired', 'Bo did not answer in time', ''],
+	['NoTeam', 'Bo has no Pokémon yet, so there is no battle', 'Ann wants to fight with you. Catch a Pokémon first']
+] as const)('the end of a question for a battle: %s', (state, asker, asked) => {
+	const battle = { ...before, state };
+	expect([newsOf(battle, 'Ann'), newsOf(battle, 'Bo')]).toEqual([asker, asked]);
 });

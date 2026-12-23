@@ -38,7 +38,7 @@ export type FeedPost = {
 	id: string; kind: 'Trade' | 'Gift' | 'BattleWon' | 'BattleDrawn' | 'LegendCaught' | 'ShinyCaught' | 'RegionOpened'; trainer: string; otherTrainer?: string;
 	speciesId?: number; otherSpeciesId?: number; region?: Region; at: string; isShiny: boolean; isOtherShiny: boolean;
 };
-type BattleState = 'Pending' | 'Active' | 'Finished' | 'Declined' | 'Expired';
+type BattleState = 'Pending' | 'Active' | 'Finished' | 'Declined' | 'Expired' | 'NoTeam';
 export type BattleSummary = { id: string; state: BattleState; challenger: string; opponent: string };
 export type TeamMember = { speciesId: number; isShiny: boolean; hasFainted: boolean };
 export type FinishedBattle = { id: string; challenger: string; opponent: string; winner?: string; createdAt: string; challengerTeam: TeamMember[]; opponentTeam: TeamMember[] };

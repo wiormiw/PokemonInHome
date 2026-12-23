@@ -6,6 +6,7 @@ using PokemonInHome.Application.Common;
 using PokemonInHome.Application.Friends;
 using PokemonInHome.Domain.Battles;
 using PokemonInHome.Domain.Players;
+using PokemonInHome.Domain.Pokemon;
 using PokemonInHome.Domain.Results;
 
 namespace PokemonInHome.Application.Battles.ChallengePlayer;
@@ -28,6 +29,8 @@ internal sealed class ChallengePlayerHandler(DbContext db, ICurrentUser user, Ti
         if (created is Error refused) return refused;
 
         var battle = (Battle)created.Value!;
+        if (!await db.Set<OwnedPokemon>().AnyAsync(pokemon => pokemon.OwnerId == opponent.Id, cancellationToken)
+            && battle.DeclineWithoutTeam() is Error late) return late;
         db.Add(battle);
         return new IdResponse(battle.Id.Value);
     }

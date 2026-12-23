@@ -82,6 +82,15 @@ public sealed class Battle : AggregateRoot<BattleId>
         return Success.Value;
     }
 
+    /// <summary>The opponent has nobody to fight with, so nobody has to wait for an answer.</summary>
+    public Result<Success> DeclineWithoutTeam()
+    {
+        if (State != BattleState.Pending) return BattleErrors.NotPending;
+        State = BattleState.NoTeam;
+        Changed();
+        return Success.Value;
+    }
+
     /// <summary>The turn is the one that the player sees, so a late or repeated request does not count for the next one.</summary>
     public Result<Success> Choose(PlayerId by, int turn, BattleAction action, Random random, DateTimeOffset now)
     {

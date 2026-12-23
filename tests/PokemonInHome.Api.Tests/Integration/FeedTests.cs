@@ -75,6 +75,8 @@ public sealed class FeedTests(ApiFactory factory)
         using var misty = await factory.CreatePlayerAsync();
         await factory.MeetAsync(ash, misty);
         await factory.GoOnlineAsync(misty);
+        // Without a Pokémon the answer is no before she can say it.
+        await factory.CatchAsync(misty, 120);
         var battle = (await (await ash.Client.PostAsJsonAsync("/api/battles", new { opponent = misty.TrainerName, pokemonIds = new[] { await factory.CatchAsync(ash, 25) } }, Ct))
             .ShouldBe(HttpStatusCode.Created)).GetProperty("id").GetGuid();
 

@@ -45,3 +45,10 @@ export const attackOf = (attack: Attack, { type1, type2, cover }: Types) =>
 		Slow: [`Slowing ${type1}`, 'Weak, the other one gets slow'],
 		Heal: ['Rest', 'Heals half, two times']
 	})[attack];
+
+/** How the question for a battle ended, in words for this player. Empty when there is nothing to say. */
+export function newsOf({ state, challenger, opponent }: Battle, me: string) {
+	const [asker, asked] = [challenger.trainer, opponent.trainer];
+	if (me !== asker) return state === 'NoTeam' ? `${asker} wants to fight with you. Catch a Pokémon first` : '';
+	return state === 'Declined' ? `No battle with ${asked} this time` : state === 'Expired' ? `${asked} did not answer in time` : state === 'NoTeam' ? `${asked} has no Pokémon yet, so there is no battle` : '';
+}

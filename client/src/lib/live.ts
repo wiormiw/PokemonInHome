@@ -1,7 +1,7 @@
 import type { HubConnection } from '@microsoft/signalr';
 
 /** The messages with a screen. The names are in IGameClient on the server. */
-type Heard = Record<'PokedexChanged' | 'GiftReceived' | 'FriendsChanged' | 'BattleChallenged' | 'BattleChanged' | 'TradeOffered' | 'TradeCompleted' | 'TradeClosed' | 'ChatChanged' | 'FeedChanged', () => void>;
+type Heard = Record<'PokedexChanged' | 'GiftReceived' | 'FriendsChanged' | 'BattleChallenged' | 'BattleChanged' | 'TradeOffered' | 'TradeCompleted' | 'TradeClosed' | 'ChatChanged' | 'FeedChanged', (id: string) => void>;
 
 /**
  * Listens to the server until the returned function is called. Nothing in the game waits for it: when it does not work,

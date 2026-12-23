@@ -2,8 +2,9 @@ import { type Effect, stepOn } from './effects.ts';
 import { keepVolume, Radio, readVolume, type Volume } from './radio.ts';
 import { tuneOf } from './song.ts';
 import type { Craft } from './voyage.ts';
-import { api, ApiError, type BattleRecord, type BattleSummary, type Card, type Chats, type Encounter, explain, type Friend, type Gift, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
+import { api, ApiError, type Battle, type BattleRecord, type BattleSummary, type Card, type Chats, type Encounter, explain, type Friend, type Gift, type Passport, type Pokedex, post, type Species, type TradePokemon, type TrainerLook, type Trades } from '#lib/api.ts';
 import { EVERYTHING, gather, type Part, TOUCHES } from '#lib/ask.ts';
+import { newsOf } from '#lib/battles.ts';
 import { isNewer } from '#lib/chats.ts';
 import { active, look, settle, type Throw, throwBall } from '#lib/encounters.ts';
 import { listen } from '#lib/live.ts';
@@ -112,6 +113,12 @@ export class Game {
 	/** These go up when somebody wrote, or did something that is news. */
 	chatNews = $state(0);
 	feedNews = $state(0);
+	boxNews = $state(0);
+	/** The battle that I asked for, until there is an answer. */
+	asked?: string;
+	/** The answer that came while a meeting or a page was open. The friends page shows it too. */
+	reply = $state('');
+	private boxTimer?: ReturnType<typeof setTimeout>;
 	/** What the trade screen starts with: a friend for a new trade, or an open one. The chat starts with a friend or the id of a group. */
 	deal: { who?: string; id?: string } = {};
 	/** The battle on the screen. */
@@ -203,10 +210,13 @@ export class Game {
 			this.learn();
 			this.hangUp?.();
 			this.hangUp = listen({
-				PokedexChanged: () => this.need(...TOUCHES.PokedexChanged),
+				PokedexChanged: this.boxMoved,
 				GiftReceived: () => this.need(...TOUCHES.GiftReceived),
 				FriendsChanged: () => this.need(...TOUCHES.FriendsChanged),
-				BattleChallenged: () => this.need(...TOUCHES.BattleChallenged),
+				BattleChallenged: (id) => {
+					this.need(...TOUCHES.BattleChallenged);
+					void this.hearAnswer(id).catch(() => {});
+				},
 				BattleChanged: this.battleMoved,
 				TradeOffered: () => this.need(...TOUCHES.TradeOffered),
 				TradeCompleted: () => this.need(...TOUCHES.TradeCompleted),
@@ -219,6 +229,7 @@ export class Game {
 				this.battleMoved();
 				this.chatMoved();
 				this.newsMoved();
+				this.boxNews++;
 			});
 			const kept = this.kept();
 			this.opened = kept?.opened ?? [];
@@ -370,7 +381,11 @@ export class Game {
 
 	/** Also comes from a dialog that closes because another one took its place. */
 	closeDialog(dialog: Dialog) {
-		if (this.dialog === dialog) this.dialog = null;
+		if (this.dialog !== dialog) return;
+		this.dialog = null;
+		if (this.mode !== 'walk' || !this.reply) return;
+		this.whisper(this.reply);
+		this.reply = '';
 	}
 
 	/** The words for a question that failed in a dialog. */
@@ -402,6 +417,16 @@ export class Game {
 	private readonly chatMoved = () => {
 		this.chatNews++;
 		this.need(...TOUCHES.ChatChanged);
+	};
+
+	/** Who walks here can hunt on the phone at the same time, and the ball still shakes there. Nobody wants to know the end before it. */
+	private readonly boxMoved = () => {
+		// The meeting is news too. Its answer would already have the catch, so the last news counts.
+		clearTimeout(this.boxTimer);
+		this.boxTimer = setTimeout(() => {
+			this.need(...TOUCHES.PokedexChanged);
+			this.boxNews++;
+		}, this.mode === 'walk' ? 3000 : 0);
 	};
 
 	private readonly newsMoved = () => {
@@ -455,6 +480,10 @@ export class Game {
 		if (record) {
 			this.battles = record.open;
 			this.record = record;
+			const mine = record.open.find((one) => one.state === 'Pending' && one.challenger === this.passport?.trainerName);
+			const before = this.asked;
+			this.asked = mine?.id;
+			if (before && before !== mine?.id) void this.hearAnswer(before).catch(() => {});
 		}
 		if (trades) this.trades = trades;
 		if (gifts) this.gifts = gifts;
@@ -472,6 +501,14 @@ export class Game {
 			if (words) this.whisper(words);
 		}
 		this.enterFight();
+	}
+
+	/** Says how the question for a battle ended. */
+	private async hearAnswer(id: string) {
+		const words = newsOf(await api<Battle>(`/battles/${id}`), this.passport?.trainerName ?? '');
+		if (!words) return;
+		if (this.mode === 'walk' && !this.dialog) this.whisper(words);
+		else this.reply = words;
 	}
 
 	private asking() {
@@ -705,7 +742,8 @@ export class Game {
 		this.here = this.walk.tile.place;
 		this.learn();
 		this.sign();
-		this.whisper(this.giftNews() || this.wordNews() || line);
+		this.whisper(this.reply || this.giftNews() || this.wordNews() || line);
+		this.reply = '';
 		this.heard = undefined;
 		this.needleIn = 0;
 		this.show('');

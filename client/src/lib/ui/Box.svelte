@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
+	import { flip } from 'svelte/animate';
+	import { fade } from 'svelte/transition';
 	import { api, type Attack, type Owned } from '#lib/api.ts';
 	import { attackOf, KNOWN, poolOf } from '#lib/battles.ts';
 	import { give, release } from '#lib/collection.ts';
@@ -9,7 +11,7 @@
 	import { longDate } from '#lib/game/kinds.ts';
 	import { timeNow } from '#lib/game/light.ts';
 	import { sprite } from '#lib/game/sprites.ts';
-	import { pen } from '#lib/game/pixels.ts';
+	import { calm, pen } from '#lib/game/pixels.ts';
 	import { drawFace, FACE, lookOf } from '#lib/game/trainer.ts';
 	import CatchCard from './CatchCard.svelte';
 	import Search from './Search.svelte';
@@ -68,6 +70,10 @@
 			if (next) document.querySelectorAll<HTMLElement>('.yard button')[next]?.focus();
 		});
 	onMount(more);
+	// Something came, maybe from the phone. When there is no answer, the next news asks again.
+	$effect(() => {
+		if (game.boxNews) untrack(() => void shelf.renew().catch(() => {}));
+	});
 
 	async function show(next?: Owned) {
 		const from = one;
@@ -199,7 +205,7 @@
 		{#if shelf.items.length}
 			<ul class="yard" style:background-image={grass}>
 				{#each shelf.items as each (each.id)}
-					<li>
+					<li animate:flip={{ duration: calm ? 0 : 320 }} in:fade={{ duration: calm ? 0 : 320 }}>
 						<button data-id={each.id} onclick={() => show(each)}>
 							<span class="stand"><img src={sprite(each.speciesId, { shiny: each.isShiny, moving: true })} alt="" loading="lazy" /></span>
 							<span class="sign">{called(each)}<small>{level(each)}</small></span>

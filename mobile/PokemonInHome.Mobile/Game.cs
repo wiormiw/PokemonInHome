@@ -6,13 +6,14 @@ public sealed class Game
     private readonly GameNews _news;
     private Dictionary<int, Species> _species = [];
     private HashSet<Guid> _gifts = [];
+    private int _catches;
 
     public Game(ApiClient api, GameNews news, Engine engine)
     {
         Engine = engine;
         Api = api;
         _news = news;
-        news.Heard += what => MainThread.BeginInvokeOnMainThread(() => _ = HearAsync(what));
+        news.Heard += (what, id) => MainThread.BeginInvokeOnMainThread(() => _ = HearAsync(what, id));
     }
 
     public ApiClient Api { get; }
@@ -58,6 +59,11 @@ public sealed class Game
 
     public string NameOf(ShownPokemon one) => (one.IsShiny ? "shiny " : "") + NameOf(one.SpeciesId, one.Nickname);
 
+    public async Task ReadAnswerAsync()
+    {
+        if (Asked is { } battle) await AnsweredAsync(await Api.GetAsync<Battle>($"/battles/{battle}"));
+    }
+
     /// <summary>The time of the first turn runs already, so a yes opens the battle.</summary>
     private async Task AnsweredAsync(Battle battle)
     {
@@ -66,17 +72,24 @@ public sealed class Game
         Asked = null;
         if (battle.State != "Active")
         {
-            Says.Short($"No battle with {battle.Opponent.Trainer} this time");
+            if (BattleRules.NewsOf(battle, Me.TrainerName) is { } words) Says.Short(words);
             return;
         }
         Says.Short($"{battle.Opponent.Trainer} said yes");
         if (Shell.Current is { Navigation.ModalStack.Count: 0 } shell) await shell.GoToAsync("battle", new ShellNavigationQueryParameters { ["id"] = battle.Id });
     }
 
-    private async Task HearAsync(string what)
+    private async Task HearAsync(string what, Guid? id)
     {
         // The ball still shakes on another device of the player, for example in the browser. Nobody wants to know the end before it.
-        if (what == "PokedexChanged") await Task.Delay(TimeSpan.FromSeconds(4));
+        // The meeting is news too. Its answer would already have the catch, so the last news counts.
+        if (what == "PokedexChanged")
+        {
+            var turn = ++_catches;
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            if (turn != _catches) return;
+        }
+
         Heard?.Invoke(what);
         try
         {
@@ -87,10 +100,10 @@ public sealed class Game
                         if (_gifts.Add(gift.Id)) Says.Short($"{gift.From} gave you {(gift.IsShiny ? "a shiny " : "")}{NameOf(gift.SpeciesId)}");
                     break;
                 case "BattleChallenged":
-                    Says.Short("Somebody wants to battle with you");
+                    Says.Short(BattleRules.NewsOf(await Api.GetAsync<Battle>($"/battles/{id}"), Me.TrainerName) ?? "Somebody wants to battle with you");
                     break;
-                case "BattleChanged" or "Connected" when Asked is { } battle:
-                    await AnsweredAsync(await Api.GetAsync<Battle>($"/battles/{battle}"));
+                case "BattleChanged" or "Connected":
+                    await ReadAnswerAsync();
                     break;
                 case "TradeOffered":
                     Says.Short("You have a new trade offer");

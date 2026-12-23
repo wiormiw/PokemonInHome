@@ -7,6 +7,18 @@ public sealed class BattleRulesTests
     private static readonly Battle Start = new(Guid.Empty, "Active", 1, DateTimeOffset.UtcNow,
         new BattleSide("Red", false, 1, [One(1, 80), One(2, 0), One(3, 50)]), new BattleSide("Blue", false, 1, [One(1, 100), One(2, 100)]), null, []);
 
+    [Theory]
+    [InlineData("Pending", null, null)]
+    [InlineData("Active", null, null)]
+    [InlineData("Declined", "No battle with Blue this time", null)]
+    [InlineData("Expired", "Blue did not answer in time", null)]
+    [InlineData("NoTeam", "Blue has no Pokémon yet, so there is no battle", "Red wants to battle with you. Catch a Pokémon first")]
+    public void Both_hear_how_the_question_for_a_battle_ended(string state, string? asker, string? asked)
+    {
+        var battle = Start with { State = state };
+        (BattleRules.NewsOf(battle, "Red"), BattleRules.NewsOf(battle, "Blue")).ShouldBe((asker, asked));
+    }
+
     [Fact]
     public void Who_fainted_cannot_come_in() =>
         BattleRules.MovesOf(Start.Challenger).ShouldBe(["Quick", "Primary", "Heal", "SwitchTo3"]);

@@ -9,8 +9,8 @@
     <MauiStrictXamlCompilation>true</MauiStrictXamlCompilation>
     <ApplicationTitle>Pokémon in Home</ApplicationTitle>
     <ApplicationId>io.pokemoninhome.app</ApplicationId>
-    <ApplicationDisplayVersion>0.4.1</ApplicationDisplayVersion>
-    <ApplicationVersion>5</ApplicationVersion>
+    <ApplicationDisplayVersion>0.4.2</ApplicationDisplayVersion>
+    <ApplicationVersion>6</ApplicationVersion>
     <!-- A command is a Task. That it also knows a bool is nobody's business. -->
     <NoWarn>$(NoWarn);CA1859</NoWarn>
   </PropertyGroup>

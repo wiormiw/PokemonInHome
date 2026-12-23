@@ -18,6 +18,20 @@ public static class BattleRules
         ];
     }
 
+    /// <summary>How the question for a battle ended, in words for this player. Null when there is nothing to say.</summary>
+    public static string? NewsOf(Battle battle, string me)
+    {
+        var (asker, asked) = (battle.Challenger.Trainer, battle.Opponent.Trainer);
+        if (me != asker) return battle.State == "NoTeam" ? $"{asker} wants to battle with you. Catch a Pokémon first" : null;
+        return battle.State switch
+        {
+            "Declined" => $"No battle with {asked} this time",
+            "Expired" => $"{asked} did not answer in time",
+            "NoTeam" => $"{asked} has no Pokémon yet, so there is no battle",
+            _ => null,
+        };
+    }
+
     /// <summary>False when a battle ends without a turn: somebody gave up, or the time was over.</summary>
     public static bool HasNewTurn(Battle before, Battle after) =>
         (after.Turn > before.Turn || after.State == "Finished") && !after.LastTurn.SequenceEqual(before.LastTurn);

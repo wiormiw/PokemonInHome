@@ -169,6 +169,28 @@ public sealed class BattleTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task A_trainer_without_pokemon_says_no_at_once_and_both_hear_it()
+    {
+        await using var host = factory.OnKestrel();
+        using var ash = await factory.CreatePlayerAsync();
+        using var misty = await factory.CreatePlayerAsync();
+        await factory.MeetAsync(ash, misty);
+        await factory.GoOnlineAsync(ash, misty);
+        var pikachu = await factory.CatchAsync(ash, 25);
+        await using var ashs = await HubProbe.ConnectAsync(host, ash);
+        await using var mistys = await HubProbe.ConnectAsync(host, misty);
+
+        var battle = await Challenged(ash, misty, pikachu);
+
+        await mistys.WaitFor($"BattleChallenged {battle}");
+        await ashs.WaitFor($"BattleChanged {battle}");
+        (await Read(ash, battle)).GetProperty("state").GetString().ShouldBe("NoTeam");
+        // It does not count as the one open challenge, and with a Pokémon the next one waits for an answer.
+        await factory.CatchAsync(misty, 120);
+        (await Read(ash, await Challenged(ash, misty, pikachu))).GetProperty("state").GetString().ShouldBe("Pending");
+    }
+
+    [Fact]
     public async Task A_player_fights_one_battle_at_a_time()
     {
         using var ash = await factory.CreatePlayerAsync();

@@ -40,7 +40,7 @@ public sealed class AppTests(ApiFactory factory)
         using var hers = await PhoneAsync(server, misty);
         await using var news = new GameNews(hers);
         var heard = new System.Collections.Concurrent.ConcurrentQueue<string>();
-        news.Heard += heard.Enqueue;
+        news.Heard += (what, _) => heard.Enqueue(what);
         await news.StartAsync(server);
         await using var mineNews = new GameNews(mine);
         await mineNews.StartAsync(server);

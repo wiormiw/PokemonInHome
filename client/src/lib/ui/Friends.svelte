@@ -1,7 +1,8 @@
 <script lang="ts">
 	import type { Part } from '#lib/ask.ts';
 	import { onMount, tick } from 'svelte';
-	import { api, type BattleSummary, type Friend, type Group, type Owned, post } from '#lib/api.ts';
+	import { api, type Battle, type BattleSummary, type Friend, type Group, type Owned, post } from '#lib/api.ts';
+	import { newsOf } from '#lib/battles.ts';
 	import { Shelf } from '#lib/shelf.svelte.ts';
 	import type { Game } from '#lib/game/game.svelte.ts';
 	import { pen } from '#lib/game/pixels.ts';
@@ -32,14 +33,14 @@
 	);
 
 	const SHOWN: Part[] = ['friends', 'battles', 'blocks', 'chats'];
-	/** Runs one question to the server, and then reads the friends again. After a lost answer that shows what really happened. */
+	/** Runs one question to the server, and then reads the friends again. Words that it gives back win over `done`. After a lost answer that shows what really happened. */
 	async function ask(what: () => Promise<unknown>, done = '') {
 		if (busy) return;
 		busy = true;
-		line = '';
+		line = game.reply = '';
 		try {
-			await what();
-			line = done;
+			const words = await what();
+			line = typeof words === 'string' ? words : done;
 		} catch (error) {
 			line = game.trouble(error);
 		} finally {
@@ -78,7 +79,11 @@
 	const groups = $derived(game.chats?.groups.filter((one) => !one.isInvite) ?? []);
 	const accept = (one: Friend) => ask(() => api('/friends', { trainerName: one.trainerName }), `You and ${one.trainerName} are friends now`);
 	const refuse = (one: Friend) => ask(() => api(`/friends/${encodeURIComponent(one.trainerName)}`, undefined, 'DELETE'));
-	const decline = (one: BattleSummary) => ask(() => post(`/battles/${one.id}/decline`));
+	const decline = (one: BattleSummary) => ask(async () => {
+		// When I take it back myself, that is no news.
+		if (game.asked === one.id) game.asked = undefined;
+		await post(`/battles/${one.id}/decline`);
+	});
 
 	async function turnTo(next?: typeof rival) {
 		rival = next;
@@ -100,8 +105,11 @@
 	const fight = () => {
 		const { name, battle } = rival!;
 		return ask(async () => {
-			await (battle ? api(`/battles/${battle}/accept`, { pokemonIds: team }) : api('/battles', { opponent: name, pokemonIds: team }));
+			if (battle) await api(`/battles/${battle}/accept`, { pokemonIds: team });
+			const id = battle ?? (await api<{ id: string }>('/battles', { opponent: name, pokemonIds: team })).id;
 			await turnTo();
+			// Somebody without a Pokémon says no at once.
+			return battle ? undefined : newsOf(await api<Battle>(`/battles/${id}`), game.passport!.trainerName) || undefined;
 		}, battle ? 'The battle room is getting ready' : `${name} has 5 minutes to say yes. You can walk around until then`);
 	};
 </script>
@@ -110,7 +118,7 @@
 
 <Sheet labelledby="friendsName" onclose={() => game.closeDialog('friends')}>
 	<h2 id="friendsName" tabindex="-1" bind:this={head}>{rival ? `Fight with ${rival.name}` : 'Friends'}</h2>
-	<p class="soft" aria-live="polite">{line || intro}</p>
+	<p class="soft" aria-live="polite">{game.reply || line || intro}</p>
 	{#if rival}
 		<Picker {game} {shelf} {busy} onfail={(error) => (line = game.trouble(error))} {team} onpick={(one) => toggle(one.id)} onmore={more} />
 		<div class="sticky act">

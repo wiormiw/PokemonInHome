@@ -38,7 +38,7 @@ public sealed record Trades(IReadOnlyList<Trade> Open, IReadOnlyList<Trade> Clos
 
 public sealed record Message(Guid Id, string From, string? Text, ShownPokemon? Pokemon, DateTimeOffset At);
 
-/// <summary>State: Pending, Active, Finished, Declined or Expired.</summary>
+/// <summary>State: Pending, Active, Finished, Declined, Expired or NoTeam.</summary>
 public sealed record BattleSummary(Guid Id, string State, string Challenger, string Opponent);
 
 public sealed record FinishedBattle(Guid Id, string Challenger, string Opponent, string? Winner, DateTimeOffset CreatedAt, IReadOnlyList<TeamMember> ChallengerTeam, IReadOnlyList<TeamMember> OpponentTeam);
