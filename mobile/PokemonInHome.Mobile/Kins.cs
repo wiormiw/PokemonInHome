@@ -13,6 +13,9 @@ public sealed partial class Kins(Model model, string? trainer = null, bool isFor
     /// <summary>Goes up with each search, so a late answer does not win over a newer one.</summary>
     private int _turn;
 
+    /// <summary>The search of the list on the screen.</summary>
+    private string? _shown;
+
     public ObservableCollection<Kin> All { get; } = [];
 
     public int Total => _total == int.MaxValue ? 0 : _total;
@@ -31,8 +34,19 @@ public sealed partial class Kins(Model model, string? trainer = null, bool isFor
         var turn = ++_turn;
         var page = await PageAsync(1);
         if (turn != _turn) return;
-        All.Clear();
-        Add(page);
+        if (_shown == Search.Trim())
+        {
+            var grown = page.TotalCount - _total;
+            _total = page.TotalCount;
+            Shelf.Renew(All, [.. page.Items.Select(KinOf)], grown, one => one.One.Id);
+        }
+        else
+        {
+            All.Clear();
+            Add(page);
+            _shown = Search.Trim();
+        }
+
         Empty = IsSearching ? "Nobody here has that name" : "Nobody lives here yet";
         Changed?.Invoke();
     }
@@ -72,11 +86,13 @@ public sealed partial class Kins(Model model, string? trainer = null, bool isFor
         _total = page.TotalCount;
         // A new catch moves the pages, so one can come twice.
         var here = All.Select(one => one.One.Id).ToHashSet();
-        foreach (var one in page.Items.Where(one => here.Add(one.Id)))
-        {
-            // The same one after a search, so it is still chosen.
-            if (!_known.TryGetValue(one.Id, out var kin) || kin.One.Nickname != one.Nickname) _known[one.Id] = kin = new Kin(one, model.Game.NameOf(one.SpeciesId, one.Nickname));
-            All.Add(kin);
-        }
+        foreach (var one in page.Items.Where(one => here.Add(one.Id))) All.Add(KinOf(one));
+    }
+
+    /// <summary>The same one after a search, so it is still chosen.</summary>
+    private Kin KinOf(Owned one)
+    {
+        if (!_known.TryGetValue(one.Id, out var kin) || kin.One.Nickname != one.Nickname) _known[one.Id] = kin = new Kin(one, model.Game.NameOf(one.SpeciesId, one.Nickname));
+        return kin;
     }
 }

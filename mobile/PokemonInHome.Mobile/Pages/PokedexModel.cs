@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -18,7 +19,7 @@ public sealed partial class PokedexModel(Game game) : Model(game)
     public partial string Count { get; set; } = "";
 
     [ObservableProperty]
-    public partial IReadOnlyList<DexTile> Entries { get; set; } = [];
+    public partial ObservableCollection<DexTile> Entries { get; set; } = [];
 
     public override bool Wants(string news) => news is "Connected" or "PokedexChanged";
 
@@ -34,7 +35,9 @@ public sealed partial class PokedexModel(Game game) : Model(game)
     {
         Species[] all = [.. Game.Species.Where(one => Region == World || one.Region == Region)];
         Count = $"{all.Count(IsCaught)} of {all.Length} caught, {all.Count(one => _known.ContainsKey(one.Id))} seen";
-        Entries = [.. all.Select(TileOf)];
+        // Only the tiles that changed, so the list stays where it is.
+        if (Entries.Count == all.Length && Entries[0].Number == NumberOf(all[0]) && Entries[^1].Number == NumberOf(all[^1])) Shelf.Renew(Entries, [.. all.Select(TileOf)], 0, one => one.Number);
+        else Entries = [.. all.Select(TileOf)];
     }
 
     private bool IsCaught(Species one) => _known.GetValueOrDefault(one.Id)?.CaughtAt is not null;
@@ -42,8 +45,10 @@ public sealed partial class PokedexModel(Game game) : Model(game)
     private DexTile TileOf(Species one)
     {
         var (isSeen, isCaught) = (_known.ContainsKey(one.Id), IsCaught(one));
-        return new(isCaught ? one.Name : isSeen ? "Seen" : "Unknown", $"No. {one.Id:000}", isSeen ? Sprite.Of(one.Id, isShiny: false) : null, !isCaught, _known.GetValueOrDefault(one.Id)?.HasShiny == true, new RelayCommand(() => Tell(one, isSeen, isCaught)));
+        return new(isCaught ? one.Name : isSeen ? "Seen" : "Unknown", NumberOf(one), isSeen ? Sprite.Of(one.Id, isShiny: false) : null, !isCaught, _known.GetValueOrDefault(one.Id)?.HasShiny == true, new RelayCommand(() => Tell(one, isSeen, isCaught)));
     }
+
+    private static string NumberOf(Species one) => $"No. {one.Id:000}";
 
     private static void Tell(Species one, bool isSeen, bool isCaught)
     {

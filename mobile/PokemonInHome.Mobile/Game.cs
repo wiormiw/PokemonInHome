@@ -75,6 +75,8 @@ public sealed class Game
 
     private async Task HearAsync(string what)
     {
+        // The ball still shakes on another device of the player, for example in the browser. Nobody wants to know the end before it.
+        if (what == "PokedexChanged") await Task.Delay(TimeSpan.FromSeconds(4));
         Heard?.Invoke(what);
         try
         {
