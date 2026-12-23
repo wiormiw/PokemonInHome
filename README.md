@@ -68,9 +68,9 @@ The first screen asks for the address of the server. Without your own key the AP
 
 To play over Wi-Fi, the phone needs an address that the network can reach. The AppHost only listens on this computer, so pass it on: `socat TCP-LISTEN:5080,bind=<your IP>,fork,reuseaddr TCP:127.0.0.1:5080`, open port 5080 of your firewall for the network at home, and try `http://<your IP>:5080/health/live` in the browser of the phone.
 
-The music, the sounds and the two kinds of cards are the ones of the browser game: `client/src/phone.ts` is built into one script that runs in a web view behind the app. After a change to a song or a card, run `pnpm phone` in `client/`. A test fails when you forget it.
+The music, the sounds, the two kinds of cards and the trip to another region are the ones of the browser game: `client/src/phone.ts` is built into one script that runs in a web view behind the app. After a change to one of them, run `pnpm phone` in `client/`. A test fails when you forget it.
 
-When a legend is near, the sky over Catch changes and a button follows the light. The app does not have the news, changing clothes and notifications while it is closed.
+When a legend is near, the sky over Catch changes and a button follows the light. A trip to another region goes by ship or by plane, the same as in the browser. The app does not have the news, changing clothes and notifications while it is closed.
 
 ## Emails
 

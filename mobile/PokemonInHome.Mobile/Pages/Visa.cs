@@ -2,8 +2,8 @@ using System.Windows.Input;
 
 namespace PokemonInHome.Phone.Pages;
 
-/// <summary>One region in the passport.</summary>
-public sealed record Visa(string Region, string Text, bool IsOpen, string Stamp, string? GoText, ICommand Command)
+/// <summary>One region in the passport. The stamp of a fresh one falls on the page.</summary>
+public sealed record Visa(string Region, string Text, bool IsOpen, string Stamp, string? GoText, ICommand Command, bool IsFresh)
 {
     public bool CanGo => GoText is not null;
 

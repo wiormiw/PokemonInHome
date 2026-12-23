@@ -54,6 +54,12 @@ public sealed partial class CatchModel(Game game, Encounters encounters) : Model
 
     public override async Task LoadAsync()
     {
+        if (Game.Arrival is { } arrival)
+        {
+            Game.Arrival = null;
+            if (!IsMeeting) (Head, Line, IsCaught) = (arrival.Head, arrival.Line, false);
+        }
+
         if (_isRead)
         {
             if (!IsMeeting) await LookUpAsync();

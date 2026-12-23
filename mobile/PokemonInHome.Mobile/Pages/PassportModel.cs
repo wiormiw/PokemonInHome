@@ -5,6 +5,8 @@ namespace PokemonInHome.Phone.Pages;
 
 public sealed partial class PassportModel(Game game) : Model(game)
 {
+    private string? _fresh;
+
     [ObservableProperty]
     public partial ImageSource? Face { get; set; }
 
@@ -43,18 +45,30 @@ public sealed partial class PassportModel(Game game) : Model(game)
             var count = $"{counts[region].Caught} of {counts[region].All} caught";
             var text = isHere ? $"You are here. {count}" : isOpen ? count : me.CanOpenRegion ? "Your stamp is ready" : $"Closed. Catch more than half of {missing ?? "your regions"} first";
             var go = isHere || !(isOpen || me.CanOpenRegion) ? null : isOpen ? $"Go to {region}" : $"Open {region}";
-            return new(region, text, isOpen, region == me.Hometown ? "home" : "entry", go, new AsyncRelayCommand(() => TravelAsync(region)));
+            return new(region, text, isOpen, region == me.Hometown ? "home" : "entry", go, new AsyncRelayCommand(() => TravelAsync(region, isNew: !isOpen)), region == _fresh);
         }
     }
 
     [RelayCommand]
     private static Task CardAsync() => Shell.Current.GoToAsync("card");
 
-    private async Task TravelAsync(string region)
+    private Task TravelAsync(string region, bool isNew) => RunAsync(async () =>
     {
-        if (!await RunAsync(() => Game.Api.PostAsync("/passport/travel", new TravelRequest(region)))) return;
-        Game.Engine.Sound(Random.Shared.Next(2) == 0 ? "boat" : "plane");
-        Says.Short($"Welcome to {region}");
-        await ReadAsync();
-    }
+        await Game.Api.PostAsync("/passport/travel", new TravelRequest(region));
+        var words = region switch { "Kanto" => "Green hills, and the sea in the east", "Johto" => "Old forests and red leaves", _ => "Warm islands and a lot of water" };
+        Game.Arrival = ($"Welcome to {region}", isNew ? $"{words}. Nobody here knows you yet" : $"{words}. Good to be back");
+        if (isNew)
+        {
+            _fresh = region;
+            await LoadAsync();
+            await Task.Delay(1100);
+        }
+
+        SemanticScreenReader.Announce($"You travel to {region}");
+        await Game.Engine.TripAsync(region, Game.Me.TrainerId, Game.Me.Look, async () =>
+        {
+            if (Shell.Current.CurrentPage is PassportPage) await Shell.Current.GoToAsync("..", false);
+            await Shell.Current.GoToAsync("//game/catch", false);
+        });
+    });
 }

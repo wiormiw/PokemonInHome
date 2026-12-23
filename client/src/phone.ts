@@ -3,10 +3,12 @@ import type { BattleRecord, Card, Friend, Owned, Passport, Pokedex, TrainerRecor
 import { CARD, drawCard, drawTrainerCard, printOf, TRAINER_CARD } from '#lib/game/card.ts';
 import type { Effect } from '#lib/game/effects.ts';
 import { isRare } from '#lib/game/kinds.ts';
-import { drawInMemory, stillPen } from '#lib/game/pixels.ts';
+import { timeNow } from '#lib/game/light.ts';
+import { calm, drawInMemory, pen, stillPen } from '#lib/game/pixels.ts';
 import { Radio, type Volume } from '#lib/game/radio.ts';
 import { type Tune, tuneOf } from '#lib/game/song.ts';
 import { drawFace, FACE, lookOf } from '#lib/game/trainer.ts';
+import { TRIP, Voyage } from '#lib/game/voyage.ts';
 import { lastTeam, statsOf } from '#lib/record.ts';
 
 type Moment = { place?: string; isInBattle?: boolean; isBumping?: boolean; isOmen?: boolean; isCaught?: boolean; foe?: { captureRate: number; isLegend: boolean; isShiny: boolean } };
@@ -23,6 +25,46 @@ function draw(paint: () => Promise<HTMLCanvasElement>) {
 	const id = ++last;
 	paint().then((canvas) => canvas.toDataURL('image/png'), () => 'failed').then((picture) => drawings.set(id, picture));
 	return id;
+}
+/** How long the circle opens and closes. */
+const WIPE = 380;
+/** The app changes its own screen when the trip covers it, and not while the circle still opens. */
+let trip: 'opens' | 'covers' | 'over' = 'over';
+
+/** The way to another region, on the whole screen. A circle opens on it, and closes over whatever the app shows then. */
+async function sail(to: string, passport: Pick<Passport, 'trainerId' | 'look'>) {
+	// The app makes this page as big as the screen first, and the page hears it a bit later.
+	for (let i = 0; innerWidth < 100 && i < 60; i++) await new Promise(requestAnimationFrame);
+	const by = Math.random() < 0.5 ? 'boat' : 'plane';
+	const canvas = page({ width: Math.ceil(innerWidth / 2), height: Math.ceil(innerHeight / 2) });
+	const voyage = new Voyage(pen(canvas), canvas.width, canvas.height, by, lookOf(passport), timeNow());
+	const says = document.createElement('p');
+	const where = document.createElement('b');
+	where.textContent = `To ${to}`;
+	says.append(where, 'Tap to skip');
+	const screen = document.createElement('div');
+	screen.className = 'trip';
+	screen.append(canvas, says);
+	document.body.append(screen);
+	radio?.sound(by);
+
+	const [shut, open] = ['circle(0 at 50% 50%)', 'circle(75% at 50% 50%)'];
+	screen.animate({ clipPath: [shut, open] }, { duration: WIPE, easing: 'ease-out' }).finished.then(() => (trip = 'covers'));
+	let isOver = false;
+	screen.onclick = () => (isOver = true);
+	let [start, last] = [0, 0];
+	await new Promise<void>((done) =>
+		requestAnimationFrame(function frame(now) {
+			start ||= last = now;
+			voyage.draw((now - start) / 1000, Math.min(0.1, (now - last) / 1000));
+			last = now;
+			// A tap waits a moment too, so the app has its new screen when the circle closes.
+			if (now - start > (isOver ? 1000 : TRIP * 1000 - WIPE)) done();
+			else requestAnimationFrame(frame);
+		})
+	);
+	await screen.animate({ clipPath: [open, shut] }, { duration: WIPE, easing: 'ease-in', fill: 'forwards' }).finished;
+	screen.remove();
 }
 const page = (size: { width: number; height: number }) => Object.assign(document.createElement('canvas'), size);
 
@@ -68,6 +110,13 @@ const phone = {
 			c.drawImage(canvas, 0, 0, big.width, big.height);
 			return big;
 		}),
+	/** The app asks `stage` until the trip is over. Nobody travels when the phone is set to show no animations. */
+	trip(to: string, passport: string) {
+		if (calm) return;
+		trip = 'opens';
+		sail(to, JSON.parse(passport)).finally(() => (trip = 'over'));
+	},
+	stage: () => trip,
 	/** Nothing while it is not ready. */
 	take(id: number) {
 		const picture = drawings.get(id);

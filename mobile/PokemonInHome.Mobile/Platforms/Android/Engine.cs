@@ -3,12 +3,13 @@ using System.Text;
 using System.Text.Json;
 using Android.Views;
 using Android.Webkit;
+using Android.Widget;
 using AWebView = Android.Webkit.WebView;
 
 namespace PokemonInHome.Phone;
 
 /// <summary>
-/// The music, the sounds and the cards of the browser game, in a web view that nobody sees. The script is Resources/Raw/phone.js, made by `pnpm phone`.
+/// The music, the sounds and the cards of the browser game, in a web view that nobody sees, except on a trip to another region. The script is Resources/Raw/phone.js, made by `pnpm phone`.
 /// It only gets the files of the app and the pictures of Pokémon, never another page.
 /// </summary>
 public sealed class Engine(SpriteFiles sprites)
@@ -18,13 +19,21 @@ public sealed class Engine(SpriteFiles sprites)
         <!doctype html><style>
         @font-face { font-family: 'Press Start 2P'; src: url('/PressStart2P.ttf'); }
         @font-face { font-family: 'DotGothic16'; src: url('/DotGothic16.ttf'); }
-        </style><script src="/phone.js"></script>
+        body { margin: 0; overflow: hidden; }
+        .trip { position: fixed; inset: 0; background: #0b0a12; }
+        .trip canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+        .trip p { position: absolute; left: 50%; bottom: 72px; translate: -50% 0; margin: 0; padding: 8px 18px 10px; background: #f7faf2; color: #14281f; font: 16px/1.4 'DotGothic16'; text-align: center; white-space: nowrap; }
+        .trip b { display: block; font: 14px/2 'Press Start 2P'; }
+        </style><body><script src="/phone.js"></script>
         """;
 
     private readonly Dictionary<string, Task<byte[]?>> _faces = [];
     private TaskCompletionSource<AWebView>? _web;
     private string _tune = "{}";
     private string _place = "";
+
+    /// <summary>The player is on the way to another region.</summary>
+    public bool IsAway { get; private set; }
 
     public int Music { get; private set; } = Preferences.Get("music", 70);
 
@@ -50,7 +59,58 @@ public sealed class Engine(SpriteFiles sprites)
 
     public void Stop() => Do("phone.stop()");
 
-    public void Sound(string effect) => Do($"phone.sound('{effect}')");
+    /// <summary>On a trip only the boat or the plane makes a sound.</summary>
+    public void Sound(string effect)
+    {
+        if (!IsAway) Do($"phone.sound('{effect}')");
+    }
+
+    /// <summary>The boat or the plane to another region, on the whole screen, until it arrives or the player taps.</summary>
+    /// <param name="hidden">What the app does while nobody sees it.</param>
+    public async Task TripAsync(string region, int trainerId, JsonElement? look, Func<Task> hidden)
+    {
+        IsAway = true;
+        try
+        {
+            Grow(ViewGroup.LayoutParams.MatchParent);
+            await AskSoonAsync($"phone.trip('{region}',\"{JsonEncodedText.Encode(TrainerOf(trainerId, look))}\")");
+            await WhileAsync("opens");
+            await hidden();
+            await WhileAsync("covers");
+        }
+        finally
+        {
+            Grow(1);
+            IsAway = false;
+        }
+    }
+
+    private async Task WhileAsync(string stage)
+    {
+        for (var i = 0; i < 60 && await AskSoonAsync("phone.stage()") == $"\"{stage}\""; i++) await Task.Delay(100);
+    }
+
+    /// <summary>Null when the page does not answer. The trip is only for fun, and the player is there already.</summary>
+    private async Task<string?> AskSoonAsync(string script)
+    {
+        try
+        {
+            return await AskAsync(script).WaitAsync(TimeSpan.FromSeconds(2));
+        }
+        catch (TimeoutException)
+        {
+            return null;
+        }
+    }
+
+    private void Grow(int size)
+    {
+        if (_web is not { Task.IsCompletedSuccessfully: true } known) return;
+        known.Task.Result.LayoutParameters = new FrameLayout.LayoutParams(size, size);
+        known.Task.Result.BringToFront();
+    }
+
+    private static string TrainerOf(int trainerId, JsonElement? look) => $$"""{"trainerId":{{trainerId.ToString(CultureInfo.InvariantCulture)}},"look":{{look?.GetRawText() ?? "null"}}}""";
 
     /// <summary>The song of a place, or of a legend that is near. It stays until something more important happens.</summary>
     /// <param name="isNow">False: after the song that plays now.</param>
@@ -80,7 +140,7 @@ public sealed class Engine(SpriteFiles sprites)
     /// <summary>The face of a trainer, for any picture on a screen.</summary>
     public ImageSource Face(int trainerId, JsonElement? look)
     {
-        var text = $$"""{"trainerId":{{trainerId.ToString(CultureInfo.InvariantCulture)}},"look":{{look?.GetRawText() ?? "null"}}}""";
+        var text = TrainerOf(trainerId, look);
         return new StreamImageSource
         {
             Stream = async _ =>

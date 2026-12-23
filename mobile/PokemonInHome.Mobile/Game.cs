@@ -20,6 +20,9 @@ public sealed class Game
     /// <summary>The battle that I asked for, until there is an answer.</summary>
     public Guid? Asked { get; set; }
 
+    /// <summary>The first words in a new region. Catch says them once.</summary>
+    public (string Head, string Line)? Arrival { get; set; }
+
     public Engine Engine { get; }
 
     /// <summary>In the order of the Pokédex.</summary>

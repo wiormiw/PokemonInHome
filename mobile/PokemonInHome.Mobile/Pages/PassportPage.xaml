@@ -21,7 +21,7 @@
                                     <Label Text="{Binding Region}" Style="{StaticResource Name}" TextColor="#3b2a1c" />
                                     <Label Text="{Binding Text}" TextColor="#6f5740" />
                                 </VerticalStackLayout>
-                                <Border Grid.Column="1" IsVisible="{Binding IsOpen}" Stroke="{Binding Ink}" StrokeThickness="3" BackgroundColor="Transparent" Rotation="{Binding Turn}" Padding="10,8" VerticalOptions="Center">
+                                <Border Grid.Column="1" IsVisible="{Binding IsOpen}" Loaded="Stamp" Stroke="{Binding Ink}" StrokeThickness="3" BackgroundColor="Transparent" Rotation="{Binding Turn}" Padding="10,8" VerticalOptions="Center">
                                     <VerticalStackLayout>
                                         <Label Text="{Binding Region}" FontFamily="Big" FontSize="13" TextColor="{Binding Ink}" HorizontalTextAlignment="Center" />
                                         <Label Text="{Binding Stamp}" FontSize="13" TextColor="{Binding Ink}" HorizontalTextAlignment="Center" />

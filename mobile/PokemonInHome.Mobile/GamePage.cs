@@ -37,6 +37,9 @@ public abstract class GamePage : ContentPage
         MainActivity.Bars(isClockDark: false, areButtonsDark: !Shell.GetTabBarIsVisible(this) && !IsNight && Application.Current!.RequestedTheme != AppTheme.Dark);
     }
 
+    /// <summary>Nobody leaves a boat on its way.</summary>
+    protected override bool OnBackButtonPressed() => Model.Game.Engine.IsAway || base.OnBackButtonPressed();
+
     protected override void OnDisappearing()
     {
         Model.Game.Heard -= Hear;
