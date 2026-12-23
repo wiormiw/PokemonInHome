@@ -42,4 +42,27 @@ public sealed class EncountersTests
 
         (await new Encounters(server.SignedIn().Api) { Pause = TimeSpan.Zero }.LookAsync("Meadow")).SpeciesId.ShouldBe(25);
     }
+
+    private static string One(Guid id) => $$"""{"id":"{{id}}","speciesId":150,"level":50,"expiresAt":"{{Now.AddMinutes(4):O}}","isShiny":false}""";
+
+    [Theory, InlineData(HttpStatusCode.BadGateway, "proxy"), InlineData(HttpStatusCode.Conflict, "encounter.no_legend")]
+    public async Task A_legend_is_not_lost_with_its_answer(HttpStatusCode status, string code)
+    {
+        var legend = Guid.CreateVersion7();
+        var server = new FakeServer(request => request.Method == HttpMethod.Post ? FakeServer.Problem(status, code) : FakeServer.Json(One(legend)));
+
+        (await new Encounters(server.SignedIn().Api).MeetLegendAsync(known: Wild.Id)).Id.ShouldBe(legend);
+    }
+
+    [Fact]
+    public async Task The_last_wild_one_is_not_taken_for_a_legend()
+    {
+        var server = new FakeServer(request => request.Method == HttpMethod.Post ? FakeServer.Problem(HttpStatusCode.Conflict, "encounter.no_legend") : FakeServer.Json(One(Wild.Id)));
+
+        (await Should.ThrowAsync<ApiException>(() => new Encounters(server.SignedIn().Api).MeetLegendAsync(known: Wild.Id))).Code.ShouldBe("encounter.no_legend");
+    }
+
+    [Fact]
+    public async Task Without_an_answer_no_legend_is_near() =>
+        (await new Encounters(new FakeServer(_ => throw new HttpRequestException("lost")).SignedIn().Api).IsLegendNearAsync()).ShouldBeFalse();
 }

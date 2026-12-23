@@ -70,6 +70,8 @@ public sealed record RefreshRequest(string RefreshToken);
 
 public sealed record DeleteAccountRequest(string Password);
 
+public sealed record LegendNear(bool IsNear);
+
 public sealed record EncounterRequest(string Place);
 
 public sealed record TrainerRequest(string TrainerName);

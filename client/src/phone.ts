@@ -9,7 +9,7 @@ import { type Tune, tuneOf } from '#lib/game/song.ts';
 import { drawFace, FACE, lookOf } from '#lib/game/trainer.ts';
 import { lastTeam, statsOf } from '#lib/record.ts';
 
-type Moment = { place?: string; isInBattle?: boolean; isBumping?: boolean; isCaught?: boolean; foe?: { captureRate: number; isLegend: boolean; isShiny: boolean } };
+type Moment = { place?: string; isInBattle?: boolean; isBumping?: boolean; isOmen?: boolean; isCaught?: boolean; foe?: { captureRate: number; isLegend: boolean; isShiny: boolean } };
 type Trainer = { passport: Passport; record: TrainerRecord; battles: BattleRecord; pokedex: Pokedex; friends: Friend[]; newest: { items: Owned[] }; kinds: number };
 
 drawInMemory();
@@ -38,8 +38,8 @@ const phone = {
 	},
 	set: (volume: Volume) => radio?.set(volume),
 	sound: (effect: Effect, higher = 1) => radio?.sound(effect, higher),
-	at({ place, isInBattle = false, isBumping = false, isCaught = false, foe }: Moment) {
-		tune = tuneOf({ place, isInCave: place === 'Cave', isInBattle, isBumping, isOmen: false, isCaught, foe: foe && { ...foe, isRare: isRare(foe.captureRate) } });
+	at({ place, isInBattle = false, isBumping = false, isOmen = false, isCaught = false, foe }: Moment) {
+		tune = tuneOf({ place, isInCave: place === 'Cave', isInBattle, isBumping, isOmen, isCaught, foe: foe && { ...foe, isRare: isRare(foe.captureRate) } });
 	},
 	/** The answers of the server come as text: the app does not need to know what is in them. */
 	card: (text: string) =>

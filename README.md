@@ -70,7 +70,7 @@ To play over Wi-Fi, the phone needs an address that the network can reach. The A
 
 The music, the sounds and the two kinds of cards are the ones of the browser game: `client/src/phone.ts` is built into one script that runs in a web view behind the app. After a change to a song or a card, run `pnpm phone` in `client/`. A test fails when you forget it.
 
-The app does not have the legends, the news, changing clothes and notifications while it is closed.
+When a legend is near, the sky over Catch changes and a button follows the light. The app does not have the news, changing clothes and notifications while it is closed.
 
 ## Emails
 

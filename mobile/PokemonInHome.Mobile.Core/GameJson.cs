@@ -31,6 +31,7 @@ namespace PokemonInHome.Mobile;
 [JsonSerializable(typeof(RegisterRequest))]
 [JsonSerializable(typeof(RefreshRequest))]
 [JsonSerializable(typeof(DeleteAccountRequest))]
+[JsonSerializable(typeof(LegendNear))]
 [JsonSerializable(typeof(EncounterRequest))]
 [JsonSerializable(typeof(TrainerRequest))]
 [JsonSerializable(typeof(NicknameRequest))]

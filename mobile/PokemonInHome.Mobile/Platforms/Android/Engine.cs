@@ -52,8 +52,13 @@ public sealed class Engine(SpriteFiles sprites)
 
     public void Sound(string effect) => Do($"phone.sound('{effect}')");
 
-    /// <summary>The song of a place. It stays until something more important happens.</summary>
-    public void AtPlace(string place) => Tune(_place = $"place:'{place}'");
+    /// <summary>The song of a place, or of a legend that is near. It stays until something more important happens.</summary>
+    /// <param name="isNow">False: after the song that plays now.</param>
+    public void AtPlace(string place, bool isOmen = false, bool isNow = true)
+    {
+        _place = $"place:'{place}'{(isOmen ? ",isOmen:true" : "")}";
+        if (isNow) Tune(_place);
+    }
 
     public void AtPlaceAgain() => Tune(_place);
 

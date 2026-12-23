@@ -21,13 +21,43 @@ public sealed class Encounters(ApiClient api)
         }
     }
 
-    public async Task<Encounter> LookAsync(string place)
+    public Task<Encounter> LookAsync(string place) => StartAsync(() => api.PostAsync<Encounter>("/encounters", new EncounterRequest(place)));
+
+    /// <summary>Without an answer there is none: the sky is only an extra.</summary>
+    public async Task<bool> IsLegendNearAsync()
+    {
+        try
+        {
+            return (await api.GetAsync<LegendNear>("/encounters/legend").ConfigureAwait(false)).IsNear;
+        }
+        catch (ApiException)
+        {
+            return false;
+        }
+    }
+
+    /// <param name="known">The last one that the player met, so that one is not taken for the legend.</param>
+    public async Task<Encounter> MeetLegendAsync(Guid? known)
+    {
+        try
+        {
+            return await StartAsync(() => api.PostAsync<Encounter>("/encounters/legend")).ConfigureAwait(false);
+        }
+        catch (ApiException error) when (error.Status is 0 or >= 500 || error.Code == "encounter.no_legend")
+        {
+            // A legend comes once. When only its answer got lost, it stands there already.
+            if (await ActiveAsync().ConfigureAwait(false) is { } there && there.Id != known) return there;
+            throw;
+        }
+    }
+
+    private async Task<Encounter> StartAsync(Func<Task<Encounter>> ask)
     {
         for (var tries = 0; ; tries++)
         {
             try
             {
-                return await api.PostAsync<Encounter>("/encounters", new EncounterRequest(place)).ConfigureAwait(false);
+                return await ask().ConfigureAwait(false);
             }
             catch (ApiException error) when (tries < 5 && error.Code == "encounter.too_soon")
             {

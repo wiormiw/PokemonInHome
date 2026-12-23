@@ -8,7 +8,17 @@
             <Label Text="{Binding Head}" Style="{StaticResource Title}" />
             <Label Text="{Binding Line}" />
             <CollectionView ItemsSource="{x:Static pages:CatchModel.Places}" SelectionMode="Single" SelectedItem="{Binding Place}" HeightRequest="50" IsVisible="{Binding IsWalking}" ItemsLayout="{StaticResource InARow}" HorizontalScrollBarVisibility="Never" ItemTemplate="{StaticResource Chip}" />
-            <Button Text="{Binding GoText}" Command="{Binding GoCommand}" IsEnabled="{Binding IsFree}" />
+            <Label Text="The sky is strange. Something is watching you" IsVisible="{Binding HasLight}" />
+            <Button Text="Follow the light" Command="{Binding FollowCommand}" IsEnabled="{Binding IsFree}" IsVisible="{Binding HasLight}" />
+            <Button Text="{Binding GoText}" Command="{Binding GoCommand}" IsEnabled="{Binding IsFree}">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding HasLight}" Value="True">
+                        <!-- Only the colors: a whole style does not come back after a trigger. -->
+                        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#d3e3d5, Dark={StaticResource Leaf}}" />
+                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Night}, Dark={StaticResource Paper}}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
             <Button Text="See its card" Command="{Binding CardCommand}" IsEnabled="{Binding IsFree}" IsVisible="{Binding IsCaught}" Style="{StaticResource Quiet}" />
             <Button Text="Walk away" Command="{Binding LeaveCommand}" IsEnabled="{Binding IsFree}" IsVisible="{Binding IsMeeting}" Style="{StaticResource Quiet}" />
         </VerticalStackLayout>
