@@ -1,7 +1,7 @@
 namespace PokemonInHome.Phone;
 
 /// <summary>Pictures from the server, kept on the phone. Android empties this folder when it needs the space.</summary>
-internal sealed class SpriteFiles(HttpClient http, ApiClient api) : IDisposable
+public sealed class SpriteFiles(HttpClient http, ApiClient api) : IDisposable
 {
     /// <summary>A box shows many at once.</summary>
     private readonly SemaphoreSlim _few = new(6);

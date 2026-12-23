@@ -14,6 +14,15 @@ public sealed class ChatsTests
     public void With_a_gap_between_them_it_starts_again() =>
         Chats.Newest(Say(10, 1), Say(80, 51)).Count.ShouldBe(30);
 
+    [Fact]
+    public async Task Another_shown_Pokemon_is_not_the_one_that_got_lost()
+    {
+        var page = $$"""{"items":[{"id":"{{Guid.NewGuid()}}","from":"Red","pokemon":{"id":"{{Guid.NewGuid()}}","speciesId":25,"level":5,"isShiny":false},"at":"2026-12-23T10:00:00Z"}],"totalCount":1}""";
+        var (api, _) = new FakeServer(request => request.Method == HttpMethod.Post ? throw new HttpRequestException("lost") : FakeServer.Json(page)).SignedIn();
+
+        await Should.ThrowAsync<ApiException>(() => Chats.SayAsync(api, "/groups/1/messages", "Red", new MessageRequest(null, Guid.NewGuid()), []));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -23,7 +32,7 @@ public sealed class ChatsTests
         var server = new FakeServer(request => request.Method == HttpMethod.Post ? throw new HttpRequestException("lost") : FakeServer.Json(page));
         var (api, _) = server.SignedIn();
 
-        var say = () => Chats.SayAsync(api, "/friends/Blue/messages", "Red", "Hi", []);
+        var say = () => Chats.SayAsync(api, "/friends/Blue/messages", "Red", new MessageRequest("Hi"), []);
 
         if (isThere) await Should.NotThrowAsync(say);
         else (await Should.ThrowAsync<ApiException>(say)).Status.ShouldBe(0);

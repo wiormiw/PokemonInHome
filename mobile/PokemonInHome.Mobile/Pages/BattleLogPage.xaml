@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.BattleLogPage" x:DataType="pages:BattleLogModel" Title="Battle" Shell.TabBarIsVisible="False">
+    <ScrollView>
+        <VerticalStackLayout Padding="20,16,20,32" Spacing="14">
+            <Label Text="{Binding Head}" Style="{StaticResource Title}" FontSize="32" />
+            <Label Text="{Binding Line}" Style="{StaticResource Muted}" />
+            <VerticalStackLayout Spacing="18" BindableLayout.ItemsSource="{Binding Teams}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="pages:TeamLog">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="{Binding Head}" Style="{StaticResource Name}" />
+                            <Border Style="{StaticResource Card}">
+                                <VerticalStackLayout Spacing="4" BindableLayout.ItemsSource="{Binding Team}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="local:Shown">
+                                            <Grid ColumnDefinitions="84,*" ColumnSpacing="14">
+                                                <local:Sprite Name="{Binding Picture}" Opacity="{Binding Opacity}" WidthRequest="84" HeightRequest="84" />
+                                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                                    <Label Text="{Binding Name}" Style="{StaticResource Name}" />
+                                                    <Label Text="{Binding About}" Style="{StaticResource Muted}" />
+                                                </VerticalStackLayout>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </Border>
+                        </VerticalStackLayout>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</local:GamePage>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.CardPage" x:DataType="pages:CardModel" Title="{Binding Title}" Shell.TabBarIsVisible="False" BackgroundColor="{StaticResource Night}">
+    <Grid RowDefinitions="*,Auto" Padding="20,16" RowSpacing="16">
+        <Image x:Name="Print" Source="{Binding Print}" Aspect="AspectFit" SemanticProperties.Description="{Binding Title}">
+            <Image.GestureRecognizers><PanGestureRecognizer PanUpdated="Tilt" /></Image.GestureRecognizers>
+        </Image>
+        <Label Text="{Binding Line}" TextColor="{StaticResource Paper}" HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center" />
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="{Binding HasPrint}">
+            <Button Text="Save" Command="{Binding SaveCommand}" />
+            <Button Grid.Column="1" Text="Share" Command="{Binding ShareCommand}" BackgroundColor="{StaticResource Leaf}" TextColor="{StaticResource Paper}" />
+        </Grid>
+    </Grid>
+</local:GamePage>

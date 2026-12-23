@@ -43,7 +43,8 @@ public sealed class SpeciesTests(ApiFactory factory)
         using var player = await factory.CreatePlayerAsync();
         await (await player.Client.GetAsync("/api/species", Ct)).ShouldBe(HttpStatusCode.OK);
 
-        (await player.DatabaseCallsOfAsync("/api/species")).ShouldBe(0);
+        // The servers of other tests share the Redis, and one of them can make this server read again.
+        await TestHost.EventuallyAsync(() => player.DatabaseCallsOfAsync("/api/species"), calls => calls == 0);
     }
 
     [Fact]

@@ -1,12 +1,37 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.AppShell"
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.AppShell"
+       FlyoutBehavior="Flyout" FlyoutIcon="menu.png" FlyoutBackgroundColor="{StaticResource Night}"
        Shell.BackgroundColor="{StaticResource Night}" Shell.ForegroundColor="{StaticResource Paper}" Shell.TitleColor="{StaticResource Paper}"
        Shell.TabBarBackgroundColor="{StaticResource Night}" Shell.TabBarForegroundColor="{StaticResource Sun}" Shell.TabBarTitleColor="{StaticResource Sun}" Shell.TabBarUnselectedColor="{StaticResource NightMuted}">
-    <TabBar>
+    <Shell.FlyoutContent>
+        <!-- The grid must be here: MAUI cannot show a menu that is only a ScrollView. -->
+        <Grid x:DataType="local:MenuModel" BackgroundColor="{AppThemeBinding Light={StaticResource Paper}, Dark={StaticResource Night}}">
+        <ScrollView>
+            <VerticalStackLayout>
+                <Grid HeightRequest="190">
+                    <Image Source="scene_meadow_day.png" Aspect="AspectFill" />
+                    <Border BackgroundColor="#cdd9cf" Stroke="{StaticResource Night}" StrokeThickness="2.5" WidthRequest="104" HeightRequest="104" HorizontalOptions="Start" VerticalOptions="End" Margin="20,0,0,-20">
+                        <Border.StrokeShape><local:Notch /></Border.StrokeShape>
+                        <Image Source="{Binding Face}" />
+                    </Border>
+                </Grid>
+                <VerticalStackLayout Padding="20,36,20,24" Spacing="10">
+                    <Label Text="{Binding Name}" Style="{StaticResource Title}" />
+                    <Label Text="{Binding About}" Style="{StaticResource Muted}" Margin="0,-8,0,8" />
+                    <Button Text="Pokédex" Command="{Binding GoCommand}" CommandParameter="pokedex" />
+                    <Button Text="Trainer card" Command="{Binding GoCommand}" CommandParameter="card" Style="{StaticResource Quiet}" />
+                    <Button Text="Passport and travel" Command="{Binding GoCommand}" CommandParameter="passport" Style="{StaticResource Quiet}" />
+                    <Button Text="Settings" Command="{Binding GoCommand}" CommandParameter="settings" Style="{StaticResource Quiet}" />
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+        </Grid>
+    </Shell.FlyoutContent>
+    <FlyoutItem Route="game">
         <ShellContent Title="Catch" Icon="tab_catch.png" Route="catch" ContentTemplate="{DataTemplate pages:CatchPage}" />
         <ShellContent Title="Box" Icon="tab_box.png" Route="box" ContentTemplate="{DataTemplate pages:BoxPage}" />
         <ShellContent Title="Friends" Icon="tab_friends.png" Route="friends" ContentTemplate="{DataTemplate pages:FriendsPage}" />
         <ShellContent Title="Battles" Icon="tab_battles.png" Route="battles" ContentTemplate="{DataTemplate pages:BattlesPage}" />
         <ShellContent Title="Trades" Icon="tab_trades.png" Route="trades" ContentTemplate="{DataTemplate pages:TradesPage}" />
-    </TabBar>
+    </FlyoutItem>
 </Shell>

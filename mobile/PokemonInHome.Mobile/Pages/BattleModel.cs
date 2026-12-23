@@ -7,9 +7,10 @@ public sealed partial class BattleModel(Game game) : Model(game), IQueryAttribut
 {
     private Guid _id;
     private Battle? _shown;
+    private bool _isOn;
 
     /// <summary>The movement of an attack: from me, and if it did something.</summary>
-    public Func<bool, bool, Task> Strikes { get; set; } = (_, _) => Task.CompletedTask;
+    public Func<bool, bool, string, Task> Strikes { get; set; } = (_, _, _) => Task.CompletedTask;
 
     public bool IsAway { get; set; }
 
@@ -48,7 +49,7 @@ public sealed partial class BattleModel(Game game) : Model(game), IQueryAttribut
         if (at.State != "Active") return;
         var left = at.Deadline - DateTimeOffset.UtcNow;
         await Task.Delay(TimeSpan.FromSeconds(Math.Clamp(left.TotalSeconds + 1, 3, 120)));
-        if (!IsAway && _shown == at) await RunAsync(LoadAsync);
+        if (!IsAway && _shown == at) await ReadAsync();
     }
 
     private bool IsMe(BattleSide side) => side.Trainer == Game.Me.TrainerName;
@@ -82,9 +83,14 @@ public sealed partial class BattleModel(Game game) : Model(game), IQueryAttribut
         if (next.State == "Finished")
         {
             EndText = "Back";
+            if (_isOn && next.Winner is not null) Game.Engine.Sound(next.Winner == mine.Trainer ? "won" : "lost");
+            _isOn = false;
+            Game.Engine.AtPlaceAgain();
             (Head, Line) = next.Winner is null ? ("Nobody won", "You were both too good, or both too slow") : next.Winner == mine.Trainer ? ("You won", "What a fight") : ($"{its.Trainer} won", "Next time it is you");
             return;
         }
+        if (!_isOn) Game.Engine.Battle();
+        _isOn = true;
         if (mine.Ready)
         {
             (Head, Line) = ("Waiting", $"{its.Trainer} has not chosen yet");
@@ -111,10 +117,11 @@ public sealed partial class BattleModel(Game game) : Model(game), IQueryAttribut
         {
             var isHit = step.Missed != true && step.Effectiveness != 0;
             (Head, Line) = ($"{name} attacks", $"{step.Type}, with all it has");
-            await Strikes(isMine, isHit);
+            await Strikes(isMine, isHit, !isHit ? "miss" : step.Effectiveness > 1 ? "hard" : "hit");
             Line = step.Missed == true ? $"{target} was faster" : step.Effectiveness switch { 0 => $"{step.Type} does nothing to {target}", > 1 => "That one really hurts", < 1 => "It does not feel much of that", _ => Line };
         }
         Draw(BattleRules.Apply(_shown, step));
+        if (step.Kind != "Attack") Game.Engine.Sound(step.Kind switch { "Faint" => "faint", "Heal" => "heal", "Slowed" => "slow", _ => "free" });
         (Head, Line) = step.Kind switch
         {
             "Switch" => ($"{(isMine ? Mine : Its)!.Name} comes in", ""),
@@ -144,7 +151,7 @@ public sealed partial class BattleModel(Game game) : Model(game), IQueryAttribut
     {
         if (_shown?.State == "Active")
         {
-            if (!await SureAsync("Give up?", "The other trainer wins this battle", "Give up")) return;
+            if (!await Ask.SureAsync("Give up?", "The other trainer wins this battle", "Give up")) return;
             if (!await RunAsync(() => Game.Api.PostAsync($"/battles/{_id}/forfeit"))) return;
         }
         await Shell.Current.GoToAsync("..");

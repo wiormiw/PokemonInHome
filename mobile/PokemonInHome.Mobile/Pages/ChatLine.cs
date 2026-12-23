@@ -1,8 +1,10 @@
 namespace PokemonInHome.Phone.Pages;
 
-public sealed record ChatLine(Message One, bool IsMine, string Text, string? Picture)
+public sealed record ChatLine(Message One, bool IsMine, string Text, string? Picture, string? From = null)
 {
     public LayoutOptions Side => IsMine ? LayoutOptions.End : LayoutOptions.Start;
+
+    public bool HasFrom => From is not null;
 
     public bool HasPicture => Picture is not null;
 

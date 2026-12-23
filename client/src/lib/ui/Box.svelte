@@ -2,7 +2,8 @@
 	import { onMount, tick } from 'svelte';
 	import { api, type Attack, type Owned } from '#lib/api.ts';
 	import { attackOf, KNOWN, poolOf } from '#lib/battles.ts';
-	import { give, moreOf, release } from '#lib/collection.ts';
+	import { give, release } from '#lib/collection.ts';
+	import { Shelf } from '#lib/shelf.svelte.ts';
 	import { called as calledBy, type Game } from '#lib/game/game.svelte.ts';
 	import { lawn } from '#lib/game/ground.ts';
 	import { longDate } from '#lib/game/kinds.ts';
@@ -11,13 +12,13 @@
 	import { pen } from '#lib/game/pixels.ts';
 	import { drawFace, FACE, lookOf } from '#lib/game/trainer.ts';
 	import CatchCard from './CatchCard.svelte';
+	import Search from './Search.svelte';
 	import Sheet from './Sheet.svelte';
 	import type { Prize } from '#lib/game/card.ts';
 
 	let { game }: { game: Game } = $props();
 	const grass = $derived(`url(${lawn(game.passport!.region, timeNow())})`);
-	let list = $state.raw<Owned[]>([]);
-	let total = $state<number>();
+	const shelf = new Shelf();
 	let one = $state.raw<Owned>();
 	let line = $state('');
 	let nickname = $state('');
@@ -40,7 +41,7 @@
 	const attacks = (of: Owned) => of.moves ?? poolOf(typesOf(of)).slice(0, KNOWN);
 	const stat = (name: string) => name.replace(/(?<=.)[A-Z]/g, ' $&').toLowerCase();
 	const nature = ({ nature: { name, more, less } }: Owned) => (more ? `${name}: more ${stat(more)}, less ${stat(less!)}` : `${name}: balanced`);
-	const count = $derived(total === undefined ? 'Calling everybody' : total ? `${total} Pokémon live here. There is always room for one more` : 'Nobody lives here yet. Go and catch the first one');
+	const count = $derived(shelf.all === undefined ? 'Calling everybody' : shelf.search && shelf.total ? `${shelf.total} of ${shelf.all} have that name` : shelf.all ? `${shelf.all} Pokémon live here. There is always room for one more` : 'Nobody lives here yet. Go and catch the first one');
 	const about = (of: Owned) =>
 		`${of.nickname ? `${kind(of)}. ` : ''}${level(of)}. ${of.originalTrainer === game.passport!.trainerName ? 'You caught it' : `${of.originalTrainer} caught it`} on ${longDate(of.caughtAt)}. ${nature(of)}`;
 
@@ -60,8 +61,8 @@
 
 	const more = () =>
 		ask(async () => {
-			const next = list.length;
-			({ items: list, total } = await moreOf(list));
+			const next = shelf.items.length;
+			await shelf.more();
 			await tick();
 			// The button moved away from under the finger, so go on at the first new one.
 			if (next) document.querySelectorAll<HTMLElement>('.yard button')[next]?.focus();
@@ -88,7 +89,7 @@
 			const name = nickname.trim();
 			await api(`/pokemon/${before.id}/nickname`, { nickname: name }, 'PUT');
 			const after = { ...before, nickname: name || undefined };
-			list = list.map((other) => (other.id === before.id ? after : other));
+			shelf.items = shelf.items.map((other) => (other.id === before.id ? after : other));
 			one = after;
 			line = name ? `It listens to ${name} now` : `It is only ${kind(after)} again`;
 		});
@@ -105,7 +106,7 @@
 		return ask(async () => {
 			await api(`/pokemon/${before.id}/moves`, { moves }, 'PUT');
 			one = { ...before, moves };
-			list = list.map((other) => (other.id === before.id ? one! : other));
+			shelf.items = shelf.items.map((other) => (other.id === before.id ? one! : other));
 			await pick();
 			line = `${called(before)} is ready for the next battle`;
 		});
@@ -116,8 +117,9 @@
 		const gone = one!;
 		return ask(async () => {
 			const words = await go(gone);
-			list = list.filter((other) => other.id !== gone.id);
-			total!--;
+			shelf.items = shelf.items.filter((other) => other.id !== gone.id);
+			shelf.total!--;
+			shelf.all!--;
 			await show();
 			line = words;
 		});
@@ -184,7 +186,7 @@
 			<div class="act">
 				<button class="quiet" onclick={() => pick(attacks(one!))}>Change its attacks<small>{attacks(one).map((each) => attackOf(each, typesOf(one!))[0]).join(', ')}</small></button>
 				<button class="quiet" disabled={busy} onclick={() => ask(async () => void (card = await game.cardOf(one!.id)))}>Trading card<small>See it, save the picture</small></button>
-				{#if total! > 1}
+				{#if shelf.all! > 1}
 					<button class="quiet" disabled={busy} onclick={() => step(true)}>Give it to a friend</button>
 					<button class="quiet" disabled={busy} onclick={() => ((asking = true), (line = ''))}>Let it go</button>
 				{:else}
@@ -193,9 +195,10 @@
 			</div>
 		{/if}
 	{:else}
-		{#if list.length}
+		<Search {shelf} onfail={(error) => (line = game.trouble(error))} />
+		{#if shelf.items.length}
 			<ul class="yard" style:background-image={grass}>
-				{#each list as each (each.id)}
+				{#each shelf.items as each (each.id)}
 					<li>
 						<button data-id={each.id} onclick={() => show(each)}>
 							<span class="stand"><img src={sprite(each.speciesId, { shiny: each.isShiny, moving: true })} alt="" loading="lazy" /></span>
@@ -205,8 +208,8 @@
 				{/each}
 			</ul>
 		{/if}
-		{#if total === undefined ? !busy : list.length < total}
-			<div class="act"><button class="quiet" disabled={busy} onclick={more}>{total === undefined ? 'Try again' : `Show more, ${total - list.length} are further back`}</button></div>
+		{#if shelf.total === undefined ? !busy : shelf.items.length < shelf.total}
+			<div class="act"><button class="quiet" disabled={busy} onclick={more}>{shelf.total === undefined ? 'Try again' : `Show more, ${shelf.total - shelf.items.length} are further back`}</button></div>
 		{/if}
 	{/if}
 	<div class="sticky">

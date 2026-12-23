@@ -10,7 +10,9 @@ public static class MauiProgram
         builder
             .UseMauiApp<App>()
             .ConfigureFonts(fonts => fonts.AddFont("DotGothic16.ttf", "Pixel").AddFont("PressStart2P.ttf", "Big"))
-            .ConfigureMauiHandlers(handlers => handlers.AddHandler<Sprite, SpriteHandler>());
+            .ConfigureMauiHandlers(handlers => handlers.AddHandler<Sprite, SpriteHandler>().AddHandler<Button, PixelButtonHandler>());
+
+        Frames.Use();
 
         builder.Services
             .AddSingleton(new HttpClient { Timeout = TimeSpan.FromSeconds(20) })
@@ -19,6 +21,7 @@ public static class MauiProgram
             .AddSingleton<Encounters>()
             .AddSingleton<GameNews>()
             .AddSingleton<SpriteFiles>()
+            .AddSingleton<Engine>()
             .AddSingleton<Game>()
             .AddTransient<SignInPage>()
             .AddTransient<AppShell>()
@@ -30,7 +33,14 @@ public static class MauiProgram
             .AddTransient<BattlesPage>()
             .AddTransient<BattlePage>()
             .AddTransient<TradesPage>()
-            .AddTransient<YouPage>();
+            .AddTransient<StartPage>()
+            .AddTransient<TradePage>()
+            .AddTransient<BattleLogPage>()
+            .AddTransient<CardPage>()
+            .AddTransient<PokedexPage>()
+            .AddTransient<PassportPage>()
+            .AddTransient<SettingsPage>()
+            .AddTransient<BlockedPage>();
         return builder.Build();
     }
 }

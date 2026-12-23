@@ -7,14 +7,25 @@ public sealed class Game
     private Dictionary<int, Species> _species = [];
     private HashSet<Guid> _gifts = [];
 
-    public Game(ApiClient api, GameNews news)
+    public Game(ApiClient api, GameNews news, Engine engine)
     {
+        Engine = engine;
         Api = api;
         _news = news;
         news.Heard += what => MainThread.BeginInvokeOnMainThread(() => _ = HearAsync(what));
     }
 
     public ApiClient Api { get; }
+
+    /// <summary>The battle that I asked for, until there is an answer.</summary>
+    public Guid? Asked { get; set; }
+
+    public Engine Engine { get; }
+
+    /// <summary>In the order of the Pokédex.</summary>
+    public IReadOnlyCollection<Species> Species => _species.Values;
+
+    public ImageSource FaceOf(Friend one) => Engine.Face(one.TrainerId, one.Look);
 
     public Passport Me { get; private set; } = null!;
 
@@ -44,6 +55,21 @@ public sealed class Game
 
     public string NameOf(ShownPokemon one) => (one.IsShiny ? "shiny " : "") + NameOf(one.SpeciesId, one.Nickname);
 
+    /// <summary>The time of the first turn runs already, so a yes opens the battle.</summary>
+    private async Task AnsweredAsync(Battle battle)
+    {
+        // Two messages can come at once.
+        if (battle.State == "Pending" || Asked != battle.Id) return;
+        Asked = null;
+        if (battle.State != "Active")
+        {
+            Says.Short($"No battle with {battle.Opponent.Trainer} this time");
+            return;
+        }
+        Says.Short($"{battle.Opponent.Trainer} said yes");
+        if (Shell.Current is { Navigation.ModalStack.Count: 0 } shell) await shell.GoToAsync("battle", new ShellNavigationQueryParameters { ["id"] = battle.Id });
+    }
+
     private async Task HearAsync(string what)
     {
         Heard?.Invoke(what);
@@ -57,6 +83,9 @@ public sealed class Game
                     break;
                 case "BattleChallenged":
                     Says.Short("Somebody wants to battle with you");
+                    break;
+                case "BattleChanged" or "Connected" when Asked is { } battle:
+                    await AnsweredAsync(await Api.GetAsync<Battle>($"/battles/{battle}"));
                     break;
                 case "TradeOffered":
                     Says.Short("You have a new trade offer");

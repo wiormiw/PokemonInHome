@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.SettingsPage" x:DataType="pages:SettingsModel" Title="Settings" Shell.TabBarIsVisible="False">
+    <ScrollView>
+        <VerticalStackLayout Padding="20,16,20,32" Spacing="10">
+            <Label Text="Sound" Style="{StaticResource Title}" SemanticProperties.HeadingLevel="Level2" />
+            <Grid ColumnDefinitions="88,*" RowDefinitions="48,48">
+                <Label Text="Music" Style="{StaticResource Name}" VerticalOptions="Center" />
+                <Slider Grid.Column="1" Maximum="100" Value="{Binding Music}" SemanticProperties.Description="Music" />
+                <Label Grid.Row="1" Text="Sounds" Style="{StaticResource Name}" VerticalOptions="Center" />
+                <Slider Grid.Row="1" Grid.Column="1" Maximum="100" Value="{Binding Effects}" DragCompletedCommand="{Binding TryCommand}" SemanticProperties.Description="Sounds" />
+            </Grid>
+            <Label Text="Colors" Style="{StaticResource Title}" SemanticProperties.HeadingLevel="Level2" Margin="0,20,0,0" />
+            <CollectionView ItemsSource="{x:Static pages:SettingsModel.Themes}" SelectionMode="Single" SelectedItem="{Binding Theme}" HeightRequest="50" ItemsLayout="{StaticResource InARow}" HorizontalScrollBarVisibility="Never" ItemTemplate="{StaticResource Chip}" />
+            <Label Text="Account" Style="{StaticResource Title}" SemanticProperties.HeadingLevel="Level2" Margin="0,20,0,0" />
+            <Button Text="Blocked trainers" Command="{Binding BlockedCommand}" Style="{StaticResource Quiet}" />
+            <Button Text="Sign out" Command="{Binding LeaveCommand}" Style="{StaticResource Quiet}" />
+            <Button Text="Delete my account" Command="{Binding AskDeleteCommand}" Style="{StaticResource Quiet}" />
+            <Border Style="{StaticResource Card}" IsVisible="{Binding IsDeleting}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Your Pokémon, chats and battles go away for good. Your password makes sure that it is you" />
+                    <Entry Text="{Binding Password}" IsPassword="True" Placeholder="Password" SemanticProperties.Description="Password" />
+                    <Button Text="Delete it for good" Command="{Binding DeleteCommand}" IsEnabled="{Binding IsFree}" Style="{StaticResource Danger}" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</local:GamePage>

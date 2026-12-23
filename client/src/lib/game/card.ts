@@ -3,7 +3,7 @@ import { drawStar } from './figures.ts';
 import { finishOf, longDate, spacedCode, spacedId } from './kinds.ts';
 import type { Place } from './land.ts';
 import { timeNow } from './light.ts';
-import { dot, hash, type Ink, mix, pen } from './pixels.ts';
+import { dot, hash, type Ink, mix, stillPen } from './pixels.ts';
 import { Scene } from './scene.ts';
 import { loadSprite, sprite } from './sprites.ts';
 import { drawFace, FACE, lookOf } from './trainer.ts';
@@ -60,7 +60,7 @@ function placeOf(print: Print) {
 /** The part of a picture that is not empty. The files have a wide margin, and a small Pokémon would hang in the air. */
 function trim(image: HTMLImageElement) {
 	const { naturalWidth: w, naturalHeight: h } = image;
-	const c = pen(Object.assign(document.createElement('canvas'), { width: w, height: h }));
+	const c = stillPen(Object.assign(document.createElement('canvas'), { width: w, height: h }));
 	c.drawImage(image, 0, 0);
 	const { data } = c.getImageData(0, 0, w, h);
 	let [left, top, right, low] = [w, h, 0, 0];
@@ -81,7 +81,7 @@ export async function drawCard(canvas: HTMLCanvasElement, print: Print) {
 
 	// Painted on a second sheet, so an old card stays until the new one is ready.
 	const page = Object.assign(document.createElement('canvas'), CARD);
-	const c = pen(page);
+	const c = stillPen(page);
 	c.imageSmoothingEnabled = false;
 	c.beginPath();
 	for (const [x, y] of OUTLINE) c.lineTo(x, y);
@@ -170,7 +170,7 @@ export async function drawCard(canvas: HTMLCanvasElement, print: Print) {
 	let at = left;
 	if (print.look) {
 		const face = Object.assign(document.createElement('canvas'), { width: FACE, height: FACE });
-		drawFace(pen(face), print.look);
+		drawFace(stillPen(face), print.look);
 		dot(c, INK, left, 1149, 144, 144);
 		dot(c, '#a9d3dc', left + 9, 1158, 126, 126);
 		c.drawImage(face, left + 9, 1158, 126, 126);
@@ -195,7 +195,7 @@ export async function drawCard(canvas: HTMLCanvasElement, print: Print) {
 	word(finish, left + 60, 1410, `400 32px ${big}`, ink);
 	word('Pokémon in Home', right, 1407, `400 34px ${small}`, soft, 'right');
 
-	const target = pen(canvas);
+	const target = stillPen(canvas);
 	target.clearRect(0, 0, wide, tall);
 	target.drawImage(page, 0, 0);
 }
@@ -204,7 +204,7 @@ const STAMPS: Record<string, string> = { Kanto: '#a33b2c', Johto: '#8f5414', Hoe
 
 /** A page of the passport with everything that the trainer did. */
 export async function drawTrainerCard(canvas: HTMLCanvasElement, pass: Passport, since: string, stats: { name: string; value: string }[], team: TeamMember[]) {
-	const c = pen(canvas);
+	const c = stillPen(canvas);
 	const { width: wide, height: tall } = TRAINER_CARD;
 	const [ink, soft, line] = ['#3b2a1c', '#6f5740', '#cdb88f'];
 	const [left, right] = [84, wide - 84];
@@ -218,7 +218,7 @@ export async function drawTrainerCard(canvas: HTMLCanvasElement, pass: Passport,
 	const word = writer(c);
 
 	const face = Object.assign(document.createElement('canvas'), { width: FACE, height: FACE });
-	drawFace(pen(face), lookOf(pass));
+	drawFace(stillPen(face), lookOf(pass));
 	dot(c, ink, left, 90, 270, 270);
 	dot(c, '#cdd9cf', left + 9, 99, 252, 252);
 	c.drawImage(face, left + 9, 99, 252, 252);

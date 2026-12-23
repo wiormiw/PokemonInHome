@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.BlockedPage" x:DataType="pages:BlockedModel" Title="Blocked trainers" Shell.TabBarIsVisible="False">
+    <CollectionView ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource RowCard}" Margin="16,8" SelectionMode="None">
+        <CollectionView.Header><Label Text="{Binding Head}" Style="{StaticResource Muted}" Padding="0,12" /></CollectionView.Header>
+        <CollectionView.EmptyView><Label Text="{Binding Empty}" Padding="0,8" /></CollectionView.EmptyView>
+    </CollectionView>
+</local:GamePage>

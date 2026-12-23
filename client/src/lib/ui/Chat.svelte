@@ -2,7 +2,7 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { api, type Message, type Owned, post } from '#lib/api.ts';
 	import { ago, messagesOf, newest, PAGE, say } from '#lib/chats.ts';
-	import { moreOf } from '#lib/collection.ts';
+	import { Shelf } from '#lib/shelf.svelte.ts';
 	import { called, type Game } from '#lib/game/game.svelte.ts';
 	import { sprite } from '#lib/game/sprites.ts';
 	import Picker from './Picker.svelte';
@@ -20,8 +20,7 @@
 	let busy = $state(false);
 	/** What the middle shows. */
 	let view = $state<'talk' | 'show' | 'trainers' | 'unfriend' | 'block' | 'leave'>('talk');
-	let box = $state.raw<Owned[]>([]);
-	let total = $state<number>();
+	const shelf = new Shelf();
 	let reported = $state.raw<string[]>([]);
 	let read = $state(false);
 	let head: HTMLHeadingElement, middle: HTMLElement;
@@ -123,10 +122,10 @@
 			await sent();
 		});
 	};
-	const more = () => ask(async () => void ({ items: box, total } = await moreOf(box)));
+	const more = () => ask(shelf.more);
 	async function choose() {
 		await turn('show');
-		if (total === undefined) await more();
+		if (shelf.all === undefined) await more();
 	}
 	const show = (one: Owned) =>
 		ask(async () => {
@@ -205,7 +204,7 @@
 				{/each}
 			</ol>
 		{:else if view === 'show'}
-			<Picker {game} list={box} {total} {busy} onpick={show} onmore={more} />
+			<Picker {game} {shelf} {busy} onfail={(error) => (line = game.trouble(error))} onpick={show} onmore={more} />
 		{:else if view === 'trainers' && group}
 			<ul>
 				{#each group.members as name (name)}

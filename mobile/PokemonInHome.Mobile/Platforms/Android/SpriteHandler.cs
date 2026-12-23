@@ -9,7 +9,11 @@ namespace PokemonInHome.Phone;
 /// <summary>An own view, because the picture view of MAUI makes the pixels of a small picture soft.</summary>
 internal sealed class SpriteHandler() : ViewHandler<Sprite, ImageView>(Rules)
 {
-    private static readonly PropertyMapper<Sprite, SpriteHandler> Rules = new(ViewMapper) { [nameof(Sprite.Name)] = (handler, view) => handler.Show(view) };
+    private static readonly PropertyMapper<Sprite, SpriteHandler> Rules = new(ViewMapper)
+    {
+        [nameof(Sprite.Name)] = (handler, view) => handler.Show(view),
+        [nameof(Sprite.IsShadow)] = (handler, view) => handler.PlatformView.SetColorFilter(view.IsShadow ? new PorterDuffColorFilter(Android.Graphics.Color.ParseColor("#3b5a4c"), PorterDuff.Mode.SrcIn!) : null),
+    };
 
     protected override ImageView CreatePlatformView()
     {

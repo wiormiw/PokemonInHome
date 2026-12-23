@@ -5,8 +5,9 @@
             <Label Text="{Binding Head}" Style="{StaticResource Title}" TextColor="{StaticResource Paper}" />
             <Label Text="{Binding Line}" Style="{StaticResource Muted}" TextColor="{StaticResource NightMuted}" />
         </VerticalStackLayout>
-        <Grid Grid.Row="1" Padding="12,8,12,0" BackgroundColor="{AppThemeBinding Light={StaticResource Paper}, Dark={StaticResource Night}}">
-        <CollectionView ItemsSource="{Binding Kins.All}" ItemTemplate="{StaticResource KinTile}" SelectionMode="Single" SelectedItem="{Binding Touched}" RemainingItemsThreshold="9" RemainingItemsThresholdReachedCommand="{Binding MoreCommand}" EmptyView="Nobody lives here">
+        <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="8" Padding="12,12,12,0" BackgroundColor="{AppThemeBinding Light={StaticResource Paper}, Dark={StaticResource Night}}">
+        <Entry Text="{Binding Kins.Search}" Placeholder="Search a name, or shiny" MaxLength="30" IsTextPredictionEnabled="False" ReturnType="Search" ClearButtonVisibility="WhileEditing" SemanticProperties.Description="Search in this box" />
+        <CollectionView Grid.Row="1" ItemsSource="{Binding Kins.All}" ItemTemplate="{StaticResource KinTile}" SelectionMode="Single" SelectedItem="{Binding Touched}" RemainingItemsThreshold="9" RemainingItemsThresholdReachedCommand="{Binding MoreCommand}" EmptyView="{Binding Kins.Empty}">
         <CollectionView.ItemsLayout>
             <GridItemsLayout Orientation="Vertical" Span="3" HorizontalItemSpacing="8" VerticalItemSpacing="8" />
         </CollectionView.ItemsLayout>

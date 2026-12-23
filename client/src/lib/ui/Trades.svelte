@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
 	import { api, type Owned, post, type Trade, type TradePokemon } from '#lib/api.ts';
-	import { moreOf, offer } from '#lib/collection.ts';
+	import { offer } from '#lib/collection.ts';
 	import { called, type Game } from '#lib/game/game.svelte.ts';
+	import { Shelf } from '#lib/shelf.svelte.ts';
 	import { sprite } from '#lib/game/sprites.ts';
 	import Picker from './Picker.svelte';
 	import Sheet from './Sheet.svelte';
 
-	type Box = { items: Owned[]; total?: number };
 	let { game }: { game: Game } = $props();
 	const start = untrack(() => game.deal);
 	/** The friend of a new trade: first their Pokémon, then mine, then both together. */
@@ -16,8 +16,8 @@
 	let give = $state.raw<Owned>();
 	/** The open trade on the screen. */
 	let id = $state(start.id);
-	let theirs = $state.raw<Box>({ items: [] });
-	let mine = $state.raw<Box>({ items: [] });
+	const theirs = new Shelf({ trainer: start.who });
+	const mine = new Shelf();
 	let line = $state('');
 	let busy = $state(false);
 	let head: HTMLHeadingElement;
@@ -41,7 +41,7 @@
 		deal
 			? seen ? (deal.isMine ? `${deal.other} did not answer yet` : 'Both change their home at once. You cannot undo this') : `When ${deal.other} says yes, both change their home at once`
 			: who
-				? get ? (mine.total === 0 ? 'Catch a Pokémon first, then you can trade' : `${who} gets it for ${called(game, get)}`) : theirs.total === 0 ? 'Nobody lives there yet' : 'Which one would you like to have?'
+				? get ? (mine.all === 0 ? 'Catch a Pokémon first, then you can trade' : `${who} gets it for ${called(game, get)}`) : theirs.all === 0 ? 'Nobody lives there yet' : 'Which one would you like to have?'
 				: id && game.trades ? 'That offer is gone' : open.length ? 'These wait for an answer' : 'No offer is open. Choose a friend to start one'
 	);
 
@@ -68,8 +68,9 @@
 	}
 	const back = () => turn(() => (seen ? (id = undefined) : give ? (give = undefined) : get ? (get = undefined) : (who = undefined)));
 
-	const moreTheirs = () => ask(async () => (theirs = await moreOf(theirs.items, { trainer: who })));
-	const moreMine = () => ask(async () => (mine = await moreOf(mine.items)));
+	const moreTheirs = () => ask(theirs.more);
+	const moreMine = () => ask(mine.more);
+	const fail = (error: unknown) => (line = game.trouble(error));
 	onMount(() => {
 		game.need('trades');
 		if (who) void moreTheirs();
@@ -125,9 +126,9 @@
 		</div>
 	{:else if who}
 		{#if get}
-			<Picker {game} list={mine.items} total={mine.total} {busy} note={about} onpick={(one) => turn(() => (give = one))} onmore={moreMine} />
+			<Picker {game} shelf={mine} {busy} onfail={fail} note={about} onpick={(one) => turn(() => (give = one))} onmore={moreMine} />
 		{:else}
-			<Picker {game} list={theirs.items} total={theirs.total} {busy} note={(one) => (isNew(one) ? `${about(one)}, new for you` : about(one))} onpick={want} onmore={moreTheirs} />
+			<Picker {game} shelf={theirs} {busy} onfail={fail} note={(one) => (isNew(one) ? `${about(one)}, new for you` : about(one))} onpick={want} onmore={moreTheirs} />
 		{/if}
 		<div class="sticky"><button class="quiet" onclick={back}>{get ? 'Choose a different one' : 'Back to your trades'}</button></div>
 	{:else}

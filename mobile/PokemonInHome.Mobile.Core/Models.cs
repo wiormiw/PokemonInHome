@@ -1,8 +1,10 @@
+using System.Text.Json;
+
 namespace PokemonInHome.Mobile;
 
 // The answers of the server, by hand from its contracts, the same as client/src/lib/api.ts.
 // Kinds and states stay text, so an app on a phone still reads an answer with a new one.
-public sealed record Passport(int TrainerId, string TrainerName, string Hometown, string Region, IReadOnlyList<string> OpenRegions, bool CanOpenRegion);
+public sealed record Passport(int TrainerId, string TrainerName, string Hometown, string Region, IReadOnlyList<string> OpenRegions, bool CanOpenRegion, JsonElement? Look = null);
 
 /// <summary>A legend has no place.</summary>
 public sealed record Species(int Id, string Name, int CaptureRate, string Region, string? Place, string Type1, string? Type2, string Cover);
@@ -23,7 +25,7 @@ public sealed record Owned(Guid Id, int SpeciesId, int Level, DateTimeOffset Cau
 public sealed record Page<T>(IReadOnlyList<T> Items, int TotalCount);
 
 /// <summary>State: Friend, Asked or AskedYou.</summary>
-public sealed record Friend(string TrainerName, int TrainerId, string State, bool IsOnline);
+public sealed record Friend(string TrainerName, int TrainerId, string State, bool IsOnline, JsonElement? Look = null);
 
 public sealed record Gift(Guid Id, string From, int SpeciesId, bool IsShiny);
 
@@ -39,7 +41,9 @@ public sealed record Message(Guid Id, string From, string? Text, ShownPokemon? P
 /// <summary>State: Pending, Active, Finished, Declined or Expired.</summary>
 public sealed record BattleSummary(Guid Id, string State, string Challenger, string Opponent);
 
-public sealed record FinishedBattle(Guid Id, string Challenger, string Opponent, string? Winner, DateTimeOffset CreatedAt);
+public sealed record FinishedBattle(Guid Id, string Challenger, string Opponent, string? Winner, DateTimeOffset CreatedAt, IReadOnlyList<TeamMember> ChallengerTeam, IReadOnlyList<TeamMember> OpponentTeam);
+
+public sealed record TeamMember(int SpeciesId, bool IsShiny, bool HasFainted);
 
 public sealed record BattleRecord(int Won, int Lost, int Drawn, IReadOnlyList<BattleSummary> Open, IReadOnlyList<FinishedBattle> Finished, IReadOnlyList<Guid> LastTeam);
 
@@ -72,7 +76,18 @@ public sealed record TrainerRequest(string TrainerName);
 
 public sealed record NicknameRequest(string? Nickname);
 
-public sealed record MessageRequest(string Text);
+public sealed record MessageRequest(string? Text, Guid? PokemonId = null);
+
+public sealed record GroupRequest(string Name);
+
+public sealed record Created(Guid Id);
+
+public sealed record CardCode(string Code);
+
+/// <summary>The first member can send others away. An invite is a group that I did not answer yet.</summary>
+public sealed record Group(Guid Id, string Name, bool IsInvite, IReadOnlyList<string> Members, IReadOnlyList<string> Invited);
+
+public sealed record GroupList(IReadOnlyList<Group> Groups);
 
 public sealed record TradeRequest(Guid OfferedPokemonId, Guid RequestedPokemonId);
 

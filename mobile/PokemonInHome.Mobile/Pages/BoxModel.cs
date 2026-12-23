@@ -3,9 +3,15 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace PokemonInHome.Phone.Pages;
 
-public sealed partial class BoxModel(Game game) : Model(game)
+public sealed partial class BoxModel : Model
 {
-    public Kins Kins { get; } = new(game);
+    public BoxModel(Game game) : base(game)
+    {
+        Kins = new Kins(this);
+        Kins.Changed += Tell;
+    }
+
+    public Kins Kins { get; }
 
     [ObservableProperty]
     public partial string Count { get; set; } = "";
@@ -15,11 +21,9 @@ public sealed partial class BoxModel(Game game) : Model(game)
 
     public override bool Wants(string news) => news is "Connected" or "TradeCompleted" or "GiftReceived" or "PokedexChanged";
 
-    public override async Task LoadAsync()
-    {
-        await Kins.ReadAgainAsync();
-        Count = Kins.Total switch { 0 => "Nobody lives here yet. Catch your first one", 1 => "One Pokémon lives here", var many => $"{many} Pokémon live here" };
-    }
+    public override Task LoadAsync() => Kins.ReadAgainAsync();
+
+    private void Tell() => Count = Kins.Total switch { 0 => Kins.IsSearching ? "" : "Catch your first one", 1 => Kins.IsSearching ? "One has that name" : "One Pokémon lives here", var many => $"{many} Pokémon {(Kins.IsSearching ? "have that name" : "live here")}" };
 
     [RelayCommand]
     private Task MoreAsync() => RunAsync(Kins.MoreAsync);

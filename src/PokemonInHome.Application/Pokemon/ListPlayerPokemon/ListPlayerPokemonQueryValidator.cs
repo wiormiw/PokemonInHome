@@ -9,5 +9,6 @@ internal sealed class ListPlayerPokemonQueryValidator : AbstractValidator<ListPl
     {
         RuleFor(query => query.Page).ValidPage();
         RuleFor(query => query.PageSize).ValidPageSize();
+        RuleFor(query => query.Search).MaximumLength(Collection.LongestSearch);
     }
 }

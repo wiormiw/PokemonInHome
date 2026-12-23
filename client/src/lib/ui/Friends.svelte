@@ -2,7 +2,7 @@
 	import type { Part } from '#lib/ask.ts';
 	import { onMount, tick } from 'svelte';
 	import { api, type BattleSummary, type Friend, type Group, type Owned, post } from '#lib/api.ts';
-	import { moreOf } from '#lib/collection.ts';
+	import { Shelf } from '#lib/shelf.svelte.ts';
 	import type { Game } from '#lib/game/game.svelte.ts';
 	import { pen } from '#lib/game/pixels.ts';
 	import { drawFace, FACE, lookOf } from '#lib/game/trainer.ts';
@@ -18,8 +18,7 @@
 	let busy = $state(false);
 	/** The one to fight, and their challenge when they asked first. */
 	let rival = $state.raw<{ name: string; battle?: string }>();
-	let box = $state.raw<Owned[]>([]);
-	let total = $state<number>();
+	const shelf = new Shelf({ forBattle: true });
 	let team = $state.raw<string[]>([]);
 	let head: HTMLHeadingElement;
 
@@ -28,7 +27,7 @@
 	const sorted = $derived([...game.friends].sort((a, b) => Number(b.state === 'AskedYou') - Number(a.state === 'AskedYou') || Number(b.isOnline) - Number(a.isOnline)));
 	const intro = $derived(
 		rival
-			? total === 0 ? 'Catch a Pokémon first, then you can fight' : `Choose up to ${TEAM}. The first one starts, and everybody fights at level 50`
+			? shelf.all === 0 ? 'Catch a Pokémon first, then you can fight' : `Choose up to ${TEAM}. The first one starts, and everybody fights at level 50`
 			: game.friends.length ? 'Talk and trade with your friends, and fight with the ones who are online' : 'You know nobody yet. Ask somebody with their name, or the number in their passport'
 	);
 
@@ -87,14 +86,14 @@
 		await tick();
 		head.focus();
 	}
-	const more = () => ask(async () => void ({ items: box, total } = await moreOf(box, { forBattle: true })));
+	const more = () => ask(shelf.more);
 	async function pickTeam(name: string, battle?: string) {
 		await turnTo({ name, battle });
-		if (total === undefined) {
+		if (shelf.all === undefined) {
 			await more();
 			const last = game.record?.lastTeam ?? [];
 			// The server puts the last team first, so all of it is on this page.
-			team = last.length ? last : box.slice(0, TEAM).map((one) => one.id);
+			team = last.length ? last : shelf.items.slice(0, TEAM).map((one) => one.id);
 		}
 	}
 	const toggle = (id: string) => (team = team.includes(id) ? team.filter((one) => one !== id) : team.length < TEAM ? [...team, id] : team);
@@ -113,7 +112,7 @@
 	<h2 id="friendsName" tabindex="-1" bind:this={head}>{rival ? `Fight with ${rival.name}` : 'Friends'}</h2>
 	<p class="soft" aria-live="polite">{line || intro}</p>
 	{#if rival}
-		<Picker {game} list={box} {total} {busy} {team} onpick={(one) => toggle(one.id)} onmore={more} />
+		<Picker {game} {shelf} {busy} onfail={(error) => (line = game.trouble(error))} {team} onpick={(one) => toggle(one.id)} onmore={more} />
 		<div class="sticky act">
 			<button class="go" disabled={busy || !team.length} onclick={fight}>{rival.battle ? 'Fight' : `Ask ${rival.name}`}</button>
 			<button class="quiet" onclick={() => turnTo()}>Back to your friends</button>

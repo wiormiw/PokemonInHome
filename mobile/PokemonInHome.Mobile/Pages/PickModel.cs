@@ -3,20 +3,29 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace PokemonInHome.Phone.Pages;
 
-public sealed partial class PickModel(Game game, string head, string line, int max, string? trainer, IReadOnlyList<Guid> last) : Model(game)
+public sealed partial class PickModel : Model
 {
+    private readonly int _max;
+    private readonly IReadOnlyList<Guid> _last;
     private readonly TaskCompletionSource<IReadOnlyList<Kin>?> _answer = new();
     private readonly List<Kin> _team = [];
 
-    public Kins Kins { get; } = new(game, trainer);
+    public PickModel(Game game, string head, string line, int max, string? trainer, IReadOnlyList<Guid>? last) : base(game)
+    {
+        (Head, Line, _max, _last) = (head, line, max, last ?? []);
+        // The server puts the last team first, so all of it is on the first page.
+        Kins = new Kins(this, trainer, isForBattle: last is not null);
+    }
 
-    public string Head { get; } = head;
+    public Kins Kins { get; }
 
-    public string Line { get; } = line;
+    public string Head { get; }
+
+    public string Line { get; }
 
     public Task<IReadOnlyList<Kin>?> Answer => _answer.Task;
 
-    public string GoText => max == 1 || _team.Count == 0 ? "Choose" : $"Go with {_team.Count}";
+    public string GoText => _max == 1 || _team.Count == 0 ? "Choose" : $"Go with {_team.Count}";
 
     public bool HasTeam => _team.Count > 0;
 
@@ -28,8 +37,8 @@ public sealed partial class PickModel(Game game, string head, string line, int m
     public override async Task LoadAsync()
     {
         await Kins.ReadAgainAsync();
-        // The team of the last battle, as far as it is on the first page.
-        foreach (var id in last.Take(max))
+        if (_team.Count > 0) return;
+        foreach (var id in _last.Take(_max))
             if (Kins.All.FirstOrDefault(one => one.One.Id == id) is { } one) _team.Add(one);
         Count();
     }
@@ -41,8 +50,8 @@ public sealed partial class PickModel(Game game, string head, string line, int m
         Touched = null;
         if (!_team.Remove(value))
         {
-            if (max == 1) Forget();
-            if (_team.Count == max) return;
+            if (_max == 1) Forget();
+            if (_team.Count == _max) return;
             _team.Add(value);
         }
         value.Place = 0;

@@ -7,14 +7,6 @@ public sealed partial class SignInModel(Game game) : Model(game)
 {
     public static readonly string[] Regions = ["Kanto", "Johto", "Hoenn"];
 
-    /// <summary>False while the app looks if somebody is signed in.</summary>
-    [ObservableProperty]
-    public partial bool IsReady { get; set; }
-
-    /// <summary>There is a session, but no answer.</summary>
-    [ObservableProperty]
-    public partial bool IsStuck { get; set; }
-
     [ObservableProperty]
     public partial string Server { get; set; } = Preferences.Get("server", "http://localhost:5080");
 
@@ -39,18 +31,7 @@ public sealed partial class SignInModel(Game game) : Model(game)
 
     public string PasswordLabel => IsNew ? "Password, 10 characters or more" : "Password";
 
-    public override async Task LoadAsync()
-    {
-        IsStuck = await Game.Api.SessionAsync() is not null;
-        IsReady = !IsStuck;
-        if (!IsStuck) return;
-        if (await Game.EnterAsync()) App.Show<AppShell>();
-    }
-
     private static App App => (App)Application.Current!;
-
-    [RelayCommand]
-    private Task AgainAsync() => RunAsync(LoadAsync);
 
     [RelayCommand]
     private void Other() => IsNew = !IsNew;

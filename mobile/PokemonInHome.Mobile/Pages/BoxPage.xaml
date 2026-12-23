@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" xmlns:core="clr-namespace:PokemonInHome.Mobile;assembly=PokemonInHome.Mobile.Core" x:Class="PokemonInHome.Phone.Pages.BoxPage" x:DataType="pages:BoxModel" Title="Box">
-    <CollectionView ItemsSource="{Binding Kins.All}" ItemTemplate="{StaticResource KinTile}" Margin="12,0" SelectionMode="Single" SelectedItem="{Binding Chosen}" RemainingItemsThreshold="9" RemainingItemsThresholdReachedCommand="{Binding MoreCommand}">
+    <Grid RowDefinitions="Auto,*">
+    <Entry Text="{Binding Kins.Search}" Placeholder="Search a name, or shiny" MaxLength="30" IsTextPredictionEnabled="False" ReturnType="Search" ClearButtonVisibility="WhileEditing" Margin="16,12,16,0" SemanticProperties.Description="Search in your box" />
+    <CollectionView Grid.Row="1" EmptyView="{Binding Kins.Empty}" ItemsSource="{Binding Kins.All}" ItemTemplate="{StaticResource KinTile}" Margin="12,0" SelectionMode="Single" SelectedItem="{Binding Chosen}" RemainingItemsThreshold="9" RemainingItemsThresholdReachedCommand="{Binding MoreCommand}">
         <CollectionView.ItemsLayout>
             <GridItemsLayout Orientation="Vertical" Span="3" HorizontalItemSpacing="8" VerticalItemSpacing="8" />
         </CollectionView.ItemsLayout>
@@ -8,4 +10,5 @@
             <Label Text="{Binding Count}" Style="{StaticResource Muted}" Padding="4,16,4,12" />
         </CollectionView.Header>
     </CollectionView>
+    </Grid>
 </local:GamePage>

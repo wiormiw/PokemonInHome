@@ -34,13 +34,22 @@
             <Setter Property="TextColor" Value="{StaticResource SunInk}" />
             <Setter Property="FontFamily" Value="Pixel" />
             <Setter Property="FontSize" Value="19" />
-            <Setter Property="CornerRadius" Value="4" />
-            <Setter Property="MinimumHeightRequest" Value="52" />
-            <Setter Property="Padding" Value="16,8" />
+            <Setter Property="MinimumHeightRequest" Value="56" />
+            <Setter Property="Padding" Value="16,10" />
         </Style>
         <Style x:Key="Quiet" TargetType="Button" BasedOn="{StaticResource Go}">
             <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#d3e3d5, Dark={StaticResource Leaf}}" />
             <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Night}, Dark={StaticResource Paper}}" />
+        </Style>
+        <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource Go}">
+            <Setter Property="BackgroundColor" Value="#b3372c" />
+            <Setter Property="TextColor" Value="{StaticResource White}" />
+        </Style>
+        <Style TargetType="Slider">
+            <Setter Property="MinimumTrackColor" Value="{AppThemeBinding Light=#2f8f63, Dark={StaticResource Sun}}" />
+            <Setter Property="MaximumTrackColor" Value="{AppThemeBinding Light={StaticResource PaperMuted}, Dark={StaticResource NightMuted}}" />
+            <Setter Property="ThumbImageSource" Value="knob.png" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
         </Style>
         <Style TargetType="Entry">
             <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Night}, Dark={StaticResource Paper}}" />
@@ -52,8 +61,9 @@
         <Style TargetType="Button" BasedOn="{StaticResource Go}" />
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Leaf}}" />
-            <Setter Property="StrokeThickness" Value="0" />
-            <Setter Property="StrokeShape" Value="RoundRectangle 4" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="Stroke" Value="{AppThemeBinding Light=#9db8a4, Dark=#3d6b58}" />
+            <Setter Property="StrokeShape"><local:Notch /></Setter>
             <Setter Property="Padding" Value="16,12" />
         </Style>
 
@@ -61,7 +71,7 @@
             <Border Style="{StaticResource Card}" Padding="4,8" SemanticProperties.Description="{Binding Name}" SemanticProperties.Hint="{Binding About}">
                 <Grid RowDefinitions="88,Auto,Auto">
                     <local:Sprite Name="{Binding Picture}" HeightRequest="88" />
-                    <Border IsVisible="{Binding IsChosen}" BackgroundColor="{StaticResource Sun}" StrokeThickness="0" StrokeShape="RoundRectangle 4" HorizontalOptions="Start" VerticalOptions="Start" Padding="9,3" Margin="4,0">
+                    <Border IsVisible="{Binding IsChosen}" BackgroundColor="{StaticResource Sun}" StrokeThickness="0" HorizontalOptions="Start" VerticalOptions="Start" Padding="9,3" Margin="4,0">
                         <Label Text="{Binding Place}" Style="{StaticResource Name}" TextColor="{StaticResource SunInk}" />
                     </Border>
                     <Label Grid.Row="1" Text="{Binding Name}" Style="{StaticResource Name}" FontSize="17" HorizontalTextAlignment="Center" LineBreakMode="TailTruncation" />
@@ -70,11 +80,42 @@
             </Border>
         </DataTemplate>
 
+        <!-- One of a few: a place, a region, a theme. -->
+        <DataTemplate x:Key="Chip" x:DataType="x:String">
+            <Border Style="{StaticResource Card}" Padding="16,0" MinimumWidthRequest="48" HeightRequest="48">
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroup Name="CommonStates">
+                        <VisualState Name="Normal" />
+                        <VisualState Name="Selected">
+                            <VisualState.Setters>
+                                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#bfe0c4, Dark=#2f8f63}" />
+                                <Setter Property="Stroke" Value="{AppThemeBinding Light=#10261f, Dark=#bfe0c4}" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
+                <Label Text="{Binding .}" Style="{StaticResource Name}" VerticalOptions="Center" />
+            </Border>
+        </DataTemplate>
+        <LinearItemsLayout x:Key="InARow" Orientation="Horizontal" ItemSpacing="8" />
+
         <DataTemplate x:Key="RowCard" x:DataType="local:Row">
             <Border Style="{StaticResource Card}" Margin="0,4">
+                <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding OpenCommand}" /></Border.GestureRecognizers>
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="{Binding Name}" Style="{StaticResource Name}" />
-                    <Label Text="{Binding About}" Style="{StaticResource Muted}" />
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <Image Source="{Binding Face}" WidthRequest="48" HeightRequest="48" Margin="0,0,12,0" IsVisible="{Binding HasFace}" />
+                        <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label Text="{Binding Name}" Style="{StaticResource Name}" />
+                            <Label Text="{Binding About}" Style="{StaticResource Muted}" />
+                        </VerticalStackLayout>
+                        <Image Grid.Column="2" Source="next.png" WidthRequest="14" HeightRequest="21" VerticalOptions="Center" IsVisible="{Binding CanOpen}" />
+                    </Grid>
+                    <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Pictures}" IsVisible="{Binding HasPictures}" Spacing="4">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:Shown"><local:Sprite Name="{Binding Picture}" Opacity="{Binding Opacity}" WidthRequest="64" HeightRequest="64" /></DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,8,0,4" IsVisible="{Binding HasAnswer}">
                         <Button Text="{Binding Yes}" Command="{Binding YesCommand}" IsVisible="{Binding HasYes}" />
                         <Button Grid.Column="1" Text="{Binding No}" Command="{Binding NoCommand}" IsVisible="{Binding HasNo}" Style="{StaticResource Quiet}" />
@@ -86,11 +127,11 @@
         <!-- Around each screen: what went wrong, and that something is on its way. -->
         <ControlTemplate x:Key="Screen">
             <Grid RowDefinitions="Auto,*" x:DataType="local:GamePage" SafeAreaEdges="None">
-                <Border BackgroundColor="#7a1f1a" StrokeThickness="0" Padding="16,12" IsVisible="{Binding Model.HasTrouble, Source={RelativeSource TemplatedParent}}">
+                <Border BackgroundColor="#7a1f1a" StrokeThickness="0" Padding="16,12" SafeAreaEdges="Container" IsVisible="{Binding Model.HasTrouble, Source={RelativeSource TemplatedParent}}">
                     <Label Text="{Binding Model.Trouble, Source={RelativeSource TemplatedParent}}" TextColor="White" SemanticProperties.HeadingLevel="Level2" />
                 </Border>
                 <ContentPresenter Grid.Row="1" />
-                <ActivityIndicator Grid.Row="1" IsRunning="{Binding Model.IsBusy, Source={RelativeSource TemplatedParent}}" Color="{StaticResource Sun}" HorizontalOptions="End" VerticalOptions="Start" Margin="12" WidthRequest="28" HeightRequest="28" InputTransparent="True" />
+                <local:BusyBall Grid.Row="1" IsVisible="{Binding HasBall, Source={RelativeSource TemplatedParent}}" IsRolling="{Binding Model.IsBusy, Source={RelativeSource TemplatedParent}}" HorizontalOptions="End" VerticalOptions="Start" Margin="12" WidthRequest="32" HeightRequest="32" />
             </Grid>
         </ControlTemplate>
     </Application.Resources>

@@ -10,6 +10,7 @@ public sealed partial class CatchModel(Game game, Encounters encounters) : Model
 
     private Encounter? _here;
     private bool _isRead;
+    private Guid? _caught;
 
     public Func<Task> Appears { get; set; } = () => Task.CompletedTask;
 
@@ -44,19 +45,29 @@ public sealed partial class CatchModel(Game game, Encounters encounters) : Model
     public override async Task LoadAsync()
     {
         if (_isRead) return;
+        Engine.AtPlace(Place);
         // One can still stand there, from the browser or from before a restart.
         if (await encounters.ActiveAsync() is { } found) await MeetAsync(found);
         _isRead = true;
     }
 
+    [ObservableProperty]
+    public partial bool IsCaught { get; set; }
+
+    partial void OnPlaceChanged(string value) => Engine.AtPlace(value);
+
+    private Engine Engine => Game.Engine;
+
     [RelayCommand]
-    private static Task YouAsync() => Shell.Current.GoToAsync("you");
+    private Task CardAsync() => Shell.Current.GoToAsync("card", new ShellNavigationQueryParameters { ["pokemon"] = _caught!.Value });
 
     [RelayCommand]
     private void Leave()
     {
         Picture = null;
         IsMeeting = false;
+        Engine.Sound("rustle");
+        Engine.AtPlaceAgain();
         (Head, Line) = ($"{Name} watches you go", "Where do you want to look now?");
     }
 
@@ -68,6 +79,9 @@ public sealed partial class CatchModel(Game game, Encounters encounters) : Model
     private async Task LookAsync()
     {
         Picture = null;
+        IsCaught = false;
+        Engine.Sound("rustle");
+        Engine.Bump();
         (Head, Line) = ("Something moves", "Do not make a noise");
         try
         {
@@ -75,6 +89,7 @@ public sealed partial class CatchModel(Game game, Encounters encounters) : Model
         }
         catch (ApiException)
         {
+            Engine.AtPlaceAgain();
             (Head, Line) = ("You lost the sound", "Look again");
             throw;
         }
@@ -85,9 +100,19 @@ public sealed partial class CatchModel(Game game, Encounters encounters) : Model
         _here = found;
         Picture = Sprite.Of(found.SpeciesId, found.IsShiny);
         IsMeeting = true;
+        Engine.Meet(Game.SpeciesOf(found.SpeciesId), found.IsShiny);
+        Engine.Sound(found.IsShiny ? "sparkle" : "rise");
         Head = found.IsShiny ? $"A shiny {Name}" : Name;
         Line = $"Level {found.Level}, {(found.InBox > 0 ? $"{found.InBox} in your box" : "not in your box")}";
         await Appears();
+    }
+
+    /// <summary>The song of the catch, until the player looks again or it was long enough.</summary>
+    private async void Celebrate(Guid at)
+    {
+        Engine.Caught();
+        await Task.Delay(TimeSpan.FromSeconds(9));
+        if (_here!.Id == at) Engine.AtPlaceAgain();
     }
 
     private async Task ThrowAsync()
@@ -109,10 +134,15 @@ public sealed partial class CatchModel(Game game, Encounters encounters) : Model
         }
 
         var isCaught = result.Outcome == "Caught";
+        Engine.Sound(isCaught ? "caught" : result.Outcome is "Missed" or "Lost" ? "free" : "fled");
+        if (isCaught) Celebrate(at.Id);
         await Ends(isCaught);
         HapticFeedback.Default.Perform(isCaught ? HapticFeedbackType.LongPress : HapticFeedbackType.Click);
         IsMeeting = result.Outcome is "Missed" or "Lost";
         if (!IsMeeting) Picture = null;
+        if (!IsMeeting && !isCaught) Engine.AtPlaceAgain();
+        _caught = result.PokemonId;
+        IsCaught = isCaught && _caught is not null;
         (Head, Line) = result.Outcome switch
         {
             "Caught" => ($"{Name} is yours", "It waits for you in your box"),

@@ -5,6 +5,15 @@ public sealed class Sprite : View
 {
     public static readonly BindableProperty NameProperty = BindableProperty.Create(nameof(Name), typeof(string), typeof(Sprite));
 
+    public static readonly BindableProperty IsShadowProperty = BindableProperty.Create(nameof(IsShadow), typeof(bool), typeof(Sprite), false);
+
+    /// <summary>Only its shape, for one that was seen but not caught.</summary>
+    public bool IsShadow
+    {
+        get => (bool)GetValue(IsShadowProperty);
+        set => SetValue(IsShadowProperty, value);
+    }
+
     /// <summary>The name on the server, for example shiny/25.png.</summary>
     public string? Name
     {

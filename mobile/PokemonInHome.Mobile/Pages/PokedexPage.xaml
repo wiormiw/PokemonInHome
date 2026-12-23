@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.PokedexPage" x:DataType="pages:PokedexModel" Title="Pokédex" Shell.TabBarIsVisible="False">
+    <Grid RowDefinitions="Auto,Auto,*" Padding="12,12,12,0" RowSpacing="8">
+        <CollectionView ItemsSource="{x:Static pages:PokedexModel.Regions}" SelectionMode="Single" SelectedItem="{Binding Region}" HeightRequest="50" ItemsLayout="{StaticResource InARow}" HorizontalScrollBarVisibility="Never" ItemTemplate="{StaticResource Chip}" />
+        <Label Grid.Row="1" Text="{Binding Count}" Style="{StaticResource Muted}" Margin="4,0" />
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Entries}" SelectionMode="None" ItemSizingStrategy="MeasureFirstItem">
+            <CollectionView.ItemsLayout><GridItemsLayout Orientation="Vertical" Span="3" HorizontalItemSpacing="8" VerticalItemSpacing="8" /></CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="pages:DexTile">
+                    <Border Style="{StaticResource Card}" Padding="4,8" HeightRequest="140" SemanticProperties.Description="{Binding Name}" SemanticProperties.Hint="{Binding Number}">
+                        <Border.GestureRecognizers><TapGestureRecognizer Command="{Binding Command}" /></Border.GestureRecognizers>
+                        <Grid RowDefinitions="80,Auto,Auto">
+                            <Label Text="?" FontFamily="Big" FontSize="30" Style="{StaticResource Muted}" Opacity=".35" IsVisible="{Binding IsUnknown}" HorizontalOptions="Center" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
+                            <local:Sprite Name="{Binding Picture}" IsShadow="{Binding IsShadow}" />
+                            <Image Source="star.png" IsVisible="{Binding HasShiny}" WidthRequest="18" HeightRequest="18" HorizontalOptions="End" VerticalOptions="Start" Margin="0,0,6,0" SemanticProperties.Description="Shiny" />
+                            <Label Grid.Row="1" Text="{Binding Name}" Style="{StaticResource Name}" FontSize="16" HorizontalTextAlignment="Center" LineBreakMode="TailTruncation" />
+                            <Label Grid.Row="2" Text="{Binding Number}" Style="{StaticResource Muted}" FontSize="13" HorizontalTextAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</local:GamePage>

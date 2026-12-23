@@ -49,7 +49,7 @@ In production the API serves the built client too, so the game has one origin an
 
 ## The Android app
 
-![Catch, box, battle and chat on a phone](docs/images/phone.png)
+![The menu, a battle, a trading card and a chat on a phone](docs/images/phone.png)
 
 It needs the .NET 11 SDK with the `maui-android` workload, the Android SDK, and JDK 25 (27 is too new for it). It is not in `PokemonInHome.slnx`, so the server builds without them.
 
@@ -66,7 +66,11 @@ adb reverse tcp:5080 tcp:5080
 
 The first screen asks for the address of the server. Without your own key the APK has the debug key of the machine that built it: good to try, but make a key and keep it before you give the app to others, because Android only takes an update with the same key.
 
-The app does not have the group chats, the legends, the news and notifications while it is closed.
+To play over Wi-Fi, the phone needs an address that the network can reach. The AppHost only listens on this computer, so pass it on: `socat TCP-LISTEN:5080,bind=<your IP>,fork,reuseaddr TCP:127.0.0.1:5080`, open port 5080 of your firewall for the network at home, and try `http://<your IP>:5080/health/live` in the browser of the phone.
+
+The music, the sounds and the two kinds of cards are the ones of the browser game: `client/src/phone.ts` is built into one script that runs in a web view behind the app. After a change to a song or a card, run `pnpm phone` in `client/`. A test fails when you forget it.
+
+The app does not have the legends, the news, changing clothes and notifications while it is closed.
 
 ## Emails
 

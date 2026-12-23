@@ -35,33 +35,29 @@ public sealed partial class PokemonModel(Game game) : Model(game), IQueryAttribu
     [RelayCommand]
     private async Task RenameAsync()
     {
-        var name = await Screen.DisplayPromptAsync("A new name", "Leave it empty for its own name", "Save", "Cancel", maxLength: 20, initialValue: _one.Nickname ?? "");
+        var name = await Ask.TextAsync("A new name", "Leave it empty for its own name", "Nickname", "Save", 20, _one.Nickname ?? "", Picture);
         if (name is null) return;
-        name = name.Trim().Length == 0 ? null : name.Trim();
+        name = name.Length == 0 ? null : name;
         if (!await RunAsync(() => Game.Api.PutAsync($"/pokemon/{_one.Id}/nickname", new NicknameRequest(name)))) return;
         _one = _one with { Nickname = name };
         Name = Game.NameOf(_one.SpeciesId, name);
     }
 
     [RelayCommand]
+    private Task CardAsync() => Shell.Current.GoToAsync("card", new ShellNavigationQueryParameters { ["pokemon"] = _one.Id });
+
+    [RelayCommand]
     private async Task GiveAsync()
     {
-        string[] friends = [];
-        if (!await RunAsync(async () => friends = [.. (await Game.Api.GetAsync<List<Friend>>("/friends")).Where(one => one.State == "Friend").Select(one => one.TrainerName)])) return;
-        if (friends.Length == 0)
-        {
-            Trouble = "Find a friend first";
-            return;
-        }
-        var to = await Screen.DisplayActionSheetAsync($"Who gets {Name}?", "Cancel", null, friends);
-        if (!friends.Contains(to) || !await SureAsync($"Give {Name} to {to}?", "You do not get it back", "Give it")) return;
+        if (await Offers.FriendAsync(this, $"Who gets {Name}?", _ => true, Picture) is not { } to) return;
+        if (!await Ask.SureAsync($"Give {Name} to {to}?", "You do not get it back", "Give it", Picture)) return;
         if (await RunAsync(() => Game.Api.PostAsync($"/pokemon/{_one.Id}/gift", new TrainerRequest(to)))) await AwayAsync($"{to} has it now");
     }
 
     [RelayCommand]
     private async Task ReleaseAsync()
     {
-        if (!await SureAsync($"Let {Name} go?", "It goes back to the wild, and you cannot undo this", "Let it go")) return;
+        if (!await Ask.SureAsync($"Let {Name} go?", "It goes back to the wild, and you cannot undo this", "Let it go", Picture)) return;
         if (await RunAsync(() => Game.Api.DeleteAsync($"/pokemon/{_one.Id}"))) await AwayAsync($"Goodbye, {Name}");
     }
 

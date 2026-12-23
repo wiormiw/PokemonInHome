@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.StartPage" x:DataType="pages:StartModel" BackgroundColor="{StaticResource Night}" SafeAreaEdges="None">
+    <Grid x:Name="Stage" SafeAreaEdges="None">
+        <Grid.GestureRecognizers><TapGestureRecognizer Tapped="Skip" /></Grid.GestureRecognizers>
+        <Image x:Name="Scene" Aspect="AspectFill" Opacity="0" />
+        <BoxView x:Name="Light" Color="White" Opacity="0" InputTransparent="True" />
+        <local:Sprite x:Name="Friend" WidthRequest="220" HeightRequest="220" Opacity="0" HorizontalOptions="Center" VerticalOptions="Center" TranslationY="90" />
+        <Image x:Name="Ball" Source="ball.png" WidthRequest="112" HeightRequest="112" HorizontalOptions="Center" VerticalOptions="Center" />
+        <VerticalStackLayout x:Name="Logo" VerticalOptions="Start" HorizontalOptions="Center" Margin="0,140,0,0" Spacing="10" Opacity="0">
+            <Label Text="POKÉMON" FontFamily="Big" FontSize="38" TextColor="{StaticResource Sun}" HorizontalTextAlignment="Center" SemanticProperties.HeadingLevel="Level1"><Label.Shadow><Shadow Brush="#10261f" Offset="4,4" Radius="0" Opacity="1" /></Label.Shadow></Label>
+            <Label Text="in home" FontFamily="Big" FontSize="20" TextColor="White" HorizontalTextAlignment="Center"><Label.Shadow><Shadow Brush="#10261f" Offset="3,3" Radius="0" Opacity="1" /></Label.Shadow></Label>
+        </VerticalStackLayout>
+        <VerticalStackLayout VerticalOptions="End" Padding="24,0,24,56" Spacing="10" IsVisible="{Binding IsStuck}">
+            <Button Text="Try again" Command="{Binding AgainCommand}" IsEnabled="{Binding IsFree}" />
+            <Button Text="Use another account" Command="{Binding LeaveCommand}" Style="{StaticResource Quiet}" />
+        </VerticalStackLayout>
+    </Grid>
+</local:GamePage>

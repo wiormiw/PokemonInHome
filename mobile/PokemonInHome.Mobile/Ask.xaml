@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" x:Class="PokemonInHome.Phone.Ask" x:DataType="local:Ask" BackgroundColor="Transparent" SafeAreaEdges="None">
+    <Grid SafeAreaEdges="None">
+        <BoxView x:Name="Shade" Color="#050f0c" Opacity="0" SemanticProperties.Description="Close">
+            <BoxView.GestureRecognizers><TapGestureRecognizer Tapped="Leave" /></BoxView.GestureRecognizers>
+        </BoxView>
+        <Grid SafeAreaEdges="All" Padding="10" MaximumWidthRequest="560" InputTransparent="True" CascadeInputTransparent="False">
+            <Border x:Name="Sheet" Style="{StaticResource Card}" Padding="18,20,18,18" StrokeThickness="2.5" Opacity="0" VerticalOptions="End">
+                <ScrollView VerticalOptions="Start">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                            <Image Source="{Binding Face}" WidthRequest="64" HeightRequest="64" IsVisible="{Binding HasFace}" />
+                            <local:Sprite Name="{Binding Picture}" WidthRequest="80" HeightRequest="80" IsVisible="{Binding HasPicture}" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                                <Label Text="{Binding Head}" Style="{StaticResource Title}" />
+                                <Label Text="{Binding Words}" Style="{StaticResource Muted}" IsVisible="{Binding HasWords}" />
+                            </VerticalStackLayout>
+                        </Grid>
+                        <VerticalStackLayout x:Name="Field" IsVisible="{Binding HasField}" Spacing="4" Margin="0,4,0,0">
+                            <Label Text="{Binding FieldName}" />
+                            <Entry x:Name="Write" Text="{Binding Text}" MaxLength="{Binding Longest}" ReturnType="Done" Completed="Done" SemanticProperties.Description="{Binding FieldName}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="8" Margin="0,8,0,0" BindableLayout.ItemsSource="{Binding Choices}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="local:Choice">
+                                    <Button Text="{Binding Text}" Command="{Binding Command}" Style="{StaticResource Quiet}">
+                                        <Button.Triggers>
+                                            <DataTrigger TargetType="Button" Binding="{Binding IsMain}" Value="True"><Setter Property="Style" Value="{StaticResource Go}" /></DataTrigger>
+                                            <DataTrigger TargetType="Button" Binding="{Binding IsDanger}" Value="True"><Setter Property="Style" Value="{StaticResource Danger}" /></DataTrigger>
+                                        </Button.Triggers>
+                                    </Button>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>

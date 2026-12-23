@@ -1,40 +1,46 @@
+using CommunityToolkit.Mvvm.Input;
+
 namespace PokemonInHome.Phone.Pages;
 
-public sealed class TradesModel(Game game) : ListModel(game)
+public sealed partial class TradesModel(Game game) : ListModel(game)
 {
     public override bool Wants(string news) => news is "Connected" or "TradeOffered" or "TradeCompleted" or "TradeClosed";
 
     public override async Task LoadAsync()
     {
         var trades = await Game.Api.GetAsync<Trades>("/trades");
-        Head = trades.Open.Count > 0 ? "These wait for an answer" : "No offer is open. Choose a friend to start one";
+        Head = trades.Open.Count > 0 ? "These wait for an answer" : "No offer is open";
         Rows = [.. trades.Open.Select(OpenRow), .. trades.Closed.Select(ClosedRow)];
     }
 
     private bool IsMine(Trade one) => one.Proposer == Game.Me.TrainerName;
 
-    private string About(ShownPokemon one) => $"{Game.NameOf(one)}, level {one.Level}";
+    private Row RowOf(Trade one, string name, string about) => new(name, about,
+        OnOpen: () => Shell.Current.GoToAsync("trade", new ShellNavigationQueryParameters { ["trade"] = one }),
+        Pictures: [.. (IsMine(one) ? (ShownPokemon[])[one.Offered, one.Requested] : [one.Requested, one.Offered]).Select(it => new Shown(Sprite.Of(it.SpeciesId, it.IsShiny), IsOut: one.State is "Rejected" or "Cancelled"))]);
 
     private Row OpenRow(Trade one) => IsMine(one)
-        ? new($"You asked {one.Recipient}", $"{About(one.Requested)}, for your {About(one.Offered)}", No: "Take it back", OnNo: () => AskAsync(() => AnswerAsync(one, "cancel")))
-        : new($"{one.Proposer} asks you", $"You get {About(one.Offered)}. You give {About(one.Requested)}", "Trade", () => AcceptAsync(one), "No", () => AskAsync(() => AnswerAsync(one, "reject")));
-
-    private Task AnswerAsync(Trade one, string how) => Game.Api.PostAsync($"/trades/{one.Id}/{how}");
-
-    private async Task AcceptAsync(Trade one)
-    {
-        if (await SureAsync($"Give {Game.NameOf(one.Requested)}?", "Both change their home at once, and you cannot undo this", "Trade"))
-            await AskAsync(() => AnswerAsync(one, "accept"), $"{Game.NameOf(one.Offered)} is in your box");
-    }
+        ? RowOf(one, $"You asked {one.Recipient}", $"Your {Game.NameOf(one.Offered)} for {Game.NameOf(one.Requested)}")
+        : RowOf(one, $"{one.Proposer} asks you", $"Your {Game.NameOf(one.Requested)} for {Game.NameOf(one.Offered)}");
 
     private Row ClosedRow(Trade one)
     {
         var (other, get, give) = IsMine(one) ? (one.Recipient, one.Requested, one.Offered) : (one.Proposer, one.Offered, one.Requested);
-        return new(other, one.State switch
+        return RowOf(one, other, one.State switch
         {
             "Accepted" => $"You got {Game.NameOf(get)} for {Game.NameOf(give)}",
             "Cancelled" => "The trade was called off",
             _ => IsMine(one) ? $"{other} kept {Game.NameOf(get)}" : $"You kept {Game.NameOf(give)}",
         });
+    }
+
+    [RelayCommand]
+    private async Task StartAsync()
+    {
+        if (await Offers.FriendAsync(this, "Who do you trade with?", _ => true) is not { } name) return;
+        await Offers.TradeAsync(this, name);
+        var trouble = Trouble;
+        await ReadAsync();
+        Trouble ??= trouble;
     }
 }

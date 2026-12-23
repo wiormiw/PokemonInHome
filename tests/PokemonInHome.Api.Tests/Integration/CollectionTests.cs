@@ -38,6 +38,7 @@ public sealed class CollectionTests(ApiFactory factory)
     [InlineData("page=0", "page")]
     [InlineData("page=2147483647", "page")]
     [InlineData("pageSize=101", "pageSize")]
+    [InlineData("search=a-name-that-is-longer-than-any-pokemon", "search")]
     public async Task A_page_out_of_range_is_a_validation_error(string query, string field)
     {
         using var player = await factory.CreatePlayerAsync();
@@ -45,6 +46,28 @@ public sealed class CollectionTests(ApiFactory factory)
         var problem = await (await player.Client.GetAsync($"/api/pokemon?{query}", Ct)).ShouldBe(HttpStatusCode.BadRequest);
 
         problem.GetProperty("errors").TryGetProperty(field, out _).ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("pika", 1)]
+    [InlineData("SPARK", 1)]
+    [InlineData("saur", 2)]
+    [InlineData("shiny", 0)]
+    [InlineData("%", 0)]
+    [InlineData(" ", 3)]
+    public async Task A_box_can_be_searched_by_the_name_and_the_nickname(string search, int found)
+    {
+        using var player = await factory.CreatePlayerAsync();
+        using var friend = await factory.CreatePlayerAsync();
+        var pikachu = await factory.CatchAsync(player, 25);
+        await factory.CatchAsync(player, 1);
+        await factory.CatchAsync(player, 2);
+        await (await Rename(player, pikachu, "Sparky")).ShouldBe(HttpStatusCode.NoContent);
+        var words = $"search={Uri.EscapeDataString(search)}&pageSize=1";
+
+        (await List(player, $"/api/pokemon?{words}")).TotalCount.ShouldBe(found);
+        (await List(player, $"/api/pokemon?forBattle=true&{words}")).TotalCount.ShouldBe(found);
+        (await List(friend, $"/api/players/{player.TrainerName}/pokemon?{words}")).TotalCount.ShouldBe(found);
     }
 
     [Fact]

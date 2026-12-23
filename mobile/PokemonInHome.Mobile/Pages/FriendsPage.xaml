@@ -4,7 +4,10 @@
         <CollectionView.Header>
             <VerticalStackLayout Padding="0,8" Spacing="12">
                 <Label Text="{Binding Head}" Style="{StaticResource Muted}" />
-                <Button Text="Add a friend" Command="{Binding AddCommand}" IsEnabled="{Binding IsFree}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button Text="Add a friend" Command="{Binding AddCommand}" IsEnabled="{Binding IsFree}" />
+                    <Button Grid.Column="1" Text="Start a group" Command="{Binding StartCommand}" IsEnabled="{Binding IsFree}" Style="{StaticResource Quiet}" />
+                </Grid>
             </VerticalStackLayout>
         </CollectionView.Header>
     </CollectionView>

@@ -4,6 +4,7 @@
         <CollectionView.Header>
             <VerticalStackLayout Padding="0,8" Spacing="12">
                 <Label Text="{Binding Head}" Style="{StaticResource Muted}" />
+                <Button Text="Offer a trade" Command="{Binding StartCommand}" IsEnabled="{Binding IsFree}" />
             </VerticalStackLayout>
         </CollectionView.Header>
     </CollectionView>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<local:GamePage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" xmlns:local="clr-namespace:PokemonInHome.Phone" xmlns:pages="clr-namespace:PokemonInHome.Phone.Pages" x:Class="PokemonInHome.Phone.Pages.TradePage" x:DataType="pages:TradeModel" Title="Trade" Shell.TabBarIsVisible="False">
+    <Grid RowDefinitions="*,Auto">
+        <ScrollView>
+            <VerticalStackLayout Padding="20,16" Spacing="14">
+                <Label Text="{Binding Head}" Style="{StaticResource Title}" />
+                <Label Text="{Binding Line}" Style="{StaticResource Muted}" />
+                <VerticalStackLayout Spacing="14" BindableLayout.ItemsSource="{Binding Sides}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="pages:TradeSide">
+                            <VerticalStackLayout Spacing="6">
+                                <Label Text="{Binding Head}" Style="{StaticResource Name}" />
+                                <Border Style="{StaticResource Card}">
+                                    <Grid ColumnDefinitions="132,*" ColumnSpacing="14">
+                                        <local:Sprite Name="{Binding Picture}" WidthRequest="132" HeightRequest="132" />
+                                        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                                            <Label Text="{Binding Name}" Style="{StaticResource Title}" FontSize="22" />
+                                            <Label Text="{Binding About}" />
+                                            <Label Text="{Binding Types}" Style="{StaticResource Muted}" />
+                                            <Border BackgroundColor="{StaticResource Sun}" StrokeThickness="0" Padding="8,3" HorizontalOptions="Start" IsVisible="{Binding IsNew}"><Label Text="New for your Pokédex" TextColor="{StaticResource SunInk}" FontSize="14" /></Border>
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                </Border>
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+        <VerticalStackLayout Grid.Row="1" Padding="20,12" Spacing="8" IsVisible="{Binding IsOpen}">
+            <Button Text="Trade" Command="{Binding AcceptCommand}" IsVisible="{Binding IsAsked}" IsEnabled="{Binding IsFree}" />
+            <Button Text="{Binding NoText}" Command="{Binding RefuseCommand}" IsEnabled="{Binding IsFree}" Style="{StaticResource Quiet}" />
+        </VerticalStackLayout>
+    </Grid>
+</local:GamePage>

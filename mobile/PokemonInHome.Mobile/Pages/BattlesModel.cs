@@ -1,23 +1,21 @@
+using CommunityToolkit.Mvvm.Input;
+
 namespace PokemonInHome.Phone.Pages;
 
-public sealed class BattlesModel(Game game) : ListModel(game)
+public sealed partial class BattlesModel(Game game) : ListModel(game)
 {
-    public override bool Wants(string news) => news is "Connected" or "BattleChallenged" or "BattleChanged";
-
-    /// <summary>Up to three of mine, with the last team already chosen.</summary>
-    public static async Task<IReadOnlyList<Guid>?> TeamAsync(Game game, string other)
+    /// <summary>The server only takes a challenge for somebody who is there.</summary>
+    [RelayCommand]
+    private async Task StartAsync()
     {
-        IReadOnlyList<Guid> last = [];
-        try
-        {
-            last = (await game.Api.GetAsync<BattleRecord>("/battles")).LastTeam;
-        }
-        catch (ApiException)
-        {
-            // Then the player chooses all of them.
-        }
-        return (await PickPage.AskAsync(game, "Choose your team", $"One to three against {other}. The first one goes first", BattleRules.MaxTeam, last: last))?.Select(one => one.One.Id).ToList();
+        if (await Offers.FriendAsync(this, "Who is playing now?", one => one.IsOnline) is { } name) await Offers.BattleAsync(this, name);
+        else return;
+        var trouble = Trouble;
+        await ReadAsync();
+        Trouble ??= trouble;
     }
+
+    public override bool Wants(string news) => news is "Connected" or "BattleChallenged" or "BattleChanged";
 
     public override async Task LoadAsync()
     {
@@ -26,7 +24,14 @@ public sealed class BattlesModel(Game game) : ListModel(game)
         Head = record.Won + record.Lost + record.Drawn == 0 && record.Open.Count == 0
             ? "No battles yet. Choose a friend who is playing now"
             : $"{record.Won} won, {record.Lost} lost{(record.Drawn > 0 ? $", {record.Drawn} without a winner" : "")}";
-        Rows = [.. record.Open.Select(one => OpenRow(one, me)), .. record.Finished.Select(one => new Row(one.Challenger == me ? one.Opponent : one.Challenger, one.Winner is null ? "Nobody won" : one.Winner == me ? "You won" : "You lost"))];
+        Rows = [.. record.Open.Select(one => OpenRow(one, me)), .. record.Finished.Select(one => FinishedRow(one, me))];
+    }
+
+    private static Row FinishedRow(FinishedBattle one, string me)
+    {
+        var (other, mine) = one.Challenger == me ? (one.Opponent, one.ChallengerTeam) : (one.Challenger, one.OpponentTeam);
+        var result = one.Winner is null ? "Nobody won" : one.Winner == me ? "You won" : "You lost";
+        return new(other, $"{result}, {one.CreatedAt.LocalDateTime:d}", OnOpen: () => Shell.Current.GoToAsync("battlelog", new ShellNavigationQueryParameters { ["battle"] = one }), Pictures: [.. mine.Select(it => new Shown(Sprite.Of(it.SpeciesId, it.IsShiny), IsOut: it.HasFainted))]);
     }
 
     private Row OpenRow(BattleSummary one, string me)
@@ -39,7 +44,7 @@ public sealed class BattlesModel(Game game) : ListModel(game)
 
     private async Task AcceptAsync(Guid id, string other)
     {
-        if (await TeamAsync(Game, other) is not { } team) return;
+        if (await Offers.TeamAsync(Game, other) is not { } team) return;
         if (await RunAsync(() => Game.Api.PostAsync($"/battles/{id}/accept", new TeamRequest(team)))) await GoAsync(id);
     }
 

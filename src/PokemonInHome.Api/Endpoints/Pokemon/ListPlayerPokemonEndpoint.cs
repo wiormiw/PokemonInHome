@@ -14,12 +14,12 @@ internal static class ListPlayerPokemonEndpoint
         .MapGet("/players/{trainerName}/pokemon", Handle)
         .WithTags("Pokemon")
         .WithName("ListPlayerPokemon")
-        .WithSummary("The collection of another player, newest first. The name ignores case.")
+        .WithSummary("The collection of another player, newest first. The name ignores case. search: letters of the name or the nickname, or the word shiny.")
         .ProducesValidationProblem()
         .ProducesProblem(StatusCodes.Status404NotFound);
 
     private static async Task<Results<Ok<PagedResponse<PokemonResponse>>, ProblemHttpResult>> Handle(
         string trainerName, [AsParameters] PageRequest page,
-        IQueryHandler<ListPlayerPokemonQuery, PagedResponse<PokemonResponse>> handler, CancellationToken cancellationToken) =>
-        (await handler.Handle(new ListPlayerPokemonQuery(trainerName, page.Page, page.PageSize), cancellationToken)).ToOk();
+        IQueryHandler<ListPlayerPokemonQuery, PagedResponse<PokemonResponse>> handler, CancellationToken cancellationToken, string? search = null) =>
+        (await handler.Handle(new ListPlayerPokemonQuery(trainerName, page.Page, page.PageSize, search), cancellationToken)).ToOk();
 }

@@ -1,14 +1,17 @@
 <script lang="ts">
 	import type { Owned } from '#lib/api.ts';
+	import type { Shelf } from '#lib/shelf.svelte.ts';
 	import { called, type Game } from '#lib/game/game.svelte.ts';
 	import { sprite } from '#lib/game/sprites.ts';
+	import Search from './Search.svelte';
 
 	/** `team` has the chosen ones in their order. Without it, one tap is the choice. */
-	let { game, list, total, busy, team, note, onpick, onmore }: { game: Game; list: Owned[]; total?: number; busy: boolean; team?: string[]; note?: (one: Owned) => string; onpick: (one: Owned) => void; onmore: () => void } = $props();
+	let { game, shelf, busy, team, note, onpick, onmore, onfail }: { game: Game; shelf: Shelf; busy: boolean; team?: string[]; note?: (one: Owned) => string; onpick: (one: Owned) => void; onmore: () => void; onfail: (error: unknown) => void } = $props();
 </script>
 
+<Search {shelf} {onfail} />
 <ul>
-	{#each list as one (one.id)}
+	{#each shelf.items as one (one.id)}
 		{const at = $derived(team?.indexOf(one.id) ?? -1)}
 		<li>
 			<button aria-pressed={team && at >= 0} onclick={() => onpick(one)}>
@@ -19,7 +22,7 @@
 		</li>
 	{/each}
 </ul>
-{#if total === undefined ? !busy : list.length < total}<div class="act more"><button class="quiet" disabled={busy} onclick={onmore}>{total === undefined ? 'Try again' : 'Show more'}</button></div>{/if}
+{#if shelf.total === undefined ? !busy : shelf.items.length < shelf.total}<div class="act more"><button class="quiet" disabled={busy} onclick={onmore}>{shelf.total === undefined ? 'Try again' : 'Show more'}</button></div>{/if}
 
 <style>
 	ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; }
