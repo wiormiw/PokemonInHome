@@ -29,7 +29,7 @@
 	const intro = $derived(
 		rival
 			? shelf.all === 0 ? 'Catch a Pokémon first, then you can fight' : `Choose up to ${TEAM}. The first one starts, and everybody fights at level 50`
-			: game.friends.length ? 'Talk and trade with your friends, and fight with the ones who are online' : 'You know nobody yet. Ask somebody with their name, or the number in their passport'
+			: mine ? `${mine.opponent} has 5 minutes to say yes. You can walk around until then` : game.friends.length ? 'Talk and trade with your friends, and fight with the ones who are online' : 'You know nobody yet. Ask somebody with their name, or the number in their passport'
 	);
 
 	const SHOWN: Part[] = ['friends', 'battles', 'blocks', 'chats'];
@@ -37,7 +37,7 @@
 	async function ask(what: () => Promise<unknown>, done = '') {
 		if (busy) return;
 		busy = true;
-		line = game.reply = '';
+		line = '';
 		try {
 			const words = await what();
 			line = typeof words === 'string' ? words : done;
@@ -110,7 +110,7 @@
 			await turnTo();
 			// Somebody without a Pokémon says no at once.
 			return battle ? undefined : newsOf(await api<Battle>(`/battles/${id}`), game.passport!.trainerName) || undefined;
-		}, battle ? 'The battle room is getting ready' : `${name} has 5 minutes to say yes. You can walk around until then`);
+		}, battle ? 'The battle room is getting ready' : '');
 	};
 </script>
 
@@ -118,7 +118,7 @@
 
 <Sheet labelledby="friendsName" onclose={() => game.closeDialog('friends')}>
 	<h2 id="friendsName" tabindex="-1" bind:this={head}>{rival ? `Fight with ${rival.name}` : 'Friends'}</h2>
-	<p class="soft" aria-live="polite">{game.reply || line || intro}</p>
+	<p class="soft" aria-live="polite">{line || intro}</p>
 	{#if rival}
 		<Picker {game} {shelf} {busy} onfail={(error) => (line = game.trouble(error))} {team} onpick={(one) => toggle(one.id)} onmore={more} />
 		<div class="sticky act">

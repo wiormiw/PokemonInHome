@@ -22,6 +22,8 @@ import { compass, TILE, Walk, type Way } from './walk.ts';
 const FRIENDLY = ['friends', 'battles', 'trades', 'gifts', 'blocks'] as const;
 type Mode = 'start' | 'walk' | 'bump' | 'meet' | 'still' | 'lost' | 'battle';
 type Dialog = 'sign' | 'card' | 'passport' | 'box' | 'pokedex' | 'friends' | 'battles' | 'look' | 'trades' | 'gifts' | 'chat' | 'news' | 'trainer';
+/** News from other people. A press on it opens the page that it is about. It goes away when it `isOld`: somebody answered or read it already. */
+type Popup = { words: string; to?: Dialog; deal?: { who?: string; id?: string }; isOld?: () => boolean };
 type Foe = Encounter & { name: string; isLegend: boolean; isRare: boolean };
 type Stage = { world: HTMLElement; map: HTMLCanvasElement; back: HTMLCanvasElement; front: HTMLCanvasElement; wild: HTMLImageElement; ball: HTMLElement; bubble: HTMLElement };
 /**
@@ -108,7 +110,7 @@ export class Game {
 	blocked = $state.raw<string[]>([]);
 	private read = $state.raw<Record<string, string>>({});
 	/** The chats with a new message: the name of a friend, or the id of a group. */
-	unread = $derived(new Set([...(this.chats?.friends ?? []).map((one) => [one.trainerName, one.lastMessageId]), ...(this.chats?.groups ?? []).map((one) => [one.id, one.lastMessageId])].flatMap(([key, last]) => (isNewer(last, this.read[key!]) ? [key!] : []))));
+	unread = $derived(new Set([...(this.chats?.friends ?? []).map((one) => [one.trainerName, one.isLastMine ? undefined : one.lastMessageId]), ...(this.chats?.groups ?? []).map((one) => [one.id, one.isLastMine ? undefined : one.lastMessageId])].flatMap(([key, last]) => (isNewer(last, this.read[key!]) ? [key!] : []))));
 	invites = $derived(this.chats?.groups.filter((one) => one.isInvite) ?? []);
 	/** These go up when somebody wrote, or did something that is news. */
 	chatNews = $state(0);
@@ -116,8 +118,8 @@ export class Game {
 	boxNews = $state(0);
 	/** The battle that I asked for, until there is an answer. */
 	asked?: string;
-	/** The answer that came while a meeting or a page was open. The friends page shows it too. */
-	reply = $state('');
+	/** They wait here in a meeting or a battle, and the first one is on the screen. */
+	popups = $state.raw<Popup[]>([]);
 	private boxTimer?: ReturnType<typeof setTimeout>;
 	/** What the trade screen starts with: a friend for a new trade, or an open one. The chat starts with a friend or the id of a group. */
 	deal: { who?: string; id?: string } = {};
@@ -381,11 +383,7 @@ export class Game {
 
 	/** Also comes from a dialog that closes because another one took its place. */
 	closeDialog(dialog: Dialog) {
-		if (this.dialog !== dialog) return;
-		this.dialog = null;
-		if (this.mode !== 'walk' || !this.reply) return;
-		this.whisper(this.reply);
-		this.reply = '';
+		if (this.dialog === dialog) this.dialog = null;
 	}
 
 	/** The words for a question that failed in a dialog. */
@@ -437,10 +435,18 @@ export class Game {
 		const mine = ++this.listening;
 		const chats = await api<Chats>('/chats');
 		if (mine !== this.listening) return;
+		const lost = this.chats?.groups.find((one) => !one.isInvite && !chats.groups.some(({ id }) => id === one.id));
 		this.chats = chats;
-		if (this.mode !== 'walk') return;
-		const words = this.wordNews();
-		if (words) this.whisper(words);
+		if (lost) {
+			this.tell({ words: `You are not in the group ${lost.name} any more` });
+			if (this.dialog === 'chat' && this.deal.id === lost.id) this.openDialog('friends');
+		}
+		this.tell(this.wordNews());
+	}
+
+	/** I left it, so that is no news. */
+	forgetGroup(id: string) {
+		if (this.chats) this.chats = { ...this.chats, groups: this.chats.groups.filter((one) => one.id !== id) };
 	}
 
 	/** This message was on the screen, and so were the ones before it. */
@@ -476,7 +482,11 @@ export class Game {
 		const known = new Set([...this.calls.map((one) => one.id), ...this.asking().map((one) => one.trainerName), ...this.offers.map((one) => one.id)]);
 		// Only a trade that was open a moment ago is news.
 		const sent = new Set(this.trades?.open.map((one) => one.id));
-		if (friends) this.friends = friends;
+		if (friends) {
+			this.friends = friends;
+			// A friendship ends quietly, but nobody can write in that chat any more.
+			if (this.dialog === 'chat' && this.deal.who && !friends.some((one) => one.trainerName === this.deal.who && one.state === 'Friend')) this.openDialog('friends');
+		}
 		if (record) {
 			this.battles = record.open;
 			this.record = record;
@@ -492,23 +502,21 @@ export class Game {
 		const question = this.asking().find((one) => !known.has(one.trainerName));
 		const offer = this.offers.find((one) => !known.has(one.id));
 		const done = trades?.closed.find((one) => one.state === 'Accepted' && one.proposer === this.passport?.trainerName && sent.has(one.id));
-		const news = call ? `${call.challenger} wants to fight with you`
-			: question ? `${question.trainerName} wants to know you`
-			: offer ? `${offer.proposer} wants to trade with you`
-			: done ? `${done.recipient} said yes. ${called(this, done.requested)} is in your box` : '';
-		if (this.mode === 'walk') {
-			const words = news || this.giftNews();
-			if (words) this.whisper(words);
-		}
+		if (call) this.tell({ words: `${call.challenger} wants to fight with you`, to: 'friends', isOld: () => !this.calls.some((one) => one.id === call.id) });
+		if (question) this.tell({ words: `${question.trainerName} wants to know you`, to: 'friends', isOld: () => !this.asking().some((one) => one.trainerName === question.trainerName) });
+		if (offer) this.tell({ words: `${offer.proposer} wants to trade with you`, to: 'trades', deal: { id: offer.id }, isOld: () => !this.offers.some((one) => one.id === offer.id) });
+		if (done) this.tell({ words: `${done.recipient} said yes. ${called(this, done.requested)} is in your box`, to: 'box' });
+		this.tell({ words: this.giftNews(), to: 'box', isOld: () => !this.wrapped.length });
 		this.enterFight();
 	}
 
 	/** Says how the question for a battle ended. */
 	private async hearAnswer(id: string) {
-		const words = newsOf(await api<Battle>(`/battles/${id}`), this.passport?.trainerName ?? '');
-		if (!words) return;
-		if (this.mode === 'walk' && !this.dialog) this.whisper(words);
-		else this.reply = words;
+		this.tell({ words: newsOf(await api<Battle>(`/battles/${id}`), this.passport?.trainerName ?? '') });
+	}
+
+	private tell(news: Popup) {
+		if (news.words) this.popups = [...this.popups.filter((one) => one.words !== news.words && !one.isOld?.()), news];
 	}
 
 	private asking() {
@@ -554,16 +562,16 @@ export class Game {
 	}
 
 	/** Words about a new message or an invite, one time. The chat on the screen shows its own. */
-	private wordNews() {
+	private wordNews(): Popup {
 		const { friends = [], groups = [] } = this.chats ?? {};
 		const open = this.dialog === 'chat' ? (this.deal.id ?? this.deal.who) : undefined;
 		const news = [
-			...groups.filter((one) => one.isInvite).map((one) => [one.id, `Your friends ask you into the group ${one.name}`]),
-			...friends.filter((one) => this.unread.has(one.trainerName) && one.trainerName !== open).map((one) => [one.lastMessageId, `${one.trainerName} wrote to you`]),
-			...groups.filter((one) => this.unread.has(one.id) && one.id !== open).map((one) => [one.lastMessageId!, `There are new words in ${one.name}`])
-		].filter(([id]) => !this.told.has(id));
-		for (const [id] of news) this.told.add(id);
-		return news.length > 1 ? 'Your friends wrote to you' : (news[0]?.[1] ?? '');
+			...groups.filter((one) => one.isInvite).map((one) => ({ id: one.id, words: `Your friends ask you into the group ${one.name}`, to: 'friends' as const, deal: {}, isOld: () => !this.invites.some(({ id }) => id === one.id) })),
+			...friends.filter((one) => this.unread.has(one.trainerName) && one.trainerName !== open).map((one) => ({ id: one.lastMessageId, words: `${one.trainerName} wrote to you`, to: 'chat' as const, deal: { who: one.trainerName }, isOld: () => !this.unread.has(one.trainerName) })),
+			...groups.filter((one) => this.unread.has(one.id) && one.id !== open).map((one) => ({ id: one.lastMessageId!, words: `There are new words in ${one.name}`, to: 'chat' as const, deal: { id: one.id }, isOld: () => !this.unread.has(one.id) }))
+		].filter(({ id }) => !this.told.has(id));
+		for (const { id } of news) this.told.add(id);
+		return news.length > 1 ? { words: 'Your friends wrote to you', to: 'friends', isOld: () => news.every((one) => one.isOld()) } : (news[0] ?? { words: '' });
 	}
 
 	/** Also for a gift that the news knows before the box does: the ids grow with the time. */
@@ -635,6 +643,7 @@ export class Game {
 		this.chats = undefined;
 		this.blocked = [];
 		this.told.clear();
+		this.popups = [];
 		this.passport = undefined;
 		this.loaded = Promise.resolve(false);
 		this.mode = 'start';
@@ -742,8 +751,7 @@ export class Game {
 		this.here = this.walk.tile.place;
 		this.learn();
 		this.sign();
-		this.whisper(this.reply || this.giftNews() || this.wordNews() || line);
-		this.reply = '';
+		this.whisper(line);
 		this.heard = undefined;
 		this.needleIn = 0;
 		this.show('');

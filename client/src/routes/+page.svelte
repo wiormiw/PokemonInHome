@@ -15,6 +15,7 @@
 	import Gifts from '#lib/ui/Gifts.svelte';
 	import News from '#lib/ui/News.svelte';
 	import Passport from '#lib/ui/Passport.svelte';
+	import Popup from '#lib/ui/Popup.svelte';
 	import Pokedex from '#lib/ui/Pokedex.svelte';
 	import Start from '#lib/ui/Start.svelte';
 	import Visitors from '#lib/ui/Visitors.svelte';
@@ -185,6 +186,7 @@
 {:else if game.dialog === 'look' && game.passport}
 	<Wardrobe {game} />
 {/if}
+<Popup {game} />
 
 <style>
 	/* What one sees while the picture closes. */

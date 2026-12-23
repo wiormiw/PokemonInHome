@@ -66,6 +66,9 @@ public sealed class ChatTests(ApiFactory factory)
         var chat = (await Chats(misty)).GetProperty("friends").EnumerateArray().ShouldHaveSingleItem();
         chat.GetProperty("trainerName").GetString().ShouldBe(ash.TrainerName);
         chat.GetProperty("lastMessageId").GetGuid().ShouldBe((await Read(misty, With(ash)))[0].GetProperty("id").GetGuid());
+        // My own words from another device are not new for me.
+        chat.GetProperty("isLastMine").GetBoolean().ShouldBeTrue();
+        (await Chats(ash)).GetProperty("friends")[0].GetProperty("isLastMine").GetBoolean().ShouldBeFalse();
     }
 
     [Fact]
@@ -183,6 +186,7 @@ public sealed class ChatTests(ApiFactory factory)
         (await (await Say(misty, With(ash), "Hey")).ShouldBe(HttpStatusCode.Conflict)).Code().ShouldBe("friend.needed");
         (await Lines(ash, In(group))).ShouldBeEmpty();
         (await Lines(misty, In(group))).ShouldHaveSingleItem();
+        (await Group(misty)).GetProperty("isLastMine").GetBoolean().ShouldBeTrue();
         (await Group(ash)).TryGetProperty("lastMessageId", out _).ShouldBeFalse();
         (await (await Ask(misty, ash)).ShouldBe(HttpStatusCode.NotFound)).Code().ShouldBe("player.not_found");
         (await (await Ask(ash, misty)).ShouldBe(HttpStatusCode.Conflict)).Code().ShouldBe("friend.blocked");

@@ -153,8 +153,11 @@
 	const remove = (name: string) =>
 		ask(async () => {
 			await api(`${path}/members/${encodeURIComponent(name)}`, undefined, 'DELETE');
+			if (name === me) {
+				game.openDialog('friends');
+				game.forgetGroup(id!);
+			}
 			game.need('chats');
-			if (name === me) game.openDialog('friends');
 		});
 	const invite = (name: string) =>
 		ask(async () => {
