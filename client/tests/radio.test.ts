@@ -5,29 +5,37 @@ import type { Tune } from '#lib/game/song.ts';
 /** A browser without a speaker. It only knows how loud each gain is at a time. */
 let now = 0;
 const gains: Gain[] = [];
-type Curve = { values: Float32Array; at: number; long: number };
+type Event = { at: number; to: number; isRamp?: boolean; curve?: { values: Float32Array; long: number } };
+/** As strict as Firefox: a curve that already plays cannot be cancelled, and nothing else fits into its time. */
 class Param {
-	from = 0;
 	value = 0;
-	curve?: Curve;
-	setValueAtTime(value: number) { this.from = value; }
-	cancelScheduledValues() { this.curve = undefined; }
-	setValueCurveAtTime(values: Float32Array, at: number, long: number) { this.curve = { values, at, long }; }
-	linearRampToValueAtTime() {}
+	events: Event[] = [];
+	private add(event: Event) {
+		event.at = Math.max(event.at, now);
+		if (this.events.some(({ at, curve }) => curve && event.at >= at && event.at < at + curve.long)) throw new Error("Can't add events during a curve event");
+		this.events.push(event);
+	}
+	setValueAtTime(to: number, at: number) { this.add({ at, to }); }
+	linearRampToValueAtTime(to: number, at: number) { this.add({ at, to, isRamp: true }); }
+	cancelScheduledValues(from: number) { this.events = this.events.filter(({ at }) => at < Math.max(from, now)); }
+	setValueCurveAtTime(values: Float32Array, at: number, long: number) { this.add({ at, to: values.at(-1)!, curve: { values, long } }); }
 	exponentialRampToValueAtTime() {}
 	setTargetAtTime() {}
 	get heard() {
-		if (!this.curve || now < this.curve.at) return this.from;
-		const { values, at, long } = this.curve;
-		return values[Math.min(values.length - 1, Math.floor(((now - at) / long) * values.length))]!;
+		const next = this.events.findIndex(({ at }) => at > now);
+		const [before, after] = [this.events.at(next === -1 ? -1 : next - 1), next > 0 ? this.events[next] : undefined];
+		if (!before || next === 0) return 0;
+		if (before.curve && now < before.at + before.curve.long) return before.curve.values[Math.floor(((now - before.at) / before.curve.long) * before.curve.values.length)]!;
+		return after?.isRamp ? before.to + ((after.to - before.to) * (now - before.at)) / (after.at - before.at) : before.to;
 	}
 }
 class Node {
 	gain = new Param();
 	frequency = new Param();
 	isOn = true;
-	context = { currentTime: 0 };
-	connect = (to: unknown) => to;
+	context = { get currentTime() { return now; } };
+	to?: unknown;
+	connect = (to: unknown) => (this.to = to);
 	disconnect() { this.isOn = false; }
 	start() {}
 	stop() {}
@@ -67,7 +75,8 @@ function play(...turns: [Tune, number][]) {
 		for (let i = 0; i < seconds / 0.06; i++) {
 			now += 0.06;
 			vi.advanceTimersByTime(60);
-			for (const one of gains) {
+			// Only the songs: they go to the music level, which is the first one. The rest are notes.
+			for (const one of gains.filter(({ to }) => to === gains[0])) {
 				const volume = one.isOn ? one.gain.heard : 0;
 				hardest = Math.max(hardest, (last.get(one) ?? 0) - volume);
 				last.set(one, volume);

@@ -213,8 +213,11 @@ export class Radio {
 		const from = volumeOf(deck.fade, at);
 		deck.fade = { from, to, at, long };
 		const { gain } = deck.volume;
-		gain.cancelScheduledValues(0);
-		gain.setValueAtTime(from, 0);
-		gain.setValueCurveAtTime(Float32Array.from({ length: 48 }, (_, i) => from + (to - from) * smooth(i / 47)), at, long);
+		const now = deck.volume.context.currentTime;
+		// Small lines and not one curve: Firefox does not let go of a curve that already plays, and then the next song never starts.
+		gain.cancelScheduledValues(now);
+		gain.setValueAtTime(from, now);
+		gain.setValueAtTime(from, at);
+		for (let i = 1; i <= 24; i++) gain.linearRampToValueAtTime(from + (to - from) * smooth(i / 24), at + (long * i) / 24);
 	}
 }
