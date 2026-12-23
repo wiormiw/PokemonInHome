@@ -1,5 +1,5 @@
 /* Hallmark · shape: app screen · theme: custom, the colors of the game · genre: modern-minimal */
-/* critique: a queue of messages in the bubble that the player saw, tables for people, one yellow for the main action */
+/* critique: the words of a player next to the face, both as the game draws them; yellow only for a decision that is open */
 :root {
 	color-scheme: light dark;
 	--bar: #10261f; --bar-ink: #eaf4e6; --bar-soft: #a9c4b2; --bar-on: #1f4034;
@@ -7,14 +7,17 @@
 	--ground: light-dark(#f6f7f5, #141716); --sheet: light-dark(#fff, #1c201e); --step: light-dark(#eceeea, #272c29);
 	--line: light-dark(#dde1db, #333a36); --edge: light-dark(#7a857e, #75817a);
 	--ink: light-dark(#17201b, #e9ede9); --soft: light-dark(#56625b, #a4afa8);
+	--photo: #cdd9cf; --frame: light-dark(#10261f, #4d6357);
 	--stop: light-dark(#a3311f, #ff9d8a); --mark: light-dark(#fff0b8, #473b10); --ring: light-dark(#10261f, #ffd23f);
 	--face: system-ui, sans-serif; --pixel: 'DotGothic16', system-ui, sans-serif;
+	/* The corners of everything that comes from the game. */
+	--notch: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px));
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { min-height: 100%; overflow-x: clip; background: var(--ground); }
 body { font: 400 1rem/1.5 var(--face); color: var(--ink); accent-color: var(--bar); }
 ::selection { background: var(--sun); color: var(--sun-ink); }
-h1 { font-size: 1.5rem; font-weight: 600; line-height: 1.25; overflow-wrap: break-word; min-width: 0; }
+h1 { text-wrap: balance; font: 400 1.75rem/1.25 var(--pixel); overflow-wrap: break-word; min-width: 0; }
 h2 { font-size: 1.125rem; font-weight: 600; }
 small, .soft { color: var(--soft); font-size: .875rem; }
 button, input, select { font: inherit; min-height: 40px; border-radius: 8px; }
@@ -23,36 +26,43 @@ button { padding: 0 16px; border: 1px solid var(--edge); background: var(--sheet
 button:active { transform: translateY(1px); }
 button.main { border-color: var(--sun); background: var(--sun); color: var(--sun-ink); font-weight: 600; }
 button.stop { color: var(--stop); }
+/* In a list. The words say enough, and a box around each one makes a wall. */
+button.plain { padding: 0 12px; border-color: transparent; background: none; }
+@media (hover: hover) { button.plain:enabled:hover { background: var(--step); } }
 button:disabled { border-color: var(--line); background: var(--step); color: var(--soft); cursor: not-allowed; transform: none; }
 input, select { width: 100%; min-width: 0; padding: 0 12px; border: 1px solid var(--edge); background: var(--sheet); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 label { display: grid; gap: 4px; }
 form { display: grid; gap: 16px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.head { justify-content: space-between; }
+.head { flex-wrap: nowrap; justify-content: space-between; gap: 16px; }
+h1 + .soft { margin-top: 4px; }
 .trouble { color: var(--stop); }
 .trouble:empty, .said:empty { display: none; }
-.out { display: inline-block; padding: 0 8px; border-radius: 4px; background: var(--mark); font-size: .875rem; }
+.out { display: inline-block; white-space: nowrap; padding: 0 8px; border-radius: 4px; background: var(--mark); font-size: .875rem; }
 
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-th { padding: 8px 16px 8px 0; color: var(--soft); font-size: .875rem; font-weight: 400; text-align: left; }
-td { padding: 12px 16px 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; vertical-align: top; }
+th { padding: 8px 24px 8px 0; color: var(--soft); font-size: .875rem; font-weight: 400; text-align: left; }
+td { padding: 12px 24px 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; vertical-align: middle; }
 td:last-child, th:last-child { padding-right: 0; }
+td[data-name] { white-space: nowrap; }
 td b { font-weight: 600; }
 td small { display: block; }
-.do { justify-content: flex-end; }
+.do { flex-wrap: nowrap; justify-content: flex-end; gap: 4px; margin-right: -12px; white-space: nowrap; }
 .more td { padding: 0 0 24px; border: 0; }
 /* On a phone each person is a small block. */
-@media (max-width: 760px) {
+/* Narrower than this the buttons of a suspended player do not fit next to the rest. */
+@media (max-width: 1200px) {
 	thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 	table, tbody, tr, td { display: block; }
 	tr { padding: 16px 0; border-top: 1px solid var(--line); }
 	tr.more { padding-top: 0; border: 0; }
 	td, .more td { padding: 0; border: 0; }
+	td[data-name] { display: inline-block; margin-right: 16px; }
 	td[data-name]::before { content: attr(data-name) ' '; color: var(--soft); }
-	.do { justify-content: flex-start; margin-top: 12px; }
-	button, input, select { min-height: 48px; }
+	.do { flex-wrap: wrap; justify-content: flex-start; margin: 8px 0 0 -12px; }
 }
+@media (max-width: 760px) { button, input, select { min-height: 48px; } }
 .wait { display: grid; gap: 12px; }
 .wait i { height: 48px; border-radius: 8px; background: var(--step); }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }

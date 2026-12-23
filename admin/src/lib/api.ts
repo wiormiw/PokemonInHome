@@ -1,10 +1,14 @@
+import type { TrainerLook } from '../../../client/src/lib/api.ts';
+
 export type Permission = 'HandleReports' | 'SuspendPlayers' | 'DeletePlayers' | 'ManageStaff';
 export type Role = 'Moderator' | 'Admin';
 export type Me = { email: string; role: Role; permissions: Permission[] };
 export type Overview = { players: number; newThisWeek: number; online: number; openReports: number };
-export type Report = { messageId: string; playerId: string; trainerName: string; hasLeft: boolean; text?: string; nickname?: string; at: string; reporters: string[]; suspendedUntil?: string };
+/** Without a look the game draws one from the number. */
+export type Trainer = { trainerId: number; trainerName: string; look?: TrainerLook };
+export type Report = Trainer & { messageId: string; playerId: string; hasLeft: boolean; text?: string; nickname?: string; at: string; reporters: string[]; suspendedUntil?: string };
 /** The email is only there for an admin. */
-export type Player = { id: string; trainerName: string; trainerId: number; region: string; since: string; isOnline: boolean; email?: string; suspendedUntil?: string; suspensionReason?: string };
+export type Player = Trainer & { id: string; region: string; since: string; isOnline: boolean; email?: string; suspendedUntil?: string; suspensionReason?: string };
 export type Member = { id: string; email: string; role: Role };
 
 /** A refusal of the server, or status 0 when no answer came. */
@@ -44,7 +48,10 @@ export async function api<T = void>(path: string, body?: unknown, method = body 
 
 const DAY = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 const MINUTE = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' });
+const CLOCK = new Intl.DateTimeFormat('en', { timeStyle: 'short' });
 export const day = (at: string) => DAY.format(new Date(at));
-export const minute = (at: string) => MINUTE.format(new Date(at));
+export const minute = (at: string) => (new Date(at).toDateString() === new Date().toDateString() ? `Today, ${CLOCK.format(new Date(at))}` : MINUTE.format(new Date(at)));
+/** As the passport shows it. */
+export const idOf = ({ trainerId }: Trainer) => `${trainerId}`.padStart(8, '0').replace(/^\d{4}/, '$& ');
 /** The server writes "for ever" as the last day that it knows. */
-export const until = (at: string) => (at.startsWith('9999') ? 'for ever' : `until ${minute(at)}`);
+export const until = (at: string) => (at.startsWith('9999') ? 'for ever' : `until ${minute(at).replace('Today', 'today')}`);

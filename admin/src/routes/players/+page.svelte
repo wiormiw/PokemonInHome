@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, day, type Player, until } from '#lib/api.ts';
+	import { api, day, idOf, type Player, until } from '#lib/api.ts';
 	import { desk, Task } from '#lib/desk.svelte.ts';
+	import Face from '#lib/Face.svelte';
 	import Suspend from '#lib/Suspend.svelte';
 	import Wait from '#lib/Wait.svelte';
 
@@ -42,25 +43,25 @@
 <h1>Players</h1>
 <form class="find" onsubmit={find} role="search">
 	<label>{desk.may('DeletePlayers') ? 'Name, trainer ID or email' : 'Name or trainer ID'}<input type="search" bind:value={search} maxlength="254" /></label>
-	<button class="main" disabled={task.busy}>Search</button>
+	<button disabled={task.busy}>Search</button>
 </form>
 <p class="trouble" aria-live="assertive">{task.trouble}</p>
 {#if players?.length}
 	<table>
-		<thead><tr><th scope="col">Trainer</th><th scope="col">Trainer ID</th><th scope="col">Is in</th><th scope="col">Since</th><th scope="col">State</th><th scope="col"><span hidden>Actions</span></th></tr></thead>
+		<thead><tr><th scope="col">Trainer</th><th scope="col">Trainer ID</th><th scope="col">Region</th><th scope="col">Joined</th><th scope="col">State</th><th scope="col"><span hidden>Actions</span></th></tr></thead>
 		<tbody>
 			{#each players as one (one.id)}
 				<tr>
-					<td><b>{one.trainerName}</b>{#if one.email}<small>{one.email}</small>{/if}</td>
-					<td data-name="Trainer ID">{one.trainerId}</td>
-					<td data-name="Is in">{one.region}</td>
-					<td data-name="Since">{day(one.since)}</td>
+					<td><div class="who"><Face {one} /><div><b>{one.trainerName}</b>{#if one.email}<small>{one.email}</small>{/if}</div></div></td>
+					<td data-name="Trainer ID">{idOf(one)}</td>
+					<td data-name="Region">{one.region}</td>
+					<td data-name="Joined">{day(one.since)}</td>
 					<td>{#if one.suspendedUntil}<span class="out">Suspended {until(one.suspendedUntil)}</span><small>{one.suspensionReason}</small>{:else if one.isOnline}Online now{:else}<span class="soft">Not online</span>{/if}</td>
 					<td>
 						<div class="row do">
-							{#if one.suspendedUntil}<button disabled={task.busy} onclick={() => comeBack(one)}>End suspension</button>{/if}
-							<button onclick={() => turn(one.id, 'suspend')}>{one.suspendedUntil ? 'Change' : 'Suspend'}</button>
-							{#if desk.may('DeletePlayers')}<button class="stop" onclick={() => turn(one.id, 'delete')}>Delete</button>{/if}
+							{#if one.suspendedUntil}<button class="plain" disabled={task.busy} onclick={() => comeBack(one)}>End suspension</button>{/if}
+							<button class="plain" onclick={() => turn(one.id, 'suspend')}>{one.suspendedUntil ? 'Change' : 'Suspend'}</button>
+							{#if desk.may('DeletePlayers')}<button class="stop plain" onclick={() => turn(one.id, 'delete')}>Delete</button>{/if}
 						</div>
 					</td>
 				</tr>
@@ -87,6 +88,7 @@
 
 <style>
 	.find { grid-template-columns: minmax(0, 480px) auto; justify-content: start; align-items: end; gap: 8px; }
+	.who { display: flex; gap: 12px; align-items: center; min-width: 216px; }
 	.sure { max-width: 420px; }
 	@media (max-width: 760px) { .find { grid-template-columns: minmax(0, 1fr) auto; } }
 </style>

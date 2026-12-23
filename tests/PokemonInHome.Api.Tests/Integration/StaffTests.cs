@@ -107,6 +107,7 @@ public sealed class StaffTests(ApiFactory factory)
         await factory.MeetAsync(ash, misty);
         var (moderator, _, _) = await Moderator(factory);
         using var closing = moderator;
+        await (await ash.Client.PutAsJsonAsync("/api/passport/look", new { body = 0, skin = 0, eyes = 0, hair = 4, hairColor = 0, hat = 0, shirt = 0, shirtColor = 0, pants = 0, pantsColor = 0, shoes = 0 }, Ct)).ShouldBe(HttpStatusCode.NoContent);
         var message = await Said(ash, misty, "Something rude");
         (await Report(moderator, message)).ShouldBeNull();
 
@@ -114,6 +115,10 @@ public sealed class StaffTests(ApiFactory factory)
         var report = (await Report(moderator, message)).ShouldNotBeNull();
         (report.GetProperty("text").GetString(), report.GetProperty("trainerName").GetString()).ShouldBe(("Something rude", ash.TrainerName));
         report.GetProperty("playerId").GetGuid().ShouldBe(ash.Id);
+        // The face next to the words, and next to the name in the list.
+        var row = (await (await moderator.GetAsync($"/api/admin/players?search={ash.TrainerName}", Ct)).ShouldBe(HttpStatusCode.OK)).EnumerateArray().ShouldHaveSingleItem();
+        report.GetProperty("trainerId").GetInt32().ShouldBe(row.GetProperty("trainerId").GetInt32());
+        foreach (var one in (JsonElement[])[report, row]) one.GetProperty("look").GetProperty("hair").GetInt32().ShouldBe(4);
         report.GetProperty("reporters").EnumerateArray().Select(one => one.GetString()).ShouldBe([misty.TrainerName]);
 
         await (await moderator.PostAsync($"/api/admin/reports/{message}/close", null, Ct)).ShouldBe(HttpStatusCode.NoContent);

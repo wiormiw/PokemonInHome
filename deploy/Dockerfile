@@ -17,6 +17,9 @@ RUN npm install --global pnpm@12
 COPY admin/package.json admin/pnpm-lock.yaml admin/.npmrc ./
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY admin/ ./
+# The faces are drawn by the code of the game.
+COPY client/package.json /client/
+COPY client/src/lib/ /client/src/lib/
 RUN pnpm build
 
 FROM caddy:2-alpine AS web

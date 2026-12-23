@@ -41,7 +41,7 @@ internal sealed class ListPlayersHandler(DbContext db, IAccounts accounts, ICurr
             var account = known.GetValueOrDefault(player.Id);
             var suspension = account?.Suspension is { } one && one.Until > now ? one : null;
             return new PlayerRowResponse(player.Id.Value, player.Name.Value, player.TrainerId.Value, player.Region, player.CreatedAt, online.Contains(player.Id),
-                seesEmails ? account?.Email : null, suspension?.Until, suspension?.Reason);
+                seesEmails ? account?.Email : null, suspension?.Until, suspension?.Reason, player.Look);
         }).ToArray();
     }
 }

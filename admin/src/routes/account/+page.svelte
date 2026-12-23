@@ -18,6 +18,7 @@
 
 <div><h1>You</h1><p class="soft">{desk.me?.email}, {desk.me?.role.toLowerCase()}</p></div>
 <form onsubmit={change}>
+	<h2>Change your password</h2>
 	<label>Password now<input type="password" bind:value={current} autocomplete="current-password" required maxlength="128" /></label>
 	<label>New password<input type="password" bind:value={password} autocomplete="new-password" required minlength="10" maxlength="128" /><small>10 characters or more</small></label>
 	<p class="trouble" aria-live="assertive">{task.trouble}</p>

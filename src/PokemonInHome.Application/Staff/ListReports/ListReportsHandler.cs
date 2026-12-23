@@ -24,7 +24,7 @@ internal sealed class ListReportsHandler(DbContext db, IAccounts accounts) : IQu
             join pokemon in db.Set<OwnedPokemon>() on message.PokemonId equals (OwnedPokemonId?)pokemon.Id into shown
             from pokemon in shown.DefaultIfEmpty()
             orderby message.Id
-            select new { message.Id, message.SenderId, sender.Name, sender.LeftAt, message.Text, pokemon.Nickname, message.CreatedAt }).Take(Max).ToListAsync(cancellationToken);
+            select new { message.Id, message.SenderId, sender.Name, sender.TrainerId, sender.Look, sender.LeftAt, message.Text, pokemon.Nickname, message.CreatedAt }).Take(Max).ToListAsync(cancellationToken);
         var ids = messages.Select(message => message.Id).ToArray();
         var reporters = (await (
             from report in open
@@ -35,6 +35,7 @@ internal sealed class ListReportsHandler(DbContext db, IAccounts accounts) : IQu
         var senders = await accounts.ListAsync([.. messages.Select(message => message.SenderId).Distinct()], cancellationToken);
         return messages.Select(message => new ReportResponse(
             message.Id.Value, message.SenderId.Value, message.Name.Value, message.LeftAt is not null, message.Text, message.Nickname?.Value, message.CreatedAt,
-            [.. reporters[message.Id]], senders.GetValueOrDefault(message.SenderId)?.Suspension?.Until)).ToArray();
+            [.. reporters[message.Id]], senders.GetValueOrDefault(message.SenderId)?.Suspension?.Until,
+            message.TrainerId.Value, message.Look)).ToArray();
     }
 }

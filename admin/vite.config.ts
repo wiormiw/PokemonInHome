@@ -25,5 +25,6 @@ export default defineConfig({
 			}
 		})
 	],
-	server: { port: Number(process.env.PORT ?? 5174), proxy: { '/api': api } }
+	// The faces are drawn by the code of the game.
+	server: { fs: { allow: ['../client/src'] }, port: Number(process.env.PORT ?? 5174), proxy: { '/api': api } }
 });
